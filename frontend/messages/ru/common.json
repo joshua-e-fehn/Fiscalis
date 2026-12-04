@@ -192,7 +192,14 @@
     "paypalApiCredentialsRejected": "PayPal отклонил эти Client ID и Secret. Скопируй их снова из Live-данных своего приложения на developer.paypal.com.",
     "paypalApiTransactionSearchDisabled": "Твоё приложение PayPal не может искать транзакции. Включи «Transaction search» в функциях приложения на developer.paypal.com, подожди несколько минут и попробуй снова.",
     "paypalApiUnavailable": "PayPal сейчас не отвечает. С подключением всё в порядке; следующая синхронизация попробует снова.",
-    "paypalApiSyncFailed": "Не удалось синхронизировать PayPal. Попробуй позже."
+    "paypalApiSyncFailed": "Не удалось синхронизировать PayPal. Попробуй позже.",
+    "enableBankingNotAvailable": "Подключение PayPal через открытый банкинг недоступно для твоего аккаунта.",
+    "enableBankingStateInvalid": "Этот вход в PayPal истёк или был начат в другом месте. Начни подключение заново на странице банков.",
+    "enableBankingAuthFailed": "Вход в PayPal через Enable Banking не завершён. Попробуй ещё раз.",
+    "enableBankingNoAccounts": "PayPal не предоставил ни одного счёта. Подключись заново и разреши доступ к своему счёту.",
+    "enableBankingUnavailable": "Enable Banking или PayPal сейчас не отвечает. С подключением всё в порядке; следующая синхронизация повторит попытку.",
+    "enableBankingSyncFailed": "Не удалось синхронизировать PayPal через открытый банкинг. Попробуй позже.",
+    "paypalConsentExpired": "Срок твоего согласия для PayPal истёк. Подключись заново, чтобы синхронизация продолжилась."
   },
   "a11y": {
     "toggleSidebar": "Показать/скрыть боковую панель",

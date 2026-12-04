@@ -192,7 +192,14 @@
     "paypalApiCredentialsRejected": "PayPal ha rechazado este ID de cliente y este secreto. Cópialos de nuevo de las credenciales Live de tu aplicación en developer.paypal.com.",
     "paypalApiTransactionSearchDisabled": "Tu aplicación de PayPal no puede buscar transacciones. Activa «Transaction search» en las funciones de la aplicación en developer.paypal.com, espera unos minutos y vuelve a intentarlo.",
     "paypalApiUnavailable": "PayPal no responde en este momento. Tu conexión está bien; la próxima sincronización lo volverá a intentar.",
-    "paypalApiSyncFailed": "No se ha podido sincronizar PayPal. Vuelve a intentarlo más tarde."
+    "paypalApiSyncFailed": "No se ha podido sincronizar PayPal. Vuelve a intentarlo más tarde.",
+    "enableBankingNotAvailable": "Conectar PayPal mediante banca abierta no está disponible para tu cuenta.",
+    "enableBankingStateInvalid": "Este inicio de sesión de PayPal ha caducado o se inició en otro lugar. Vuelve a conectar desde la página de banca.",
+    "enableBankingAuthFailed": "El inicio de sesión de PayPal mediante Enable Banking no se completó. Vuelve a intentarlo.",
+    "enableBankingNoAccounts": "PayPal no ha compartido ninguna cuenta. Vuelve a conectar y permite el acceso a tu cuenta.",
+    "enableBankingUnavailable": "Enable Banking o PayPal no responde ahora mismo. Tu conexión está bien; la próxima sincronización lo volverá a intentar.",
+    "enableBankingSyncFailed": "No se ha podido sincronizar PayPal mediante banca abierta. Vuelve a intentarlo más tarde.",
+    "paypalConsentExpired": "Tu consentimiento para PayPal ha finalizado. Vuelve a conectar para seguir sincronizando."
   },
   "a11y": {
     "toggleSidebar": "Mostrar u ocultar la barra lateral",

@@ -192,7 +192,14 @@
     "paypalApiCredentialsRejected": "PayPal ने यह Client ID और Secret अस्वीकार कर दिया। developer.paypal.com पर अपने ऐप के Live क्रेडेंशियल से दोनों को फिर से कॉपी करें।",
     "paypalApiTransactionSearchDisabled": "आपका PayPal ऐप लेन-देन खोज नहीं सकता। developer.paypal.com पर ऐप की सुविधाओं में “Transaction search” चालू करें, कुछ मिनट रुकें और फिर से कोशिश करें।",
     "paypalApiUnavailable": "PayPal अभी जवाब नहीं दे रहा है। आपका कनेक्शन ठीक है; अगला सिंक फिर से कोशिश करेगा।",
-    "paypalApiSyncFailed": "PayPal सिंक नहीं हो सका। कृपया बाद में फिर से कोशिश करें।"
+    "paypalApiSyncFailed": "PayPal सिंक नहीं हो सका। कृपया बाद में फिर से कोशिश करें।",
+    "enableBankingNotAvailable": "ओपन बैंकिंग के ज़रिए PayPal जोड़ना आपके खाते के लिए उपलब्ध नहीं है।",
+    "enableBankingStateInvalid": "यह PayPal साइन-इन समाप्त हो गया है या कहीं और शुरू किया गया था। बैंकिंग पेज से फिर से जोड़ना शुरू करें।",
+    "enableBankingAuthFailed": "Enable Banking के ज़रिए PayPal साइन-इन पूरा नहीं हुआ। कृपया फिर से कोशिश करें।",
+    "enableBankingNoAccounts": "PayPal ने कोई खाता साझा नहीं किया। फिर से जोड़ें और अपने खाते तक पहुँच की अनुमति दें।",
+    "enableBankingUnavailable": "Enable Banking या PayPal अभी जवाब नहीं दे रहा है। आपका कनेक्शन ठीक है; अगला सिंक फिर से कोशिश करेगा।",
+    "enableBankingSyncFailed": "ओपन बैंकिंग के ज़रिए PayPal सिंक नहीं हो सका। कृपया बाद में फिर से कोशिश करें।",
+    "paypalConsentExpired": "PayPal के लिए आपकी सहमति समाप्त हो गई है। सिंक जारी रखने के लिए फिर से जोड़ें।"
   },
   "a11y": {
     "toggleSidebar": "साइडबार दिखाओ/छिपाओ",

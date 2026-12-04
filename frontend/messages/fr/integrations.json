@@ -159,6 +159,55 @@
         "amount": "Montant",
         "actions": "Actions"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "description": "Ton solde PayPal compte comme liquidités dans ton patrimoine, et les transactions apparaissent avec tes opérations bancaires. Importe le téléchargement d’activité de PayPal aussi souvent que tu veux : les transactions déjà importées ne sont pas ajoutées deux fois.",
+      "import": "Importer le CSV",
+      "importing": "Import en cours…",
+      "importingPart": "Import de la partie {part} sur {parts}…",
+      "tooLarge": "Ce fichier est trop volumineux pour un téléchargement d’activité PayPal.",
+      "imported": "{transactions, plural, one {# transaction lue} other {# transactions lues}} : {added} nouvelles, {updated} mises à jour.",
+      "empty": "Aucun compte PayPal pour l’instant. Importe un téléchargement d’activité pour en ajouter un.",
+      "fallbackLabel": "PayPal",
+      "lastImported": "Dernier import {date}",
+      "lastSynced": "Dernière synchronisation {date}",
+      "neverImported": "Rien d’importé pour l’instant",
+      "noBalance": "Pas encore de solde",
+      "remove": "Supprimer {name}",
+      "removeTitle": "Supprimer {name} ?",
+      "removeDescription": "Ses soldes et transactions sont supprimés de Fiscalis. Ton compte PayPal n’est pas touché, et tu peux réimporter le fichier à tout moment.",
+      "removing": "Suppression…",
+      "sources": {
+        "csv": "Import CSV",
+        "paypal_api": "API PayPal",
+        "enablebanking": "Open banking"
+      },
+      "accountTypes": {
+        "personal": "Personnel",
+        "business": "Professionnel"
+      },
+      "help": {
+        "title": "Comment télécharger le CSV depuis PayPal",
+        "open": "Connecte-toi sur paypal.com et ouvre Activité → Relevés → Télécharger l’activité (en anglais : Activity → Statements → Activity download ; en allemand : Aktivitäten → Kontoauszüge → Aktivitätsdownload).",
+        "report": "Choisis les transactions « ayant une incidence sur le solde » : seul ce rapport contient la colonne de solde d’où ton solde PayPal est lu.",
+        "download": "Choisis la période et le format CSV, puis crée le rapport. Quand PayPal l’a préparé, télécharge le fichier.",
+        "upload": "Importe le fichier ici. Il est lu dans ton navigateur, et les adresses e-mail et de livraison qu’il contient ne sont jamais envoyées."
+      },
+      "preview": {
+        "title": "Prêt à importer",
+        "summary": "{transactions, plural, one {# transaction} other {# transactions}} du {from} au {to}.",
+        "noTransactions": "Le fichier ne contient aucune transaction.",
+        "skipped": "{skipped, plural, one {# ligne illisible sera ignorée} other {# lignes illisibles seront ignorées}}.",
+        "balances": "Solde à la fin du fichier : {balances}",
+        "noBalances": "Ce rapport n’a pas de colonne de solde : seules les transactions sont importées. Télécharge le rapport « ayant une incidence sur le solde » pour importer aussi ton solde.",
+        "target": "Importer dans",
+        "newAccount": "Nouveau compte PayPal",
+        "label": "Nom",
+        "labelPlaceholder": "p. ex. PayPal perso",
+        "accountType": "Type de compte",
+        "confirm": "Importer"
+      }
     }
   },
   "brokers": {

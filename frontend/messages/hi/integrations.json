@@ -159,6 +159,55 @@
         "amount": "राशि",
         "actions": "कार्रवाइयाँ"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "description": "तुम्हारा PayPal बैलेंस तुम्हारी नेट वर्थ में नकद के रूप में गिना जाता है, और लेन-देन तुम्हारे बैंक लेन-देन के साथ दिखते हैं। PayPal का एक्टिविटी डाउनलोड जितनी बार चाहो इम्पोर्ट करो: पहले से इम्पोर्ट किए गए लेन-देन दोबारा नहीं जुड़ते।",
+      "import": "CSV इम्पोर्ट करो",
+      "importing": "इम्पोर्ट हो रहा है…",
+      "importingPart": "{parts} में से भाग {part} इम्पोर्ट हो रहा है…",
+      "tooLarge": "यह फ़ाइल PayPal एक्टिविटी डाउनलोड के लिए बहुत बड़ी है।",
+      "imported": "{transactions} लेन-देन पढ़े गए: {added} नए, {updated} अपडेट हुए।",
+      "empty": "अभी कोई PayPal खाता नहीं है। जोड़ने के लिए एक्टिविटी डाउनलोड इम्पोर्ट करो।",
+      "fallbackLabel": "PayPal",
+      "lastImported": "पिछला इम्पोर्ट {date}",
+      "lastSynced": "पिछला सिंक {date}",
+      "neverImported": "अभी कुछ इम्पोर्ट नहीं हुआ",
+      "noBalance": "अभी कोई बैलेंस नहीं",
+      "remove": "{name} हटाओ",
+      "removeTitle": "{name} हटाना है?",
+      "removeDescription": "इसके बैलेंस और लेन-देन Fiscalis से मिटा दिए जाते हैं। तुम्हारे PayPal खाते पर कोई असर नहीं पड़ता, और तुम फ़ाइल कभी भी दोबारा इम्पोर्ट कर सकते हो।",
+      "removing": "हटाया जा रहा है…",
+      "sources": {
+        "csv": "CSV इम्पोर्ट",
+        "paypal_api": "PayPal API",
+        "enablebanking": "ओपन बैंकिंग"
+      },
+      "accountTypes": {
+        "personal": "निजी",
+        "business": "बिज़नेस"
+      },
+      "help": {
+        "title": "PayPal से CSV कैसे डाउनलोड करें",
+        "open": "paypal.com पर साइन इन करो और Activity → Statements → Activity download खोलो (जर्मन में: Aktivitäten → Kontoauszüge → Aktivitätsdownload)।",
+        "report": "“Balance affecting” लेन-देन चुनो: सिर्फ़ उसी रिपोर्ट में बैलेंस कॉलम होता है, जिससे तुम्हारा PayPal बैलेंस पढ़ा जाता है।",
+        "download": "अवधि और फ़ॉर्मैट के रूप में CSV चुनो और रिपोर्ट बनाओ। PayPal के तैयार कर देने पर फ़ाइल डाउनलोड करो।",
+        "upload": "फ़ाइल यहाँ इम्पोर्ट करो। यह तुम्हारे ब्राउज़र में पढ़ी जाती है, और इसमें मौजूद ई-मेल और शिपिंग पते कभी अपलोड नहीं होते।"
+      },
+      "preview": {
+        "title": "इम्पोर्ट के लिए तैयार",
+        "summary": "{from} से {to} तक {transactions} लेन-देन।",
+        "noTransactions": "फ़ाइल में कोई लेन-देन नहीं है।",
+        "skipped": "{skipped} पंक्तियाँ पढ़ी नहीं जा सकीं और छोड़ दी जाएँगी।",
+        "balances": "फ़ाइल के अंत में बैलेंस: {balances}",
+        "noBalances": "इस रिपोर्ट में बैलेंस कॉलम नहीं है, इसलिए सिर्फ़ लेन-देन इम्पोर्ट होते हैं। अपना बैलेंस भी इम्पोर्ट करने के लिए “Balance affecting” रिपोर्ट डाउनलोड करो।",
+        "target": "इसमें इम्पोर्ट करो",
+        "newAccount": "नया PayPal खाता",
+        "label": "नाम",
+        "labelPlaceholder": "जैसे PayPal निजी",
+        "accountType": "खाते का प्रकार",
+        "confirm": "इम्पोर्ट करो"
+      }
     }
   },
   "brokers": {

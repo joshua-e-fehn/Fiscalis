@@ -159,6 +159,55 @@
         "amount": "Montante",
         "actions": "Ações"
       }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "description": "O teu saldo PayPal conta como liquidez no teu património, e as transações aparecem junto dos teus movimentos bancários. Importa a transferência de atividade do PayPal sempre que quiseres: as transações já importadas não são adicionadas duas vezes.",
+      "import": "Importar CSV",
+      "importing": "A importar…",
+      "importingPart": "A importar a parte {part} de {parts}…",
+      "tooLarge": "Este ficheiro é demasiado grande para uma transferência de atividade do PayPal.",
+      "imported": "{transactions, plural, one {# transação lida} other {# transações lidas}}: {added} novas, {updated} atualizadas.",
+      "empty": "Ainda não tens nenhuma conta PayPal. Importa uma transferência de atividade para adicionar uma.",
+      "fallbackLabel": "PayPal",
+      "lastImported": "Última importação {date}",
+      "lastSynced": "Última sincronização {date}",
+      "neverImported": "Ainda nada importado",
+      "noBalance": "Ainda sem saldo",
+      "remove": "Remover {name}",
+      "removeTitle": "Remover {name}?",
+      "removeDescription": "Os saldos e as transações são eliminados do Fiscalis. A tua conta PayPal não é afetada, e podes importar o ficheiro de novo a qualquer momento.",
+      "removing": "A remover…",
+      "sources": {
+        "csv": "Importação CSV",
+        "paypal_api": "API do PayPal",
+        "enablebanking": "Open banking"
+      },
+      "accountTypes": {
+        "personal": "Pessoal",
+        "business": "Empresarial"
+      },
+      "help": {
+        "title": "Como transferir o CSV do PayPal",
+        "open": "Inicia sessão em paypal.com e abre Atividade → Extratos → Transferir atividade (em inglês: Activity → Statements → Activity download; em alemão: Aktivitäten → Kontoauszüge → Aktivitätsdownload).",
+        "report": "Escolhe as transações «que afetam o saldo»: só esse relatório tem a coluna de saldo de onde o teu saldo PayPal é lido.",
+        "download": "Escolhe o período e o formato CSV e cria o relatório. Quando o PayPal o tiver preparado, transfere o ficheiro.",
+        "upload": "Importa o ficheiro aqui. É lido no teu navegador, e os endereços de e-mail e de envio que contém nunca são enviados."
+      },
+      "preview": {
+        "title": "Pronto para importar",
+        "summary": "{transactions, plural, one {# transação} other {# transações}} de {from} a {to}.",
+        "noTransactions": "O ficheiro não tem transações.",
+        "skipped": "{skipped, plural, one {# linha não pôde ser lida e será ignorada} other {# linhas não puderam ser lidas e serão ignoradas}}.",
+        "balances": "Saldo no fim do ficheiro: {balances}",
+        "noBalances": "Este relatório não tem coluna de saldo, por isso só as transações são importadas. Transfere o relatório «que afetam o saldo» para importar também o teu saldo.",
+        "target": "Importar para",
+        "newAccount": "Nova conta PayPal",
+        "label": "Nome",
+        "labelPlaceholder": "p. ex. PayPal pessoal",
+        "accountType": "Tipo de conta",
+        "confirm": "Importar"
+      }
     }
   },
   "brokers": {

@@ -106,6 +106,19 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
     search: search || undefined,
   });
 
+  // A filtered read can end a page with no match yet and more to read
+  // (listTransactions caps the rows a PayPal search reads per page): keep
+  // reading until a row turns up or the list is exhausted, instead of
+  // calling it "no matches"
+  const seeking =
+    results.length === 0 &&
+    (status === "CanLoadMore" || status === "LoadingMore");
+  useEffect(() => {
+    if (results.length === 0 && status === "CanLoadMore") {
+      loadMore(TRANSACTIONS_PAGE_SIZE);
+    }
+  }, [results.length, status, loadMore]);
+
   const accountsById = useMemo(
     () => new Map((accounts ?? []).map((a) => [a.accountId, a])),
     [accounts],
@@ -148,8 +161,8 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
     );
   }
 
-  const firstPageLoading = status === "LoadingFirstPage";
-  const empty = !firstPageLoading && results.length === 0;
+  const loading = status === "LoadingFirstPage" || seeking;
+  const empty = status === "Exhausted" && results.length === 0;
 
   if (empty && !filtered) {
     return (
@@ -267,7 +280,7 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {firstPageLoading ? (
+                {loading ? (
                   <TableRow>
                     <TableCell colSpan={4} className="py-10 text-center">
                       <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
@@ -356,7 +369,7 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
         </Card>
       )}
 
-      {(status === "CanLoadMore" || status === "LoadingMore") && (
+      {!seeking && (status === "CanLoadMore" || status === "LoadingMore") && (
         <div className="flex justify-center">
           <Button
             variant="outline"

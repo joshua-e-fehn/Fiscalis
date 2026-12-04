@@ -105,13 +105,15 @@
       "plaid": "Banca",
       "snaptrade": "Broker",
       "bitpanda": "Bitpanda",
-      "manual": "Manuale"
+      "manual": "Manuale",
+      "paypal": "PayPal"
     },
     "providerFilter": {
       "plaid": "Banche",
       "snaptrade": "Broker",
       "bitpanda": "Bitpanda",
-      "manual": "Manuali"
+      "manual": "Manuali",
+      "paypal": "PayPal"
     },
     "columns": {
       "source": "Fonte",

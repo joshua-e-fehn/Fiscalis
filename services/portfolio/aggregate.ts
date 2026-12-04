@@ -61,7 +61,12 @@ export const ASSET_CATEGORIES = HOLDING_CATEGORIES.filter(
   (c): c is Exclude<HoldingCategory, "liabilities"> => c !== "liabilities",
 );
 
-export type HoldingProvider = "plaid" | "snaptrade" | "bitpanda" | "manual";
+export type HoldingProvider =
+  | "plaid"
+  | "snaptrade"
+  | "bitpanda"
+  | "manual"
+  | "paypal";
 
 /**
  * Where a holding comes from. Separates, for example, vault metals (manual,
@@ -80,7 +85,9 @@ export type HoldingSource =
    * A security in a bank depot, derived from the trades settled on the
    * bank account (services/banking/securityTrades.ts)
    */
-  | "bankDepot";
+  | "bankDepot"
+  /** One currency balance of a PayPal account (frontend/convex/paypal.ts), cash */
+  | "paypal";
 
 export interface NormalizedHolding {
   /** Id of the stored document (unique per source) */

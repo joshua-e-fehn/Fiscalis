@@ -12,6 +12,7 @@
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useWorkspaceTarget } from "@/providers/workspaceProvider";
+import type { FinancialProvider } from "@/lib/types/portfolio";
 
 /** Stable empty result, so consumers' memo dependencies do not churn. */
 const NO_TRANSACTIONS: never[] = [];
@@ -25,7 +26,7 @@ export function useOverviewQuery() {
 
 type PositionsArgs = {
   limit?: number;
-  provider?: "plaid" | "snaptrade" | "bitpanda" | "manual";
+  provider?: FinancialProvider;
 };
 
 export function useUnifiedPositionsQuery(args: PositionsArgs) {

@@ -105,13 +105,15 @@
       "plaid": "银行",
       "snaptrade": "券商",
       "bitpanda": "Bitpanda",
-      "manual": "手动"
+      "manual": "手动",
+      "paypal": "PayPal"
     },
     "providerFilter": {
       "plaid": "银行",
       "snaptrade": "券商",
       "bitpanda": "Bitpanda",
-      "manual": "手动"
+      "manual": "手动",
+      "paypal": "PayPal"
     },
     "columns": {
       "source": "来源",

@@ -168,6 +168,15 @@ export interface UnifiedPosition {
   valuation?: PositionValuation;
 }
 
+/** A holding provider (aggregate.ts HoldingProvider), as a filter argument. */
+export const holdingProviderValidator = v.union(
+  v.literal("plaid"),
+  v.literal("snaptrade"),
+  v.literal("bitpanda"),
+  v.literal("manual"),
+  v.literal("paypal"),
+);
+
 /**
  * Get all positions across all providers in a unified format, sorted by
  * value in EUR (largest first). Categories are the classified ones (user
@@ -178,14 +187,7 @@ export interface UnifiedPosition {
 export const getUnifiedPositions = query({
   args: {
     limit: v.optional(v.number()),
-    provider: v.optional(
-      v.union(
-        v.literal("plaid"),
-        v.literal("snaptrade"),
-        v.literal("bitpanda"),
-        v.literal("manual"),
-      ),
-    ),
+    provider: v.optional(holdingProviderValidator),
   },
   handler: async (ctx, args): Promise<UnifiedPosition[]> => {
     const userId = await getUserId(ctx);
@@ -420,6 +422,25 @@ export async function unifiedPositionsView(
             depot: d.depot,
             ticker: d.price?.ticker,
             lastTradeDate: d.lastTradeDate,
+          },
+        });
+        break;
+      }
+      case "paypal": {
+        const b = h.doc;
+        positions.push({
+          ...base,
+          id: b._id,
+          symbol: b.currency,
+          quantity: 1,
+          marketValue: b.currentBalance,
+          currency: b.currency,
+          lastSyncAt: b.updatedAt,
+          metadata: {
+            connectionId: b.connectionId,
+            connectionSource: b.connectionSource,
+            accountType: b.accountType,
+            asOf: b.asOf,
           },
         });
         break;

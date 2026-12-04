@@ -105,13 +105,15 @@
       "plaid": "Banque",
       "snaptrade": "Courtier",
       "bitpanda": "Bitpanda",
-      "manual": "Manuel"
+      "manual": "Manuel",
+      "paypal": "PayPal"
     },
     "providerFilter": {
       "plaid": "Banques",
       "snaptrade": "Courtiers",
       "bitpanda": "Bitpanda",
-      "manual": "Manuel"
+      "manual": "Manuel",
+      "paypal": "PayPal"
     },
     "columns": {
       "source": "Source",

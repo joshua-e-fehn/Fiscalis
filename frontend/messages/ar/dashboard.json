@@ -105,13 +105,15 @@
       "plaid": "بنك",
       "snaptrade": "وسيط",
       "bitpanda": "Bitpanda",
-      "manual": "يدوي"
+      "manual": "يدوي",
+      "paypal": "PayPal"
     },
     "providerFilter": {
       "plaid": "البنوك",
       "snaptrade": "الوسطاء",
       "bitpanda": "Bitpanda",
-      "manual": "يدوي"
+      "manual": "يدوي",
+      "paypal": "PayPal"
     },
     "columns": {
       "source": "المصدر",

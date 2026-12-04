@@ -25,7 +25,7 @@
 
 import { splitCsvLine } from "./dkbCsv";
 import {
-  PAYPAL_TEXT_MAX,
+  paypalText,
   type PaypalBalanceImpact,
   type PaypalBalanceRecord,
   type PaypalTransactionRecord,
@@ -259,12 +259,6 @@ const BALANCE_IMPACT: Record<string, PaypalBalanceImpact> = {
   memo: "memo",
 };
 
-/** Cut to PAYPAL_TEXT_MAX; undefined when blank. */
-function text(value: string | undefined, max = PAYPAL_TEXT_MAX): string | undefined {
-  const trimmed = value?.trim().replace(/\s+/g, " ");
-  return trimmed ? trimmed.slice(0, max) : undefined;
-}
-
 // ═══════════════════════════════════════════════════════════════
 // Records and the file
 // ═══════════════════════════════════════════════════════════════
@@ -358,7 +352,7 @@ export function parsePaypalCsv(input: string): PaypalCsvResult | null {
   const parsed: Parsed[] = [];
   let skipped = 0;
   rows.forEach((row, position) => {
-    const id = text(first(row, "transactionId"), 64);
+    const id = paypalText(first(row, "transactionId"), 64);
     const date = paypalDate(first(row, "date") ?? "", dateOrder);
     const currency = first(row, "currency")?.toUpperCase();
     const gross = paypalAmount(first(row, "gross") ?? "", decimal);
@@ -383,11 +377,11 @@ export function parsePaypalCsv(input: string): PaypalCsvResult | null {
     const balance = balanceText === undefined ? NaN : paypalAmount(balanceText, decimal);
     const impact = BALANCE_IMPACT[first(row, "balanceImpact")?.toLowerCase() ?? ""];
     const time = paypalTime(first(row, "time") ?? "");
-    const counterpartyName = text(first(row, "name"));
-    const type = text(first(row, "type"));
-    const status = text(first(row, "status"));
-    const referenceTransactionId = text(first(row, "referenceTransactionId"), 64);
-    const description = text(first(row, "description"));
+    const counterpartyName = paypalText(first(row, "name"));
+    const type = paypalText(first(row, "type"));
+    const status = paypalText(first(row, "status"));
+    const referenceTransactionId = paypalText(first(row, "referenceTransactionId"), 64);
+    const description = paypalText(first(row, "description"));
     parsed.push({
       paypalTransactionId: id,
       date,

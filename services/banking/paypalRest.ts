@@ -16,7 +16,7 @@
 import type { UserErrorCode } from "../i18n/userErrorCodes";
 import { classifyProviderFailure } from "../security/providerFailure";
 import {
-  PAYPAL_TEXT_MAX,
+  paypalText,
   isValidPaypalBalance,
   isValidPaypalTransaction,
   type PaypalBalanceImpact,
@@ -209,12 +209,6 @@ export interface PaypalTransactionsResponse {
 // Mappers
 // ═══════════════════════════════════════════════════════════════
 
-/** Cut to PAYPAL_TEXT_MAX; undefined when blank. */
-function text(value: string | undefined, max = PAYPAL_TEXT_MAX): string | undefined {
-  const trimmed = value?.trim().replace(/\s+/g, " ");
-  return trimmed ? trimmed.slice(0, max) : undefined;
-}
-
 /** A PayPal money value ("-10.99") as a number; NaN when unreadable. */
 function amount(money: PaypalMoney | undefined): number {
   const value = money?.value?.trim();
@@ -321,7 +315,11 @@ function balanceImpact(code: string | undefined, net: number): PaypalBalanceImpa
 function counterparty(detail: PaypalTransactionDetail): string | undefined {
   const name = detail.payer_info?.payer_name;
   const given = [name?.given_name, name?.surname].filter(Boolean).join(" ");
-  return text(name?.alternate_full_name) ?? text(given) ?? text(detail.shipping_info?.name);
+  return (
+    paypalText(name?.alternate_full_name) ??
+    paypalText(given) ??
+    paypalText(detail.shipping_info?.name)
+  );
 }
 
 /**
@@ -358,16 +356,16 @@ export function mapPaypalTransaction(
     currency,
     counterpartyName: counterparty(detail),
     type: paypalEventType(code),
-    status: text(info?.transaction_status),
+    status: paypalText(info?.transaction_status),
     balanceImpact: balanceImpact(code, net),
     referenceTransactionId:
       info?.paypal_reference_id_type === "TXN"
-        ? text(info.paypal_reference_id, 64)
+        ? paypalText(info.paypal_reference_id, 64)
         : undefined,
     description:
-      text(info?.transaction_subject) ??
-      text(info?.transaction_note) ??
-      text(detail.cart_info?.item_details?.[0]?.item_name),
+      paypalText(info?.transaction_subject) ??
+      paypalText(info?.transaction_note) ??
+      paypalText(detail.cart_info?.item_details?.[0]?.item_name),
   };
   // Optional fields PayPal left out are absent, not undefined, so a
   // stored row compares equal to the same record again

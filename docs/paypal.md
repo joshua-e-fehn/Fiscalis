@@ -296,11 +296,16 @@ at most 180 days.
   carries a fresh JWT, header `{ typ: "JWT", alg: "RS256", kid: <app id> }`,
   body `{ iss: "enablebanking.com", aud: "api.enablebanking.com", iat, exp }`
   with one hour to live (`enableBankingJwt`, signed with node:crypto).
-  Timeouts, 429 and 5xx are retried (`frontend/convex/lib/retry.ts`). An
+  Timeouts, 429 and 5xx are retried (`frontend/convex/lib/retry.ts`),
+  except `POST /auth` and `POST /sessions`, which run once: a retry of
+  `/sessions` would send a code Enable Banking already used. An
   error is an `EnableBankingHttpError` with the status and Enable Banking's
   error code only; logged paths name the endpoint, never a session or
   account id.
-- **Connect** (`startAuth`): the plan must have a connection slot. A random
+- **Connect** (`startAuth`): it and `completeAuth` spend a `providerLink`
+  rate-limit token (`services/security/rateLimit.ts`), and a failed call
+  says `enableBankingAuthFailed` (there is no connection yet that a later
+  sync would retry). The plan must have a connection slot. A random
   state (32 bytes) is stored in `paypalAuthStates`, bound to the user,
   with the country, account type and label. `POST /auth` asks for
   `{ access: { valid_until: now + 180 days - 1 minute }, aspsp: { name:
@@ -315,7 +320,10 @@ at most 180 days.
   `enableBankingStateInvalid`. `POST /sessions { code }` returns the
   session: its id and account uids are stored as JSON, encrypted, in
   `session`; `access.valid_until` becomes `consentExpiresAt`. IBANs, names
-  and addresses in the answer are not kept. A refusal by the user
+  and addresses in the answer are not kept. A session that cannot be
+  stored (no accounts, `enableBankingNoAccounts`; no plan slot left since
+  the start; the reconnected connection removed meanwhile) is closed
+  again at once. A refusal by the user
   (`error=access_denied`) is shown by the page without a call.
 - **Sync** (`syncConnectionInternal`, `syncRuns` provider
   `paypal-enablebanking`): for every account, `GET
@@ -326,13 +334,16 @@ at most 180 days.
   transactions go through `chunkPaypalWrite` and `upsertPaypalData`.
 - **Mapping**: per account and currency the balance of the first type
   listed among CLBD, ITBD, XPCD, ITAV, CLAV (else any), available from
-  ITAV, CLAV or FWAV; accounts in one currency add up. `asOf` is the
+  ITAV, CLAV or FWAV; accounts in one currency add up (an account without
+  an available part adds its balance to the available sum, which is kept
+  when any account reported one, so the order does not matter). `asOf` is the
   request time. A transaction's id is `entry_reference` (PayPal's own
   id); a booked one without it gets `EB-` and a hash of its day, amount,
   counterparty and text (numbered when repeated in one read), a pending
   one without it is left out, since its booked version would come back
   under another id. The amount is signed by `credit_debit_indicator`
-  (DBIT is money out), fee 0, the day the booking date (else transaction,
+  (DBIT is money out, CRDT money in; without either it keeps its own
+  sign), fee 0, the day the booking date (else transaction,
   else value date), no time. The counterparty is the creditor of money
   out and the debtor of money in, the type the bank transaction code's
   description, the description the remittance information (else the
@@ -359,3 +370,8 @@ at most 180 days.
   connections.
 - **Removal**: `deleteConnection` schedules `closeSessionInternal`
   (`DELETE /sessions/{id}`), which ends the consent at PayPal as well.
+  Deleting the account closes every Enable Banking session first
+  (`revokeSessionsForUser`, from `account.ts` `revokeProviderAccess`); a
+  session still open after a transient failure stops a user's deletion,
+  as an unrevoked Plaid item does. A session that has ended already
+  counts as closed.

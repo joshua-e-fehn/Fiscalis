@@ -168,10 +168,12 @@
       "importingPart": "A importar a parte {part} de {parts}…",
       "tooLarge": "Este ficheiro é demasiado grande para uma transferência de atividade do PayPal.",
       "imported": "{transactions, plural, one {# transação lida} other {# transações lidas}}: {added} novas, {updated} atualizadas.",
-      "empty": "Ainda não tens nenhuma conta PayPal. Importa uma transferência de atividade para adicionar uma.",
+      "empty": "Ainda não tens nenhuma conta PayPal. Liga uma conta empresarial através da API ou importa uma transferência de atividade.",
       "fallbackLabel": "PayPal",
       "lastImported": "Última importação {date}",
       "lastSynced": "Última sincronização {date}",
+      "syncNow": "Sincronizar {name} agora",
+      "syncing": "A sincronizar…",
       "neverImported": "Ainda nada importado",
       "noBalance": "Ainda sem saldo",
       "remove": "Remover {name}",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "p. ex. PayPal pessoal",
         "accountType": "Tipo de conta",
         "confirm": "Importar"
+      },
+      "api": {
+        "connect": "Ligar API",
+        "title": "Ligar o PayPal através da API",
+        "description": "Para uma conta PayPal empresarial. O Fiscalis lê o teu saldo e até três anos de transações com a tua própria aplicação PayPal. O ID de cliente e o segredo são encriptados e usados apenas para leitura.",
+        "steps": {
+          "login": "Inicia sessão em developer.paypal.com com a tua conta PayPal empresarial e muda para Live.",
+          "app": "Em Apps & Credentials, cria uma aplicação.",
+          "search": "Nas funcionalidades da aplicação, ativa “Transaction search” e guarda.",
+          "copy": "Copia o ID de cliente e o segredo da aplicação para os campos abaixo."
+        },
+        "openDashboard": "Abrir o painel de programador do PayPal",
+        "clientId": "ID de cliente",
+        "clientSecret": "Segredo",
+        "label": "Nome (opcional)",
+        "labelPlaceholder": "p. ex. PayPal empresa",
+        "sandbox": "Aplicação sandbox (para testes)",
+        "submit": "Ligar",
+        "connecting": "A verificar com o PayPal…",
+        "connected": "Ligado. A primeira sincronização lê até três anos de transações e pode demorar alguns minutos."
       }
     }
   },

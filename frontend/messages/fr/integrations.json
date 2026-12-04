@@ -168,10 +168,12 @@
       "importingPart": "Import de la partie {part} sur {parts}…",
       "tooLarge": "Ce fichier est trop volumineux pour un téléchargement d’activité PayPal.",
       "imported": "{transactions, plural, one {# transaction lue} other {# transactions lues}} : {added} nouvelles, {updated} mises à jour.",
-      "empty": "Aucun compte PayPal pour l’instant. Importe un téléchargement d’activité pour en ajouter un.",
+      "empty": "Aucun compte PayPal pour l’instant. Connecte un compte professionnel via l’API ou importe un téléchargement d’activité.",
       "fallbackLabel": "PayPal",
       "lastImported": "Dernier import {date}",
       "lastSynced": "Dernière synchronisation {date}",
+      "syncNow": "Synchroniser {name} maintenant",
+      "syncing": "Synchronisation…",
       "neverImported": "Rien d’importé pour l’instant",
       "noBalance": "Pas encore de solde",
       "remove": "Supprimer {name}",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "p. ex. PayPal perso",
         "accountType": "Type de compte",
         "confirm": "Importer"
+      },
+      "api": {
+        "connect": "Connecter l’API",
+        "title": "Connecter PayPal via l’API",
+        "description": "Pour un compte PayPal professionnel. Fiscalis lit ton solde et jusqu’à trois ans de transactions avec ta propre application PayPal. Son ID client et son secret sont chiffrés et servent uniquement à la lecture.",
+        "steps": {
+          "login": "Connecte-toi sur developer.paypal.com avec ton compte PayPal professionnel et passe en Live.",
+          "app": "Dans Apps & Credentials, crée une application.",
+          "search": "Dans les fonctionnalités de l’application, active « Transaction search » et enregistre.",
+          "copy": "Copie l’ID client et le secret de l’application dans les champs ci-dessous."
+        },
+        "openDashboard": "Ouvrir le tableau de bord développeur PayPal",
+        "clientId": "ID client",
+        "clientSecret": "Secret",
+        "label": "Nom (facultatif)",
+        "labelPlaceholder": "ex. PayPal pro",
+        "sandbox": "Application sandbox (pour tester)",
+        "submit": "Connecter",
+        "connecting": "Vérification auprès de PayPal…",
+        "connected": "Connecté. La première synchronisation lit jusqu’à trois ans de transactions et peut prendre quelques minutes."
       }
     }
   },

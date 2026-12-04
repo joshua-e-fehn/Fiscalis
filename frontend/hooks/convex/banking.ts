@@ -333,3 +333,13 @@ export function useImportPaypalCsv() {
 export function useDeletePaypalConnection() {
   return useMutation(api.paypal.deleteConnection);
 }
+
+/** Connect a PayPal business account through the user's REST app (actions/paypal.ts). */
+export function useConnectPaypalApi() {
+  return useAction(api.actions.paypal.connectApi);
+}
+
+/** Sync one PayPal REST API connection now. */
+export function useSyncPaypalConnection() {
+  return useAction(api.actions.paypal.syncConnection);
+}

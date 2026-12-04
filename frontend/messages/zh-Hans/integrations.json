@@ -168,10 +168,12 @@
       "importingPart": "正在导入第 {part} 部分，共 {parts} 部分…",
       "tooLarge": "这个文件太大，不像是 PayPal 活动下载文件。",
       "imported": "已读取 {transactions} 笔交易：新增 {added} 笔，更新 {updated} 笔。",
-      "empty": "还没有 PayPal 账户。导入一个活动下载文件即可添加。",
+      "empty": "还没有 PayPal 账户。通过 API 连接企业账户，或导入活动下载文件。",
       "fallbackLabel": "PayPal",
       "lastImported": "上次导入 {date}",
       "lastSynced": "上次同步 {date}",
+      "syncNow": "立即同步 {name}",
+      "syncing": "正在同步…",
       "neverImported": "尚未导入任何内容",
       "noBalance": "暂无余额",
       "remove": "移除 {name}",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "例如 PayPal 个人",
         "accountType": "账户类型",
         "confirm": "导入"
+      },
+      "api": {
+        "connect": "连接 API",
+        "title": "通过 API 连接 PayPal",
+        "description": "适用于 PayPal 企业账户。Fiscalis 通过你自己的 PayPal 应用读取余额和最多三年的交易。应用的 Client ID 和 Secret 会加密保存，仅用于读取。",
+        "steps": {
+          "login": "使用你的 PayPal 企业账户登录 developer.paypal.com，并切换到 Live。",
+          "app": "在 Apps & Credentials 下创建一个应用。",
+          "search": "在应用的功能中启用“Transaction search”并保存。",
+          "copy": "将应用的 Client ID 和 Secret 复制到下面的字段中。"
+        },
+        "openDashboard": "打开 PayPal 开发者控制台",
+        "clientId": "Client ID",
+        "clientSecret": "Secret",
+        "label": "名称（可选）",
+        "labelPlaceholder": "例如：PayPal 企业",
+        "sandbox": "沙盒应用（用于测试）",
+        "submit": "连接",
+        "connecting": "正在向 PayPal 验证…",
+        "connected": "已连接。首次同步会读取最多三年的交易，可能需要几分钟。"
       }
     }
   },

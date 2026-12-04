@@ -3,7 +3,9 @@
 /**
  * PayPal on the banking page (ENG-328, docs/paypal.md): every PayPal
  * connection of the user, whatever its source, with its balance per
- * currency, and the import of PayPal's activity download (CSV).
+ * currency, the import of PayPal's activity download (CSV) and the
+ * connection of a business account's REST app (ENG-329,
+ * PaypalApiConnectButton), which a row can sync on demand.
  *
  * The file is decoded and parsed in the browser
  * (services/banking/paypalCsv.ts, as the DKB import in depotImportCard
@@ -15,7 +17,14 @@
 import * as React from "react";
 import { useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { AlertCircle, FileUp, Loader2, Trash2, Wallet } from "lucide-react";
+import {
+  AlertCircle,
+  FileUp,
+  Loader2,
+  RefreshCw,
+  Trash2,
+  Wallet,
+} from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +35,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/shadcn/alert-dialog";
+import { PaypalApiConnectButton } from "@/components/atomic/atoms/PaypalApiConnectButton";
 import { Badge } from "@/components/ui/shadcn/badge";
 import { Button } from "@/components/ui/shadcn/button";
 import {
@@ -49,6 +59,7 @@ import {
   useDeletePaypalConnection,
   useImportPaypalCsv,
   usePaypalConnections,
+  useSyncPaypalConnection,
 } from "@/hooks/convex/banking";
 import { useErrorMessage, useStoredErrorMessage } from "@/i18n/errors";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -84,6 +95,7 @@ export function PaypalCard() {
   const connections = usePaypalConnections();
   const createConnection = useCreatePaypalCsvConnection();
   const importCsv = useImportPaypalCsv();
+  const syncConnection = useSyncPaypalConnection();
   const input = useRef<HTMLInputElement>(null);
 
   const [preview, setPreview] = useState<PaypalCsvResult | null>(null);
@@ -93,6 +105,7 @@ export function PaypalCard() {
   const [progress, setProgress] = useState<{ part: number; parts: number }>();
   const [status, setStatus] = useState<Status>();
   const [removing, setRemoving] = useState<Connection | null>(null);
+  const [syncing, setSyncing] = useState<Set<string>>(new Set());
 
   const csvConnections = (connections ?? []).filter((c) => c.source === "csv");
   const name = (c: Connection) => c.label ?? t("fallbackLabel");
@@ -171,6 +184,23 @@ export function PaypalCard() {
     }
   }
 
+  async function onSync(connection: Connection) {
+    setStatus(undefined);
+    setSyncing((ids) => new Set(ids).add(connection._id));
+    try {
+      // A failed sync is stored on the connection and shown in its row
+      await syncConnection({ connectionId: connection._id });
+    } catch (error) {
+      setStatus({ kind: "error", text: errorMessage(error) });
+    } finally {
+      setSyncing((ids) => {
+        const next = new Set(ids);
+        next.delete(connection._id);
+        return next;
+      });
+    }
+  }
+
   const busy = progress !== undefined;
   const first = preview?.transactions[0];
   const last = preview?.transactions[preview.transactions.length - 1];
@@ -182,14 +212,20 @@ export function PaypalCard() {
           <CardTitle>{t("title")}</CardTitle>
           <CardDescription>{t("description")}</CardDescription>
         </div>
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={() => input.current?.click()}
-        >
-          <FileUp className="me-2 h-4 w-4" />
-          {t("import")}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <PaypalApiConnectButton
+            disabled={busy}
+            onConnected={() => setStatus({ kind: "ok", text: t("api.connected") })}
+          />
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => input.current?.click()}
+          >
+            <FileUp className="me-2 h-4 w-4" />
+            {t("import")}
+          </Button>
+        </div>
         <input
           ref={input}
           type="file"
@@ -351,25 +387,36 @@ export function PaypalCard() {
             connection={connection}
             name={name(connection)}
             onRemove={() => setRemoving(connection)}
+            onSync={
+              connection.source === "paypal_api"
+                ? () => void onSync(connection)
+                : undefined
+            }
+            syncing={connection.status === "syncing" || syncing.has(connection._id)}
             labels={{
               source: t(`sources.${connection.source}`),
               accountType: t(`accountTypes.${connection.accountType}`),
-              lastSynced: connection.lastSyncedAt
-                ? t(connection.source === "csv" ? "lastImported" : "lastSynced", {
-                    date: format.dateTime(connection.lastSyncedAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
-                  })
-                : t("neverImported"),
+              lastSynced:
+                connection.status === "syncing"
+                  ? t("syncing")
+                  : connection.lastSyncedAt
+                    ? t(connection.source === "csv" ? "lastImported" : "lastSynced", {
+                        date: format.dateTime(connection.lastSyncedAt, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }),
+                      })
+                    : t("neverImported"),
               problem:
                 connection.status === "needs_reauth"
                   ? (storedError(connection.errorMessage) ?? tStatus("reauthRequired"))
-                  : connection.status === "error"
+                  : connection.status === "error" ||
+                      connection.status === "transient_error"
                     ? (storedError(connection.errorMessage) ?? tStatus("error"))
                     : undefined,
               noBalance: t("noBalance"),
               remove: t("remove", { name: name(connection) }),
+              sync: t("syncNow", { name: name(connection) }),
             }}
           />
         ))}
@@ -385,6 +432,8 @@ function ConnectionRow({
   name,
   labels,
   onRemove,
+  onSync,
+  syncing,
 }: {
   connection: Connection;
   name: string;
@@ -395,8 +444,12 @@ function ConnectionRow({
     problem?: string;
     noBalance: string;
     remove: string;
+    sync: string;
   };
   onRemove: () => void;
+  /** Synced sources only */
+  onSync?: () => void;
+  syncing: boolean;
 }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
@@ -429,6 +482,19 @@ function ConnectionRow({
             ))
           )}
         </div>
+        {onSync && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={labels.sync}
+            title={labels.sync}
+            disabled={syncing}
+            onClick={onSync}
+          >
+            <RefreshCw className={syncing ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"

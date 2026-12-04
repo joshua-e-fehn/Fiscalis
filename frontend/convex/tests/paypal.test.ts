@@ -1,8 +1,8 @@
 /**
  * PayPal (ENG-328): a CSV import stores transactions and per-currency
  * balances through the one upsert, importing the same file again changes
- * nothing, and the balances count as cash in net worth in the base
- * currency.
+ * nothing, the balances count as cash in net worth in the base currency,
+ * and the transactions list merges them with the bank ones.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
@@ -224,5 +224,108 @@ describe("the shared upsert", () => {
     expect(result.balancesChanged).toBe(2);
     expect((await rowsOf(t, connectionId)).balances.map((b) => [b.currency, b.currentBalance]))
       .toEqual([["EUR", 700]]);
+  });
+});
+
+describe("the transactions list (banking.listTransactions)", () => {
+  /** Bank rows on both sides of the PayPal ones (10–12 Nov). */
+  async function seedBank(t: TestConvex) {
+    await t.run(async (ctx) => {
+      for (const [i, [date, name, amount]] of (
+        [
+          ["2026-11-09", "Miete", 1150],
+          ["2026-11-11", "Supermarkt", 86.35],
+          ["2026-11-13", "Gehalt", -3400],
+        ] as const
+      ).entries()) {
+        await ctx.db.insert("plaidTransactions", {
+          userId: OWNER,
+          accountId: "acc-owner",
+          plaidTransactionId: `bank-${i}`,
+          amount,
+          currency: "EUR",
+          date,
+          name,
+          pending: false,
+          syncedAt: NOW,
+        });
+      }
+    });
+  }
+
+  const firstPage = (numItems: number) => ({ paginationOpts: { numItems, cursor: null } });
+
+  it("merges bank and PayPal rows by date, page after page", async () => {
+    const t = newTest();
+    await seedBank(t);
+    const connectionId = await connect(t);
+    const owner = t.withIdentity({ subject: OWNER });
+    await owner.mutation(api.paypal.importCsv, { connectionId, ...records });
+
+    const all = await owner.query(api.banking.listTransactions, firstPage(20));
+    expect(all.page.map((r) => [r.date, r.source, r.title])).toEqual([
+      ["2026-11-13", "bank", "Gehalt"],
+      ["2026-11-12", "paypal", "Allgemeine Währungsumrechnung"],
+      ["2026-11-12", "paypal", "Allgemeine Währungsumrechnung"],
+      ["2026-11-11", "paypal", "Max Müller"],
+      ["2026-11-11", "bank", "Supermarkt"],
+      ["2026-11-10", "paypal", "Spotify AB"],
+      ["2026-11-09", "bank", "Miete"],
+    ]);
+    expect(all.page.find((r) => r.title === "Max Müller")).toMatchObject({
+      amount: 249.65,
+      fee: -0.35,
+      currency: "EUR",
+      connectionId,
+    });
+    expect(all.page.find((r) => r.title === "Gehalt")?.amount).toBe(3400);
+
+    // Pages of three cover the list once, in the same order
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    for (let i = 0; i < 5; i++) {
+      const page: { page: { id: string }[]; isDone: boolean; continueCursor: string } =
+        await owner.query(api.banking.listTransactions, {
+          paginationOpts: { numItems: 3, cursor },
+        });
+      seen.push(...page.page.map((r) => r.id));
+      if (page.isDone) break;
+      cursor = page.continueCursor;
+    }
+    expect(seen).toEqual(all.page.map((r) => r.id));
+
+    const ranged = await owner.query(api.banking.listTransactions, {
+      ...firstPage(20),
+      startDate: "2026-11-11",
+      endDate: "2026-11-11",
+    });
+    expect(ranged.page.map((r) => r.title).sort()).toEqual(["Max Müller", "Supermarkt"]);
+  });
+
+  it("filters to one PayPal connection and searches it", async () => {
+    const t = newTest();
+    await seedBank(t);
+    const connectionId = await connect(t);
+    const owner = t.withIdentity({ subject: OWNER });
+    await owner.mutation(api.paypal.importCsv, { connectionId, ...records });
+
+    const paypal = await owner.query(api.banking.listTransactions, {
+      ...firstPage(20),
+      paypalConnectionId: connectionId,
+    });
+    expect(paypal.page).toHaveLength(4);
+    expect(paypal.page.every((r) => r.source === "paypal")).toBe(true);
+
+    const found = await owner.query(api.banking.listTransactions, {
+      ...firstPage(20),
+      paypalConnectionId: connectionId,
+      search: "spotify",
+    });
+    expect(found.page.map((r) => r.title)).toEqual(["Spotify AB"]);
+
+    const intruder = await t
+      .withIdentity({ subject: INTRUDER })
+      .query(api.banking.listTransactions, { ...firstPage(20), paypalConnectionId: connectionId });
+    expect(intruder.page).toEqual([]);
   });
 });

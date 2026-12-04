@@ -126,7 +126,12 @@
         "noTransactionsDescription": "Sincronizza le transazioni per recuperarle dalla tua banca. Quelle nuove arrivano anche con la sincronizzazione giornaliera.",
         "noMatchesTitle": "Nessuna transazione corrispondente",
         "noMatchesDescription": "Prova un altro conto, intervallo di date o termine di ricerca."
-      }
+      },
+      "paypal": "PayPal",
+      "paypalAccount": "PayPal · {name}",
+      "fee": "Commissione {amount}",
+      "searchPaypalOrder": "I risultati PayPal sono ordinati per data.",
+      "searchPaypalHint": "Per cercare tra le transazioni PayPal, scegli un conto PayPal."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Il tuo consenso per questa banca scade tra # giorno} other {Il tuo consenso per questa banca scade tra # giorni}}",

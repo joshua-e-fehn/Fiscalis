@@ -126,7 +126,12 @@
         "noTransactionsDescription": "同步你的交易即可从银行获取。新交易也会随每日同步到达。",
         "noMatchesTitle": "没有匹配的交易",
         "noMatchesDescription": "请尝试其他账户、日期范围或搜索词。"
-      }
+      },
+      "paypal": "PayPal",
+      "paypalAccount": "PayPal · {name}",
+      "fee": "手续费 {amount}",
+      "searchPaypalOrder": "PayPal 结果按日期排序。",
+      "searchPaypalHint": "要搜索 PayPal 交易，请选择一个 PayPal 账户。"
     },
     "consent": {
       "expiringTitle": "{days, plural, other {你对此银行的授权将在 # 天后到期}}",

@@ -1,5 +1,6 @@
 /**
- * How a bank transaction reads on the Transactions page (ENG-190).
+ * How a bank transaction reads on the Transactions page (ENG-190), and
+ * the row both bank and PayPal transactions are listed as (ENG-328).
  *
  * Plaid signs amounts from the account's side: positive is money leaving
  * the account (a debit), negative is money arriving (a credit). The page
@@ -40,4 +41,113 @@ export function normalizeDateRange(
     [startDate, endDate] = [endDate, startDate];
   }
   return { startDate, endDate };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// One row per transaction, bank or PayPal (docs/paypal.md)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * A transaction as the Transactions page lists it, whichever table it
+ * comes from: Plaid bank transactions and PayPal transactions are merged
+ * by date into one list (convex/banking.ts listTransactions).
+ */
+export interface TransactionRow {
+  /** The stored document's id */
+  id: string;
+  source: "bank" | "paypal";
+  /** YYYY-MM-DD */
+  date: string;
+  /** Merchant or counterparty; absent when the source names none */
+  title?: string;
+  /** The bank's own description, or PayPal's item title or type */
+  detail?: string;
+  /** Money in positive, money out negative */
+  amount: number;
+  /** ISO 4217; a bank row without one uses its account's */
+  currency?: string;
+  pending: boolean;
+  /** Plaid account id (bank rows) */
+  accountId?: string;
+  /** PayPal connection id (PayPal rows) */
+  connectionId?: string;
+  /** PayPal's fee when it charged one (negative = charged) */
+  fee?: number;
+}
+
+/** A Plaid transaction as a row: the merchant first, the bank's text below. */
+export function bankTransactionRow(t: {
+  _id: string;
+  date: string;
+  name: string;
+  merchantName?: string;
+  amount: number;
+  currency?: string;
+  pending: boolean;
+  accountId: string;
+}): TransactionRow {
+  return {
+    id: t._id,
+    source: "bank",
+    date: t.date,
+    title: t.merchantName ?? t.name,
+    detail: t.merchantName && t.merchantName !== t.name ? t.name : undefined,
+    amount: signedTransactionAmount(t.amount),
+    currency: t.currency,
+    pending: t.pending,
+    accountId: t.accountId,
+  };
+}
+
+/**
+ * PayPal's word for "pending" in the CSV languages, the REST API's status
+ * code (P) and Enable Banking's (PDNG), lower case.
+ */
+const PAYPAL_PENDING = new Set([
+  "pending",
+  "ausstehend",
+  "en attente",
+  "in sospeso",
+  "pendiente",
+  "pendente",
+  "p",
+  "pdng",
+]);
+
+/** Whether PayPal's status text (as reported) means not yet booked. */
+export function isPaypalPending(status: string | undefined): boolean {
+  return !!status && PAYPAL_PENDING.has(status.trim().toLowerCase());
+}
+
+/**
+ * A PayPal transaction as a row. The amount is the net (what moved the
+ * balance); the fee is kept apart so the page can name it.
+ */
+export function paypalTransactionRow(t: {
+  _id: string;
+  connectionId: string;
+  date: string;
+  gross: number;
+  fee: number;
+  net: number;
+  currency: string;
+  counterpartyName?: string;
+  type?: string;
+  status?: string;
+  description?: string;
+}): TransactionRow {
+  const title = t.counterpartyName ?? t.description ?? t.type;
+  const detail = [t.description, t.type].find((d) => d && d !== title);
+  return {
+    id: t._id,
+    source: "paypal",
+    date: t.date,
+    title,
+    detail,
+    amount: t.net === 0 ? 0 : t.net,
+    currency: t.currency,
+    pending: isPaypalPending(t.status),
+    connectionId: t.connectionId,
+    fee: t.fee !== 0 ? t.fee : undefined,
+  };
 }

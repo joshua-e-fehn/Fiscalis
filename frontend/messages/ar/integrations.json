@@ -126,7 +126,12 @@
         "noTransactionsDescription": "زامن معاملاتك لجلبها من بنكك. تصل المعاملات الجديدة أيضًا مع المزامنة اليومية.",
         "noMatchesTitle": "لا توجد معاملات مطابقة",
         "noMatchesDescription": "جرّب حسابًا آخر أو نطاقًا زمنيًا أو كلمة بحث أخرى."
-      }
+      },
+      "paypal": "PayPal",
+      "paypalAccount": "PayPal · {name}",
+      "fee": "رسوم {amount}",
+      "searchPaypalOrder": "نتائج PayPal مرتبة حسب التاريخ.",
+      "searchPaypalHint": "للبحث في معاملات PayPal، اختر حساب PayPal."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {تنتهي موافقتك لهذا البنك خلال يوم واحد} two {تنتهي موافقتك لهذا البنك خلال يومين} few {تنتهي موافقتك لهذا البنك خلال # أيام} many {تنتهي موافقتك لهذا البنك خلال # يومًا} other {تنتهي موافقتك لهذا البنك خلال # يوم}}",

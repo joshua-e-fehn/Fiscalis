@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import { paginationOptsValidator } from "convex/server";
+import { paginationOptsValidator, type PaginationResult } from "convex/server";
+import { mergedStream, stream } from "convex-helpers/server/stream";
 import {
   query,
   internalMutation,
@@ -10,7 +11,8 @@ import {
   classifyPlaidAccount,
   getClassificationFields,
 } from "../../services/classification";
-import { getUserId } from "./lib/auth";
+import schema from "./schema";
+import { getOwnedDoc, getUserId } from "./lib/auth";
 import { notify } from "./lib/notifications";
 import {
   connectionStatusNotification,
@@ -24,6 +26,18 @@ import {
   bankAccountWithBaseFields,
 } from "../../services/finance/currency";
 import { parseSecurityTrade } from "../../services/banking/securityTrades";
+import {
+  bankTransactionRow,
+  paypalTransactionRow,
+  type TransactionRow,
+} from "../../services/banking/transactionDisplay";
+
+/**
+ * Rows a PayPal search reads per page at most: matches are found by
+ * reading the connection's transactions in date order, so a rare term
+ * returns short pages instead of reading the whole history at once.
+ */
+const SEARCH_ROWS_READ = 1000;
 
 // ═══════════════════════════════════════════════════════════════
 // QUERIES (Public - called from frontend)
@@ -109,29 +123,73 @@ export const getAccountsByItem = query({
 });
 
 /** An empty page, for a signed-out caller or a foreign account. */
-const EMPTY_PAGE = { page: [], isDone: true, continueCursor: "" };
+const EMPTY_PAGE: PaginationResult<TransactionRow> = {
+  page: [],
+  isDone: true,
+  continueCursor: "",
+};
+
+/** Index fields both date indexes order by once userId is fixed. */
+const DATE_ORDER = ["userId", "date", "_creationTime", "_id"];
 
 /**
- * The signed-in user's bank transactions, newest first, one page at a time
- * (usePaginatedQuery). Optionally one account and an inclusive date range
- * (YYYY-MM-DD); both read an index, so a page costs its own size. With
- * `search`, the description search index is read instead, best match
- * first, and the date range filters its results.
+ * The signed-in user's transactions, bank (Plaid) and PayPal merged into
+ * one list (services/banking/transactionDisplay.ts TransactionRow), newest
+ * first, one page at a time (usePaginatedQuery from convex-helpers/react,
+ * which pins each page's end cursor). Optionally one bank account
+ * (`accountId`) or one PayPal connection (`paypalConnectionId`), and an
+ * inclusive date range (YYYY-MM-DD); each reads an index, so a page costs
+ * its own size. With `search`, the bank description search index is read
+ * instead, best match first, and the date range filters its results; a
+ * PayPal connection is searched by counterparty and description.
  */
 export const listTransactions = query({
   args: {
     paginationOpts: paginationOptsValidator,
     accountId: v.optional(v.string()),
+    paypalConnectionId: v.optional(v.id("paypalConnections")),
     startDate: v.optional(v.string()),
     endDate: v.optional(v.string()),
     search: v.optional(v.string()),
   },
   handler: async (
     ctx,
-    { paginationOpts, accountId, startDate, endDate, search },
-  ) => {
+    { paginationOpts, accountId, paypalConnectionId, startDate, endDate, search },
+  ): Promise<PaginationResult<TransactionRow>> => {
     const userId = await getUserId(ctx);
     if (!userId) return EMPTY_PAGE;
+    const term = search?.trim();
+
+    if (paypalConnectionId) {
+      // Only the caller's own connection: a foreign id returns nothing
+      const connection = await getOwnedDoc(ctx, userId, paypalConnectionId);
+      if (!connection) return EMPTY_PAGE;
+      const needle = term?.toLowerCase();
+      const all = stream(ctx.db, schema)
+        .query("paypalTransactions")
+        .withIndex("by_connection_date", (q) => {
+          const byConnection = q.eq("connectionId", paypalConnectionId);
+          const from = startDate
+            ? byConnection.gte("date", startDate)
+            : byConnection;
+          return endDate ? from.lte("date", endDate) : from;
+        })
+        .order("desc");
+      const rows = needle
+        ? all.filterWith(async (t) =>
+            [t.counterpartyName, t.description, t.type].some((text) =>
+              text?.toLowerCase().includes(needle),
+            ),
+          )
+        : all;
+      return await rows
+        .map(async (t) => paypalTransactionRow(t))
+        .paginate(
+          needle
+            ? { ...paginationOpts, maximumRowsRead: SEARCH_ROWS_READ }
+            : paginationOpts,
+        );
+    }
 
     if (accountId) {
       // Only the caller's own account: a foreign accountId returns nothing
@@ -142,9 +200,8 @@ export const listTransactions = query({
       if (!account || account.userId !== userId) return EMPTY_PAGE;
     }
 
-    const term = search?.trim();
     if (term) {
-      return await ctx.db
+      const page = await ctx.db
         .query("plaidTransactions")
         .withSearchIndex("search_name", (q) => {
           const byUser = q.search("name", term).eq("userId", userId);
@@ -158,10 +215,11 @@ export const listTransactions = query({
           return q.and(from, to);
         })
         .paginate(paginationOpts);
+      return { ...page, page: page.page.map(bankTransactionRow) };
     }
 
     if (accountId) {
-      return await ctx.db
+      const page = await ctx.db
         .query("plaidTransactions")
         .withIndex("by_account_date", (q) => {
           const byAccount = q.eq("accountId", accountId);
@@ -170,9 +228,11 @@ export const listTransactions = query({
         })
         .order("desc")
         .paginate(paginationOpts);
+      return { ...page, page: page.page.map(bankTransactionRow) };
     }
 
-    return await ctx.db
+    // Every account: both tables by date, merged
+    const bank = stream(ctx.db, schema)
       .query("plaidTransactions")
       .withIndex("by_date", (q) => {
         const byUser = q.eq("userId", userId);
@@ -180,7 +240,19 @@ export const listTransactions = query({
         return endDate ? from.lte("date", endDate) : from;
       })
       .order("desc")
-      .paginate(paginationOpts);
+      .map(async (t) => bankTransactionRow(t));
+    const paypal = stream(ctx.db, schema)
+      .query("paypalTransactions")
+      .withIndex("by_user_date", (q) => {
+        const byUser = q.eq("userId", userId);
+        const from = startDate ? byUser.gte("date", startDate) : byUser;
+        return endDate ? from.lte("date", endDate) : from;
+      })
+      .order("desc")
+      .map(async (t) => paypalTransactionRow(t));
+    return await mergedStream([bank, paypal], DATE_ORDER).paginate(
+      paginationOpts,
+    );
   },
 });
 

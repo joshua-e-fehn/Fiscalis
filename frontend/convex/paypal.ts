@@ -41,8 +41,7 @@ import {
   paypalLabel,
   paypalTransactionPatch,
   samePaypalTransaction,
-  type PaypalBalanceRecord,
-  type PaypalTransactionRecord,
+  type PaypalWriteData,
 } from "../../services/banking/paypal";
 
 const SNAPSHOT_SOURCE = "paypal";
@@ -125,17 +124,6 @@ export const getConnection = query({
 // ═══════════════════════════════════════════════════════════════
 // THE ONE UPSERT
 // ═══════════════════════════════════════════════════════════════
-
-export interface PaypalWriteData {
-  transactions: PaypalTransactionRecord[];
-  balances: PaypalBalanceRecord[];
-  /**
-   * The balances are the account's complete list (an API read), so a
-   * stored currency missing from it is deleted. A CSV covers a period
-   * only and keeps the currencies it does not mention.
-   */
-  replaceBalances?: boolean;
-}
 
 export interface PaypalWriteResult {
   added: number;

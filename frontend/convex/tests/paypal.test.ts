@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { MAX_PAYPAL_TRANSACTIONS_PER_WRITE } from "../../../services/banking/paypal";
 import { parsePaypalCsv } from "../../../services/banking/paypalCsv";
 import { INTRUDER, NOW, OWNER, newTest, type TestConvex } from "./setup.helpers";
 
@@ -139,6 +140,31 @@ describe("PayPal CSV import", () => {
 });
 
 describe("the shared upsert", () => {
+  it("writes the largest accepted call within Convex's real limits", async () => {
+    // Each transaction is looked up by its own index range; Convex allows
+    // 4,096 per function, which only transactionLimits enforces here
+    const t = newTest({ transactionLimits: true });
+    const connectionId = await connect(t);
+    const owner = t.withIdentity({ subject: OWNER });
+    const full = Array.from({ length: MAX_PAYPAL_TRANSACTIONS_PER_WRITE }, (_, i) => ({
+      ...records.transactions[0],
+      paypalTransactionId: `T${String(i).padStart(8, "0")}`,
+    }));
+    const write = { connectionId, transactions: full, balances: records.balances };
+    expect(await owner.mutation(api.paypal.importCsv, write)).toMatchObject({ added: full.length });
+    expect(await owner.mutation(api.paypal.importCsv, write)).toMatchObject({ unchanged: full.length });
+    const refunded = full.map((tx) => ({ ...tx, status: "Refunded" }));
+    expect(
+      await t.mutation(internal.paypal.upsertPaypalData, { connectionId, transactions: refunded, balances: [] }),
+    ).toMatchObject({ updated: full.length });
+    await expect(
+      owner.mutation(api.paypal.importCsv, {
+        ...write,
+        transactions: [...full, { ...full[0], paypalTransactionId: "ONE-TOO-MANY" }],
+      }),
+    ).rejects.toThrow(/paypalCsvTooManyRows/);
+  }, 120_000);
+
   it("replaces the balance list when a synced source says it is complete", async () => {
     const t = newTest();
     const connectionId = await connect(t);

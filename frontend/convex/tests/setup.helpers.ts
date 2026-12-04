@@ -22,9 +22,13 @@ export const modules = import.meta.glob([
   "!../convex.config.ts",
 ]);
 
-/** A fresh in-memory deployment with this app's components. */
-export function newTest() {
-  const t = convexTest(schema, modules);
+/**
+ * A fresh in-memory deployment with this app's components.
+ * `transactionLimits` enforces Convex's per-function limits (index ranges,
+ * documents and bytes read and written), for tests at a write's maximum.
+ */
+export function newTest(options: { transactionLimits?: boolean } = {}) {
+  const t = convexTest({ schema, modules, ...options });
   rateLimiterTest.register(t);
   migrationsTest.register(t);
   stripeTest.register(t);

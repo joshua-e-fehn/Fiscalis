@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_PAYPAL_TRANSACTIONS_PER_WRITE,
+  chunkPaypalWrite,
   isValidPaypalBalance,
   isValidPaypalTransaction,
   paypalBalanceChanged,
@@ -55,5 +57,31 @@ describe("PayPal records", () => {
     expect(paypalLabel("  Business  ")).toBe("Business");
     expect(paypalLabel("   ")).toBeUndefined();
     expect(paypalLabel("x".repeat(100))).toHaveLength(80);
+  });
+
+  it("splits a long write into calls the store accepts, balances last", () => {
+    const many = Array.from({ length: 5 }, (_, i) => ({
+      ...record,
+      paypalTransactionId: `T${i}`,
+    }));
+    const balances = [{ currency: "EUR", balance: 10, asOf: "2026-11-28" }];
+    const chunks = chunkPaypalWrite({ transactions: many, balances, replaceBalances: true }, 2);
+    expect(chunks.map((c) => c.transactions.map((t) => t.paypalTransactionId))).toEqual([
+      ["T0", "T1"],
+      ["T2", "T3"],
+      ["T4"],
+    ]);
+    // A complete balance list deletes nothing before the history is stored
+    expect(chunks.slice(0, 2)).toEqual([
+      { transactions: many.slice(0, 2), balances: [] },
+      { transactions: many.slice(2, 4), balances: [] },
+    ]);
+    expect(chunks[2]).toEqual({ transactions: [many[4]], balances, replaceBalances: true });
+
+    // Within the cap, or only balances: one call, unchanged
+    const small = { transactions: many, balances };
+    expect(chunkPaypalWrite(small)).toEqual([small]);
+    expect(chunkPaypalWrite({ transactions: [], balances })).toEqual([{ transactions: [], balances }]);
+    expect(MAX_PAYPAL_TRANSACTIONS_PER_WRITE).toBeLessThan(4096);
   });
 });

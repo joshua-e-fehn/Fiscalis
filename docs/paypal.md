@@ -70,11 +70,20 @@ Every source then stores the records with `writePaypalData` in
   and keeps them.
 - A snapshot is scheduled (`scheduleSnapshot`, source `paypal`) when a
   balance changed.
-- Callers validate first (`isValidPaypalWrite`): at most 5,000 transactions
-  and 100 balances per call, every record well-formed, and each currency's
-  balance once. The public CSV import turns a failure into
-  `paypalCsvUnreadable` or `paypalCsvTooManyRows`. The synced sources call
+- Callers validate first (`isValidPaypalWrite`): at most 2,000 transactions
+  (`MAX_PAYPAL_TRANSACTIONS_PER_WRITE`) and 100 balances per call, every
+  record well-formed, and each currency's balance once. The public CSV
+  import turns a failure into `paypalCsvUnreadable` or
+  `paypalCsvTooManyRows`. The synced sources call
   `internal.paypal.upsertPaypalData` from their actions.
+- The cap comes from Convex: the upsert looks up each transaction by its
+  own `by_connection_txn` range, and a function may read at most 4,096
+  index ranges. A longer file or sync window is sent in several calls
+  made by `chunkPaypalWrite` (`services/banking/paypal.ts`), which keeps
+  the balances and `replaceBalances` for the last call, so a complete
+  balance list deletes nothing before the history is stored. The convex-test
+  suite runs the largest call with `transactionLimits: true`, which
+  enforces the real limits; raise the cap only together with that test.
 
 `asOf` is a day (`2026-12-01`), a local date-time from a CSV row
 (`2026-12-01T08:00:00`) or an ISO instant from an API. The values are
@@ -109,8 +118,10 @@ Aktivitätsdownload"). They should pick the "balance affecting" report,
 because only that one has the Balance column. The browser decodes the file
 (`decodePaypalCsv`: UTF-8 with or without a BOM, UTF-16 with a BOM,
 otherwise CP1252), parses it (`parsePaypalCsv`) and sends only the records
-to `paypal.importCsv`. E-mail and shipping addresses never leave the
-browser.
+to `paypal.importCsv`, in parts of at most 2,000 transactions
+(`chunkPaypalWrite`). E-mail and shipping addresses never leave the
+browser. Each part is its own mutation: if one fails, the parts before it
+stay stored, and importing the file again completes it.
 
 The parser reads:
 
@@ -148,7 +159,8 @@ are stored encrypted per connection in `credentials`
 (`frontend/convex/lib/encryption.ts`). The client-credentials token is
 fetched from `https://api-m.paypal.com` (a sandbox toggle is optional).
 Balances come from `GET /v1/reporting/balances` and transactions from
-`GET /v1/reporting/transactions` in windows of at most 31 days. Errors that
+`GET /v1/reporting/transactions` in windows of at most 31 days, each
+written through `chunkPaypalWrite` like a CSV. Errors that
 are caught go through `describeError` or `redactSecrets`. Add
 `paypalConnections.credentials` to the key rotation in
 `frontend/convex/secretRotation.ts` with it (and `session` with Enable

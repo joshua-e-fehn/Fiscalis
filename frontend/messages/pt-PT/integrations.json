@@ -229,6 +229,31 @@
         "submit": "Ligar",
         "connecting": "A verificar com o PayPal…",
         "connected": "Ligado. A primeira sincronização lê até três anos de transações e pode demorar alguns minutos."
+      },
+      "openBanking": {
+        "connect": "Ligar PayPal",
+        "title": "Ligar o PayPal através de open banking",
+        "description": "O Fiscalis lê os teus saldos do PayPal e as transações dos últimos 90 dias através do Enable Banking, um serviço de informação sobre contas autorizado. Inicias sessão no PayPal; o Fiscalis nunca vê a tua palavra-passe. O acesso dura 180 dias; depois voltas a ligar.",
+        "country": "País da tua conta PayPal",
+        "label": "Nome (opcional)",
+        "labelPlaceholder": "p. ex. PayPal pessoal",
+        "submit": "Continuar para o PayPal",
+        "redirecting": "A abrir o PayPal…",
+        "reconnect": "Voltar a ligar",
+        "reconnectNamed": "Voltar a ligar {name}",
+        "reconnectTitle": "Voltar a ligar {name}",
+        "reconnectDescription": "Inicia sessão novamente no PayPal para renovar o acesso por mais 180 dias. Os teus saldos e transações mantêm-se.",
+        "consentEnds": "{days, plural, one {O acesso termina dentro de # dia ({date})} other {O acesso termina dentro de # dias ({date})}}. Volta a ligar para continuar a sincronizar.",
+        "consentEnded": "O acesso terminou. Volta a ligar para sincronizar novamente.",
+        "callback": {
+          "title": "A ligar o PayPal",
+          "subtitle": "De volta do PayPal",
+          "working": "A concluir a ligação com o PayPal…",
+          "done": "O PayPal está ligado. A primeira sincronização está em curso.",
+          "cancelled": "A ligação foi cancelada no PayPal. Nada foi guardado.",
+          "missing": "Falta a esta página a resposta do PayPal. Começa a ligação a partir da página de banca.",
+          "back": "Voltar à banca"
+        }
       }
     }
   },

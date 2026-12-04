@@ -229,6 +229,31 @@
         "submit": "连接",
         "connecting": "正在向 PayPal 验证…",
         "connected": "已连接。首次同步会读取最多三年的交易，可能需要几分钟。"
+      },
+      "openBanking": {
+        "connect": "连接 PayPal",
+        "title": "通过开放银行连接 PayPal",
+        "description": "Fiscalis 通过持牌账户信息服务 Enable Banking 读取你的 PayPal 余额和最近 90 天的交易。你在 PayPal 登录，Fiscalis 永远看不到你的密码。访问权限有效期为 180 天，之后需要重新连接。",
+        "country": "你的 PayPal 账户所在国家",
+        "label": "名称（可选）",
+        "labelPlaceholder": "例如 PayPal 个人",
+        "submit": "前往 PayPal",
+        "redirecting": "正在打开 PayPal…",
+        "reconnect": "重新连接",
+        "reconnectNamed": "重新连接 {name}",
+        "reconnectTitle": "重新连接 {name}",
+        "reconnectDescription": "再次登录 PayPal，将访问权限续期 180 天。你的余额和交易会保留。",
+        "consentEnds": "{days, plural, other {访问权限将在 # 天后到期（{date}）}}。请重新连接以继续同步。",
+        "consentEnded": "访问权限已到期。请重新连接以再次同步。",
+        "callback": {
+          "title": "正在连接 PayPal",
+          "subtitle": "从 PayPal 返回",
+          "working": "正在完成与 PayPal 的连接…",
+          "done": "PayPal 已连接。首次同步正在进行。",
+          "cancelled": "连接已在 PayPal 取消。未保存任何内容。",
+          "missing": "此页面需要 PayPal 返回的响应。请从银行页面开始连接。",
+          "back": "返回银行"
+        }
       }
     }
   },

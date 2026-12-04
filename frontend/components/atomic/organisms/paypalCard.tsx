@@ -5,7 +5,9 @@
  * connection of the user, whatever its source, with its balance per
  * currency, the import of PayPal's activity download (CSV) and the
  * connection of a business account's REST app (ENG-329,
- * PaypalApiConnectButton), which a row can sync on demand.
+ * PaypalApiConnectButton) and, for allowlisted users, of an account through
+ * Enable Banking (ENG-330, PaypalEnableBankingConnectButton), whose rows
+ * show the end of consent and a Reconnect button. Synced rows sync on demand.
  *
  * The file is decoded and parsed in the browser
  * (services/banking/paypalCsv.ts, as the DKB import in depotImportCard
@@ -36,6 +38,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/shadcn/alert-dialog";
 import { PaypalApiConnectButton } from "@/components/atomic/atoms/PaypalApiConnectButton";
+import { PaypalEnableBankingConnectButton } from "@/components/atomic/atoms/PaypalEnableBankingConnectButton";
 import { Badge } from "@/components/ui/shadcn/badge";
 import { Button } from "@/components/ui/shadcn/button";
 import {
@@ -57,6 +60,7 @@ import {
 import {
   useCreatePaypalCsvConnection,
   useDeletePaypalConnection,
+  useEnableBankingAvailable,
   useImportPaypalCsv,
   usePaypalConnections,
   useSyncPaypalConnection,
@@ -75,6 +79,7 @@ import {
   parsePaypalCsv,
   type PaypalCsvResult,
 } from "@/../services/banking/paypalCsv";
+import { consentNotice } from "@/../services/banking/consentExpiry";
 
 /** The longest export read in the browser (years of activity are a few MB). */
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -99,6 +104,7 @@ export function PaypalCard() {
   const createConnection = useCreatePaypalCsvConnection();
   const importCsv = useImportPaypalCsv();
   const syncConnection = useSyncPaypalConnection();
+  const enableBanking = useEnableBankingAvailable() === true;
   const input = useRef<HTMLInputElement>(null);
 
   const [preview, setPreview] = useState<PaypalCsvResult | null>(null);
@@ -216,6 +222,7 @@ export function PaypalCard() {
           <CardDescription>{t("description")}</CardDescription>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
+          {enableBanking && <PaypalEnableBankingConnectButton disabled={busy} />}
           <PaypalApiConnectButton
             disabled={busy}
             onConnected={() => setStatus({ kind: "ok", text: t("api.connected") })}
@@ -386,6 +393,10 @@ export function PaypalCard() {
 
         {connections?.map((connection) => {
           const running = isPaypalSyncRunning(connection, now.getTime());
+          // Enable Banking only, and only while the user may use it
+          const openBanking = connection.source === "enablebanking" && enableBanking;
+          const consent =
+            connection.source === "enablebanking" ? consentNotice(connection, now.getTime()) : null;
           return (
             <ConnectionRow
               key={connection._id}
@@ -393,9 +404,20 @@ export function PaypalCard() {
               name={name(connection)}
               onRemove={() => setRemoving(connection)}
               onSync={
-                connection.source === "paypal_api"
+                connection.source === "paypal_api" || openBanking
                   ? () => void onSync(connection)
                   : undefined
+              }
+              reconnect={
+                openBanking && (connection.status === "needs_reauth" || consent) ? (
+                  <PaypalEnableBankingConnectButton
+                    connection={{
+                      _id: connection._id,
+                      name: name(connection),
+                      accountType: connection.accountType,
+                    }}
+                  />
+                ) : undefined
               }
               syncing={running || syncing.has(connection._id)}
               labels={{
@@ -418,6 +440,15 @@ export function PaypalCard() {
                         connection.status === "transient_error"
                       ? (storedError(connection.errorMessage) ?? tStatus("error"))
                       : undefined,
+                consent:
+                  consent?.kind === "expiring"
+                    ? t("openBanking.consentEnds", {
+                        days: consent.daysLeft,
+                        date: format.dateTime(consent.at, { dateStyle: "medium" }),
+                      })
+                    : consent?.kind === "expired" && connection.status !== "needs_reauth"
+                      ? t("openBanking.consentEnded")
+                      : undefined,
                 noBalance: t("noBalance"),
                 remove: t("remove", { name: name(connection) }),
                 sync: t("syncNow", { name: name(connection) }),
@@ -438,6 +469,7 @@ function ConnectionRow({
   labels,
   onRemove,
   onSync,
+  reconnect,
   syncing,
 }: {
   connection: Connection;
@@ -447,6 +479,8 @@ function ConnectionRow({
     accountType: string;
     lastSynced: string;
     problem?: string;
+    /** The end of an Enable Banking consent, when near */
+    consent?: string;
     noBalance: string;
     remove: string;
     sync: string;
@@ -454,6 +488,8 @@ function ConnectionRow({
   onRemove: () => void;
   /** Synced sources only */
   onSync?: () => void;
+  /** Enable Banking: renews the consent */
+  reconnect?: React.ReactNode;
   syncing: boolean;
 }) {
   return (
@@ -472,6 +508,10 @@ function ConnectionRow({
         ) : (
           <p className="text-xs text-muted-foreground">{labels.lastSynced}</p>
         )}
+        {labels.consent && (
+          <p className="text-xs text-yellow-700 dark:text-yellow-400">{labels.consent}</p>
+        )}
+        {reconnect && <div className="pt-1">{reconnect}</div>}
       </div>
       <div className="flex items-start gap-2">
         <div className="text-end font-mono text-sm tabular-nums">

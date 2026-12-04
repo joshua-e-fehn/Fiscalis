@@ -229,6 +229,31 @@
         "submit": "Verbinden",
         "connecting": "Wird bei PayPal geprüft…",
         "connected": "Verbunden. Die erste Synchronisierung liest bis zu drei Jahre Transaktionen und kann ein paar Minuten dauern."
+      },
+      "openBanking": {
+        "connect": "PayPal verbinden",
+        "title": "PayPal über Open Banking verbinden",
+        "description": "Fiscalis liest dein PayPal-Guthaben und die Transaktionen der letzten 90 Tage über Enable Banking, einen zugelassenen Kontoinformationsdienst. Du meldest dich bei PayPal an; dein Passwort sieht Fiscalis nie. Der Zugriff gilt 180 Tage, danach verbindest du erneut.",
+        "country": "Land deines PayPal-Kontos",
+        "label": "Name (optional)",
+        "labelPlaceholder": "z. B. PayPal privat",
+        "submit": "Weiter zu PayPal",
+        "redirecting": "PayPal wird geöffnet…",
+        "reconnect": "Erneut verbinden",
+        "reconnectNamed": "{name} erneut verbinden",
+        "reconnectTitle": "{name} erneut verbinden",
+        "reconnectDescription": "Melde dich erneut bei PayPal an, um den Zugriff um 180 Tage zu verlängern. Dein Guthaben und deine Transaktionen bleiben erhalten.",
+        "consentEnds": "{days, plural, one {Der Zugriff endet in # Tag ({date})} other {Der Zugriff endet in # Tagen ({date})}}. Verbinde erneut, damit weiter synchronisiert wird.",
+        "consentEnded": "Der Zugriff ist abgelaufen. Verbinde erneut, um wieder zu synchronisieren.",
+        "callback": {
+          "title": "PayPal verbinden",
+          "subtitle": "Zurück von PayPal",
+          "working": "Die Verbindung mit PayPal wird abgeschlossen…",
+          "done": "PayPal ist verbunden. Die erste Synchronisierung läuft.",
+          "cancelled": "Die Verbindung wurde bei PayPal abgebrochen. Es wurde nichts gespeichert.",
+          "missing": "Dieser Seite fehlt die Antwort von PayPal. Starte die Verbindung auf der Banking-Seite.",
+          "back": "Zurück zum Banking"
+        }
       }
     }
   },

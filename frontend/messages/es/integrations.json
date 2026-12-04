@@ -229,6 +229,31 @@
         "submit": "Conectar",
         "connecting": "Comprobando con PayPal…",
         "connected": "Conectado. La primera sincronización lee hasta tres años de transacciones y puede tardar unos minutos."
+      },
+      "openBanking": {
+        "connect": "Conectar PayPal",
+        "title": "Conectar PayPal mediante banca abierta",
+        "description": "Fiscalis lee tus saldos de PayPal y las transacciones de los últimos 90 días a través de Enable Banking, un servicio de información de cuentas autorizado. Inicias sesión en PayPal; Fiscalis nunca ve tu contraseña. El acceso dura 180 días; después vuelves a conectar.",
+        "country": "País de tu cuenta de PayPal",
+        "label": "Nombre (opcional)",
+        "labelPlaceholder": "p. ej. PayPal personal",
+        "submit": "Continuar a PayPal",
+        "redirecting": "Abriendo PayPal…",
+        "reconnect": "Volver a conectar",
+        "reconnectNamed": "Volver a conectar {name}",
+        "reconnectTitle": "Volver a conectar {name}",
+        "reconnectDescription": "Vuelve a iniciar sesión en PayPal para renovar el acceso otros 180 días. Tus saldos y transacciones se conservan.",
+        "consentEnds": "{days, plural, one {El acceso termina en # día ({date})} other {El acceso termina en # días ({date})}}. Vuelve a conectar para seguir sincronizando.",
+        "consentEnded": "El acceso ha terminado. Vuelve a conectar para sincronizar de nuevo.",
+        "callback": {
+          "title": "Conectando PayPal",
+          "subtitle": "De vuelta de PayPal",
+          "working": "Completando la conexión con PayPal…",
+          "done": "PayPal está conectado. La primera sincronización está en curso.",
+          "cancelled": "La conexión se canceló en PayPal. No se ha guardado nada.",
+          "missing": "A esta página le falta la respuesta de PayPal. Empieza a conectar desde la página de banca.",
+          "back": "Volver a banca"
+        }
       }
     }
   },

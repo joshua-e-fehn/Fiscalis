@@ -48,6 +48,8 @@ export interface PaypalLeg<Id extends string = string> {
   currency: string;
   balanceImpact?: "credit" | "debit" | "memo";
   referenceTransactionId?: string;
+  /** PayPal's type: the REST event group or the CSV "Type" column */
+  type?: string;
 }
 
 /**
@@ -77,6 +79,43 @@ export function addDays(date: string, days: number): string {
 
 const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
 
+const sameCurrency = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
+
+/**
+ * PayPal's names for a currency conversion: the REST event group
+ * "Currency conversion" (paypalRest.ts EVENT_CODE_GROUPS, T02) and the
+ * CSV types "General Currency Conversion" and "Allgemeine
+ * Währungsumrechnung".
+ */
+const CONVERSION_TYPE = /currency conversion|währungsumrechnung/i;
+
+/**
+ * Whether a PayPal transaction is one side of a currency conversion. A
+ * purchase in another currency paid from the bank is booked as a deposit
+ * from the bank, a conversion out of that currency and into the payment's,
+ * and the payment. The conversion's first side has the bank leg's amount,
+ * currency and direction but is never the bank's counterpart. Known by its
+ * type, or, under a type in another language, by its other side: a row of
+ * the same connection, day and reference in another currency, the other
+ * way.
+ */
+function isConversion<P extends string>(p: PaypalLeg<P>, paypal: PaypalLeg<P>[]): boolean {
+  if (p.type && CONVERSION_TYPE.test(p.type)) return true;
+  const ref = p.referenceTransactionId;
+  return (
+    !!ref &&
+    paypal.some(
+      (o) =>
+        o !== p &&
+        o.connectionId === p.connectionId &&
+        o.date === p.date &&
+        o.referenceTransactionId === ref &&
+        !sameCurrency(o.currency, p.currency) &&
+        Math.sign(o.net) === -Math.sign(p.net),
+    )
+  );
+}
+
 /**
  * The PayPal transactions a bank leg can be, after dropping funding legs:
  * PayPal books a purchase paid from the bank as the payment (money out,
@@ -84,7 +123,8 @@ const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
  * way). Both have the bank leg's amount. When both are candidates, in one
  * connection on the same day or one referring to the other, the deposit
  * goes and the payment, which names the merchant, stays. A withdrawal to
- * the bank after a refund pairs the same way.
+ * the bank after a refund pairs the same way. Conversion rows are never
+ * candidates (isConversion).
  */
 function candidates<B extends string, P extends string>(
   bank: BankLeg<B>,
@@ -93,15 +133,16 @@ function candidates<B extends string, P extends string>(
   if (!bank.currency || bank.amount === 0 || !isPaypalBankTransaction(bank)) {
     return [];
   }
-  const currency = bank.currency.toUpperCase();
+  const currency = bank.currency;
   const amount = cents(bank.amount);
   const found = paypal.filter(
     (p) =>
       p.balanceImpact !== "memo" &&
       p.net !== 0 &&
-      p.currency.toUpperCase() === currency &&
+      sameCurrency(p.currency, currency) &&
       cents(p.net) === amount &&
-      Math.abs(daysBetween(bank.date, p.date)) <= PAYPAL_MATCH_DAYS,
+      Math.abs(daysBetween(bank.date, p.date)) <= PAYPAL_MATCH_DAYS &&
+      !isConversion(p, paypal),
   );
   // The user's view: money out of the bank is negative, as in PayPal
   const sign = Math.sign(-bank.amount);
@@ -120,27 +161,55 @@ function candidates<B extends string, P extends string>(
 }
 
 /**
+ * The payment in another currency that a funding leg (money the other way
+ * than the bank leg: a deposit from the bank) paid for, through a
+ * conversion: the row of the same connection it refers to, in another
+ * currency and the bank leg's direction, within PAYPAL_MATCH_DAYS. The
+ * bank leg is shown as that payment, which names the merchant.
+ */
+function fundedPayment<B extends string, P extends string>(
+  bank: BankLeg<B>,
+  funding: PaypalLeg<P>,
+  paypal: PaypalLeg<P>[],
+): PaypalLeg<P> | undefined {
+  const sign = Math.sign(-bank.amount);
+  const ref = funding.referenceTransactionId;
+  if (!ref || Math.sign(funding.net) === sign) return undefined;
+  const found = paypal.filter(
+    (p) =>
+      p.connectionId === funding.connectionId &&
+      p.paypalTransactionId === ref &&
+      p.balanceImpact !== "memo" &&
+      Math.sign(p.net) === sign &&
+      !sameCurrency(p.currency, funding.currency) &&
+      Math.abs(daysBetween(funding.date, p.date)) <= PAYPAL_MATCH_DAYS,
+  );
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/**
  * Bank legs matched to their PayPal transaction, one to one: a bank leg
  * is matched when it has exactly one candidate and that candidate is no
- * other bank leg's candidate. Anything ambiguous stays unmatched.
- * Returns bank id → PayPal id.
+ * other bank leg's candidate. Anything ambiguous stays unmatched. A
+ * deposit that funded a payment in another currency stands for that
+ * payment (fundedPayment). Returns bank id → PayPal id.
  */
 export function matchPaypalTransactions<B extends string, P extends string>(
   bank: BankLeg<B>[],
   paypal: PaypalLeg<P>[],
 ): Map<B, P> {
-  const options = new Map<B, PaypalLeg<P>[]>();
+  const options = new Map<BankLeg<B>, PaypalLeg<P>[]>();
   const claims = new Map<P, number>();
   for (const b of bank) {
     const found = candidates(b, paypal);
     if (found.length === 0) continue;
-    options.set(b.id, found);
+    options.set(b, found);
     for (const p of found) claims.set(p.id, (claims.get(p.id) ?? 0) + 1);
   }
   const matches = new Map<B, P>();
-  for (const [bankId, found] of options) {
+  for (const [b, found] of options) {
     if (found.length === 1 && claims.get(found[0].id) === 1) {
-      matches.set(bankId, found[0].id);
+      matches.set(b.id, (fundedPayment(b, found[0], paypal) ?? found[0]).id);
     }
   }
   return matches;

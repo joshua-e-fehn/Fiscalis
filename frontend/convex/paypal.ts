@@ -824,6 +824,7 @@ async function rematchDays(
       currency: p.currency,
       balanceImpact: p.balanceImpact,
       referenceTransactionId: p.referenceTransactionId,
+      type: p.type,
     })),
   );
 

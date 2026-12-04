@@ -100,6 +100,67 @@ describe("matchPaypalTransactions", () => {
     expect(match([bank()], [deposit])).toEqual({ b1: "p2" });
   });
 
+  describe("a purchase in another currency paid from the bank", () => {
+    // PayPal books a deposit from the bank, a conversion EUR -> USD and the payment
+    const deposit = paypal({
+      id: "deposit",
+      paypalTransactionId: "D",
+      net: 18.5,
+      balanceImpact: "credit",
+      referenceTransactionId: "P",
+      type: "Bank deposit into PayPal account",
+    });
+    const convEUR = paypal({
+      id: "convEUR",
+      paypalTransactionId: "CE",
+      net: -18.5,
+      referenceTransactionId: "P",
+      type: "Currency conversion",
+    });
+    const convUSD = paypal({
+      id: "convUSD",
+      paypalTransactionId: "CU",
+      net: 20,
+      currency: "USD",
+      balanceImpact: "credit",
+      referenceTransactionId: "P",
+      type: "Currency conversion",
+    });
+    const payment = paypal({
+      id: "payment",
+      paypalTransactionId: "P",
+      net: -20,
+      currency: "USD",
+      type: "Express checkout payment",
+    });
+    const leg = bank({ amount: 18.5 });
+
+    it("never links the bank leg to the conversion, but to the payment it funded", () => {
+      expect(match([leg], [deposit, convEUR, convUSD, payment])).toEqual({ b1: "payment" });
+    });
+
+    it("knows the conversion by its CSV type, in English or German", () => {
+      for (const type of ["General Currency Conversion", "Allgemeine Währungsumrechnung"]) {
+        expect(
+          match([leg], [deposit, { ...convEUR, type }, { ...convUSD, type }, payment]),
+        ).toEqual({ b1: "payment" });
+      }
+    });
+
+    it("knows the conversion by its other side under any other type", () => {
+      const type = "Conversion de devise générale";
+      expect(
+        match([leg], [deposit, { ...convEUR, type }, { ...convUSD, type }, payment]),
+      ).toEqual({ b1: "payment" });
+      // a lone row of the bank leg's amount is still a candidate
+      expect(match([leg], [{ ...convEUR, type }])).toEqual({ b1: "convEUR" });
+    });
+
+    it("keeps the deposit when the payment is not stored", () => {
+      expect(match([leg], [deposit, convEUR, convUSD])).toEqual({ b1: "deposit" });
+    });
+  });
+
   it("leaves ambiguous rows unmatched", () => {
     // two PayPal payments of the amount
     expect(match([bank()], [paypal(), paypal({ id: "p2", paypalTransactionId: "X", date: "2026-11-12" })]))

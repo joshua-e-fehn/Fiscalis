@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_PAYPAL_TRANSACTIONS_PER_WRITE,
+  PAYPAL_SYNC_STALE_MS,
   chunkPaypalWrite,
+  isPaypalSyncRunning,
   isValidPaypalBalance,
   isValidPaypalTransaction,
   paypalBalanceChanged,
@@ -83,5 +85,17 @@ describe("PayPal records", () => {
     expect(chunkPaypalWrite(small)).toEqual([small]);
     expect(chunkPaypalWrite({ transactions: [], balances })).toEqual([{ transactions: [], balances }]);
     expect(MAX_PAYPAL_TRANSACTIONS_PER_WRITE).toBeLessThan(4096);
+  });
+});
+
+describe("PayPal sync state", () => {
+  it("counts a sync as running only while it keeps writing", () => {
+    const now = Date.UTC(2026, 11, 4, 12, 0, 0);
+    const syncing = (msAgo: number) => ({ status: "syncing", updatedAt: now - msAgo });
+    expect(isPaypalSyncRunning(syncing(60_000), now)).toBe(true);
+    // Left behind by an action Convex stopped: the connection may sync again
+    expect(isPaypalSyncRunning(syncing(PAYPAL_SYNC_STALE_MS), now)).toBe(false);
+    expect(isPaypalSyncRunning({ status: "active", updatedAt: now }, now)).toBe(false);
+    expect(PAYPAL_SYNC_STALE_MS).toBeGreaterThan(10 * 60 * 1000);
   });
 });

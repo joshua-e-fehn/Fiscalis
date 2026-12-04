@@ -40,6 +40,7 @@ import { bankAccountBaseFields } from "../../services/finance/currency";
 import {
   MAX_PAYPAL_BALANCES_PER_WRITE,
   MAX_PAYPAL_TRANSACTIONS_PER_WRITE,
+  isPaypalSyncRunning,
   isValidPaypalBalance,
   isValidPaypalTransaction,
   paypalBalanceChanged,
@@ -354,7 +355,10 @@ export const getConnectionInternal = internalQuery({
   handler: async (ctx, { connectionId }) => await ctx.db.get(connectionId),
 });
 
-/** A user's connections of one source that still sync. */
+/**
+ * A user's connections of one source that still sync, leaving out one
+ * whose sync is running now (isPaypalSyncRunning): it is not started twice.
+ */
 export const listSyncedConnectionsInternal = internalQuery({
   args: { userId: v.string(), source: paypalSourceValidator },
   handler: async (ctx, { userId, source }) => {
@@ -362,8 +366,14 @@ export const listSyncedConnectionsInternal = internalQuery({
       .query("paypalConnections")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
+    const now = Date.now();
     return connections
-      .filter((c) => c.source === source && c.status !== "disconnected")
+      .filter(
+        (c) =>
+          c.source === source &&
+          c.status !== "disconnected" &&
+          !isPaypalSyncRunning(c, now),
+      )
       .map((c) => c._id);
   },
 });
@@ -434,6 +444,19 @@ export const setConnectionStatus = internalMutation({
       nowMs: now,
     });
     if (alert) await notify(ctx, connection.userId, alert);
+  },
+});
+
+/**
+ * A sync stored every transaction up to `syncedThrough` (ms): the next
+ * window starts there, and `updatedAt` shows the sync is alive
+ * (isPaypalSyncRunning). A connection deleted during its sync stays deleted.
+ */
+export const recordSyncProgress = internalMutation({
+  args: { connectionId: v.id("paypalConnections"), syncedThrough: v.number() },
+  handler: async (ctx, { connectionId, syncedThrough }) => {
+    if (!(await ctx.db.get(connectionId))) return;
+    await ctx.db.patch(connectionId, { syncedThrough, updatedAt: Date.now() });
   },
 });
 

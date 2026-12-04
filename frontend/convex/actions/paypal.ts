@@ -6,10 +6,11 @@
  * The user enters their own PayPal app's client id and secret (a business
  * account with Transaction Search enabled). They are checked with a test
  * call, stored encrypted per connection (lib/encryption.ts) and used for a
- * client-credentials token on every sync. A sync reads the transactions in
- * windows of at most 31 days and the balances, maps them with
+ * client-credentials token on every sync. A sync reads the balances, then
+ * the transactions in windows of at most 31 days, maps them with
  * services/banking/paypalRest.ts and stores them through the one upsert
- * (paypal.ts upsertPaypalData), as every PayPal source does.
+ * (paypal.ts upsertPaypalData), as every PayPal source does. A long
+ * history is read across several actions (SYNC_RUN_BUDGET_MS).
  */
 
 import { v } from "convex/values";
@@ -24,7 +25,7 @@ import { userError } from "../lib/userError";
 import { withSyncRun } from "../lib/syncRuns";
 import { syncTriggerValidator } from "../lib/syncRunValidators";
 import { paypalAccountTypeValidator } from "../schema";
-import { chunkPaypalWrite } from "../../../services/banking/paypal";
+import { chunkPaypalWrite, isPaypalSyncRunning } from "../../../services/banking/paypal";
 import {
   PAYPAL_PAGE_SIZE,
   PaypalHttpError,
@@ -50,6 +51,14 @@ import { syncErrorCode, type SyncOutcome } from "../../../services/health/syncRu
 
 /** Pages read per window at most (500 each); PayPal caps a query at 10,000. */
 const MAX_PAGES_PER_WINDOW = 20;
+
+/**
+ * Windows one action reads before it hands the rest to a new action.
+ * Convex stops an action after 10 minutes; a three-year first sync of a
+ * busy account (36 windows of up to 20 pages) can take longer than that.
+ * A window started inside the budget still finishes.
+ */
+const SYNC_RUN_BUDGET_MS = 4 * 60 * 1000;
 
 /** The transaction fields requested; the mappers keep no e-mail or address of them. */
 const TRANSACTION_FIELDS = "transaction_info,payer_info,shipping_info,cart_info";
@@ -240,7 +249,11 @@ export const connectApi = action({
   },
 });
 
-/** Sync one of the user's REST API connections now. */
+/**
+ * Sync one of the user's REST API connections now. A sync that is
+ * running (isPaypalSyncRunning) is left to finish; one that died is
+ * started again.
+ */
 export const syncConnection = action({
   args: { connectionId: v.id("paypalConnections") },
   handler: async (ctx, { connectionId }): Promise<{ success: boolean }> => {
@@ -252,6 +265,7 @@ export const syncConnection = action({
     if (!connection || connection.userId !== userId || connection.source !== "paypal_api") {
       userError("connectionNotFound");
     }
+    if (isPaypalSyncRunning(connection, Date.now())) return { success: true };
     const result: { ok: boolean } = await ctx.runAction(
       internal.actions.paypal.syncConnectionInternal,
       { userId, connectionId, trigger: "manual" },
@@ -265,21 +279,28 @@ export const syncConnection = action({
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * Read a REST connection's transactions since its last sync (three years
- * on the first) and its balances, and store them. Transactions are written
- * window by window; the balances come last as the account's complete list
- * (replaceBalances), so the snapshot the upsert schedules follows the
- * whole sync. A failure is recorded on the connection and returned as
- * ok: false; the next sync starts again from the last successful one.
+ * Read a REST connection's balances and its transactions since the last
+ * sync (three years on the first), and store them. The balances come
+ * first, as the account's complete list (replaceBalances), so they never
+ * wait for the history. Transactions are written window by window, each
+ * moving the connection's cursor (syncedThrough). After SYNC_RUN_BUDGET_MS
+ * the remaining windows go to a new action (`resume`, from the cursor
+ * without overlap); the connection stays `syncing` until the last one, which
+ * sets `lastSyncedAt`. A failure is recorded on the connection and returned
+ * as ok: false; the next sync goes on from the cursor.
  */
 export const syncConnectionInternal = internalAction({
   args: {
     userId: v.string(),
     connectionId: v.id("paypalConnections"),
     trigger: syncTriggerValidator,
+    resume: v.optional(v.boolean()),
   },
   returns: v.object({ ok: v.boolean() }),
-  handler: async (ctx, { userId, connectionId, trigger }): Promise<{ ok: boolean }> => {
+  handler: async (
+    ctx,
+    { userId, connectionId, trigger, resume },
+  ): Promise<{ ok: boolean }> => {
     const connection = await ctx.runQuery(internal.paypal.getConnectionInternal, {
       connectionId,
     });
@@ -309,19 +330,6 @@ export const syncConnectionInternal = internalAction({
           if (!credentials) throw new Error("PayPal credentials unreadable");
           const client = await connectClient(credentials);
 
-          const start = paypalSyncStart(startedAt, connection.lastSyncedAt);
-          for (const window of paypalSyncWindows(start, startedAt)) {
-            const { transactions } = mapPaypalTransactions(await fetchWindow(client, window));
-            if (transactions.length === 0) continue;
-            for (const part of chunkPaypalWrite({ transactions, balances: [] })) {
-              await ctx.runMutation(internal.paypal.upsertPaypalData, {
-                connectionId,
-                transactions: part.transactions,
-                balances: [],
-              });
-            }
-          }
-
           const balances = await fetchBalances(client);
           await ctx.runMutation(internal.paypal.upsertPaypalData, {
             connectionId,
@@ -330,6 +338,38 @@ export const syncConnectionInternal = internalAction({
             // An empty list is no reason to delete the stored balances
             replaceBalances: balances.length > 0,
           });
+
+          const start = paypalSyncStart(
+            startedAt,
+            connection.syncedThrough ?? connection.lastSyncedAt,
+            resume ? 0 : undefined,
+          );
+          const windows = paypalSyncWindows(start, startedAt);
+          for (const [index, window] of windows.entries()) {
+            if (index > 0 && Date.now() - startedAt >= SYNC_RUN_BUDGET_MS) {
+              await ctx.scheduler.runAfter(0, internal.actions.paypal.syncConnectionInternal, {
+                userId,
+                connectionId,
+                trigger,
+                resume: true,
+              });
+              return { ok: true };
+            }
+            const { transactions } = mapPaypalTransactions(await fetchWindow(client, window));
+            const parts =
+              transactions.length > 0 ? chunkPaypalWrite({ transactions, balances: [] }) : [];
+            for (const part of parts) {
+              await ctx.runMutation(internal.paypal.upsertPaypalData, {
+                connectionId,
+                transactions: part.transactions,
+                balances: [],
+              });
+            }
+            await ctx.runMutation(internal.paypal.recordSyncProgress, {
+              connectionId,
+              syncedThrough: Date.parse(window.end),
+            });
+          }
 
           await ctx.runMutation(internal.paypal.setConnectionStatus, {
             connectionId,

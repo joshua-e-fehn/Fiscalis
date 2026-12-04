@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { PAYPAL_MAX_WINDOW_MS } from "../../../services/banking/paypalRest";
+import { PAYPAL_SYNC_STALE_MS } from "../../../services/banking/paypal";
 import { INTRUDER, NOW, OWNER, newTest, type TestConvex } from "./setup.helpers";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -320,6 +321,102 @@ describe("PayPal REST API", () => {
     ]);
     const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
     expect(notes.map((n) => n.type)).toContain("connectionReauth");
+  });
+
+  it("stores the balances before the history and goes on from the last stored window", async () => {
+    const t = newTest();
+    // After the test call, every window from a year back on is refused
+    let refuseRecent = false;
+    const cutoff = NOW - 365 * DAY;
+    const paypal = mockPaypal([
+      (url) =>
+        refuseRecent &&
+        url.pathname === "/v1/reporting/transactions" &&
+        Date.parse(url.searchParams.get("start_date")!) >= cutoff
+          ? { status: 403, body: { name: "NOT_AUTHORIZED" } }
+          : undefined,
+    ]);
+    const { connectionId } = await connect(t);
+    refuseRecent = true;
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    const failed = await stored(t, connectionId);
+    expect(failed.connection.status).toBe("needs_reauth");
+    expect(failed.connection.lastSyncedAt).toBeUndefined();
+    // The balances do not wait for the history
+    expect(failed.balances.map((b) => b.currency).sort()).toEqual(["EUR", "USD"]);
+    const stoppedAt = failed.connection.syncedThrough!;
+    expect(stoppedAt).toBeLessThanOrEqual(cutoff + PAYPAL_MAX_WINDOW_MS);
+    expect(stoppedAt).toBeGreaterThan(NOW - 3 * 365 * DAY);
+
+    // The next sync reads from the cursor (less the overlap), not three years
+    refuseRecent = false;
+    const before = paypal.transactionWindows().length;
+    const result = await t
+      .withIdentity({ subject: OWNER })
+      .action(api.actions.paypal.syncConnection, { connectionId });
+    expect(result).toEqual({ success: true });
+    const windows = paypal.transactionWindows().slice(before);
+    expect(Date.parse(windows[0].start)).toBe(stoppedAt - 7 * DAY);
+    const after = await stored(t, connectionId);
+    expect(after.connection.status).toBe("active");
+    expect(after.connection.lastSyncedAt).toBeGreaterThanOrEqual(NOW);
+    expect(after.transactions).toHaveLength(2);
+  });
+
+  it("reads a long history across several actions, each going on where the last stopped", async () => {
+    const t = newTest();
+    // Every transactions request takes 30 seconds
+    const paypal = mockPaypal([
+      (url) => {
+        if (url.pathname === "/v1/reporting/transactions") {
+          vi.setSystemTime(Date.now() + 30_000);
+        }
+        return undefined;
+      },
+    ]);
+    const { connectionId } = await connect(t);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    const syncRequests = paypal.requests.slice(3).map((r) => r.url.pathname);
+    // Balances first, then the history
+    expect(syncRequests.slice(0, 2)).toEqual(["/v1/oauth2/token", "/v1/reporting/balances"]);
+    const windows = paypal.transactionWindows().slice(1);
+    for (let i = 1; i < windows.length; i++) {
+      // Continuous: no window read twice, none left out
+      expect(windows[i].start).toBe(windows[i - 1].end);
+    }
+    const after = await stored(t, connectionId);
+    expect(after.runs.length).toBeGreaterThan(1);
+    expect(after.runs.every((r) => r.status === "success")).toBe(true);
+    expect(after.connection.status).toBe("active");
+    expect(after.connection.lastSyncedAt).toBeGreaterThan(NOW);
+    expect(after.transactions).toHaveLength(2);
+  });
+
+  it("leaves a running sync alone and starts one a stopped action left behind", async () => {
+    const t = newTest();
+    const paypal = mockPaypal();
+    const { connectionId } = await connect(t);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const setSyncing = (updatedAt: number) =>
+      t.run((ctx) => ctx.db.patch(connectionId, { status: "syncing", updatedAt }));
+    const sync = () =>
+      t.withIdentity({ subject: OWNER }).action(api.actions.paypal.syncConnection, { connectionId });
+
+    vi.setSystemTime(NOW + DAY);
+    await setSyncing(Date.now() - 60_000);
+    const requests = paypal.requests.length;
+    expect(await sync()).toEqual({ success: true });
+    expect(paypal.requests).toHaveLength(requests);
+
+    await setSyncing(Date.now() - PAYPAL_SYNC_STALE_MS);
+    expect(await sync()).toEqual({ success: true });
+    expect(paypal.requests.length).toBeGreaterThan(requests);
+    expect((await stored(t, connectionId)).connection).toMatchObject({
+      status: "active",
+      lastSyncedAt: NOW + DAY,
+    });
   });
 
   it("does not sync another user's connection", async () => {

@@ -65,6 +65,8 @@ describe("PayPal sync windows", () => {
     expect(paypalSyncStart(NOW, NOW - 5 * 365 * DAY)).toBe(NOW - PAYPAL_HISTORY_MS);
     // A clock ahead of now never starts in the future
     expect(paypalSyncStart(NOW, NOW + 30 * DAY)).toBe(NOW);
+    // A continued sync goes on at the cursor
+    expect(paypalSyncStart(NOW, last, 0)).toBe(last);
   });
 
   it("splits a range into consecutive windows of at most 31 days, oldest first", () => {

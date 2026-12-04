@@ -185,7 +185,9 @@
     "billingNoCustomer": "目前还没有可以管理的订阅。",
     "billingProviderError": "无法连接我们的支付服务商。请过几分钟再试。",
     "depotCsvUnreadable": "无法导入此文件。请使用你的 DKB 账户的 CSV 导出文件。",
-    "depotTradeNotFound": "此交易已不存在。请刷新页面后重试。"
+    "depotTradeNotFound": "此交易已不存在。请刷新页面后重试。",
+    "paypalCsvUnreadable": "无法导入此文件。请使用你的 PayPal 账户的活动下载（CSV）文件。",
+    "paypalCsvTooManyRows": "此文件包含超过 {max} 笔交易。请在 PayPal 下载较短的时间段，并分批导入。"
   },
   "a11y": {
     "toggleSidebar": "切换侧边栏",

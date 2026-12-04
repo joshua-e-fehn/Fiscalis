@@ -185,7 +185,9 @@
     "billingNoCustomer": "Non c'è ancora nessun abbonamento da gestire.",
     "billingProviderError": "Non è stato possibile raggiungere il nostro provider di pagamento. Riprova tra qualche minuto.",
     "depotCsvUnreadable": "Impossibile importare questo file. Usa l’esportazione CSV del tuo conto DKB.",
-    "depotTradeNotFound": "Questa operazione non esiste più. Ricarica la pagina e riprova."
+    "depotTradeNotFound": "Questa operazione non esiste più. Ricarica la pagina e riprova.",
+    "paypalCsvUnreadable": "Impossibile importare questo file. Usa il download delle attività (CSV) del tuo conto PayPal.",
+    "paypalCsvTooManyRows": "Questo file contiene più di {max} transazioni. Scarica da PayPal un periodo più breve e importalo in più parti."
   },
   "a11y": {
     "toggleSidebar": "Mostra/nascondi barra laterale",

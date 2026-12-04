@@ -185,7 +185,9 @@
     "billingNoCustomer": "Es gibt noch kein Abo zum Verwalten.",
     "billingProviderError": "Unser Zahlungsanbieter ist gerade nicht erreichbar. Bitte versuch es in ein paar Minuten erneut.",
     "depotCsvUnreadable": "Diese Datei lässt sich nicht importieren. Nutze den CSV-Export deines DKB-Kontos.",
-    "depotTradeNotFound": "Diesen Trade gibt es nicht mehr. Lade die Seite neu und versuch es erneut."
+    "depotTradeNotFound": "Diesen Trade gibt es nicht mehr. Lade die Seite neu und versuch es erneut.",
+    "paypalCsvUnreadable": "Diese Datei lässt sich nicht importieren. Nutze den Aktivitätsdownload (CSV) aus deinem PayPal-Konto.",
+    "paypalCsvTooManyRows": "Diese Datei enthält mehr als {max} Transaktionen. Lade bei PayPal einen kürzeren Zeitraum herunter und importiere ihn in Teilen."
   },
   "a11y": {
     "toggleSidebar": "Seitenleiste ein-/ausblenden",

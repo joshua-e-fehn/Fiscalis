@@ -21,6 +21,11 @@ import {
 	PREPAYMENT_EFFECTS,
 } from "../../services/finance/loanScheduleService";
 import { NOTIFICATION_TYPES } from "../../services/notifications/notifications";
+import {
+	PAYPAL_ACCOUNT_TYPES,
+	PAYPAL_BALANCE_IMPACTS,
+	PAYPAL_SOURCES,
+} from "../../services/banking/paypal";
 
 // Loan enums are declared once in the loan engine; these validators derive
 // from the same const arrays
@@ -33,6 +38,9 @@ export const loanPaymentTypeValidator = oneOf(LOAN_PAYMENT_TYPES);
 export const prepaymentEffectValidator = oneOf(PREPAYMENT_EFFECTS);
 export const dayCountValidator = oneOf(DAY_COUNT_CONVENTIONS);
 export const notificationTypeValidator = oneOf(NOTIFICATION_TYPES);
+export const paypalSourceValidator = oneOf(PAYPAL_SOURCES);
+export const paypalAccountTypeValidator = oneOf(PAYPAL_ACCOUNT_TYPES);
+export const paypalBalanceImpactValidator = oneOf(PAYPAL_BALANCE_IMPACTS);
 
 /** Retirement plan: how a funding category grows (FundingTreatment in retirementService). */
 export const retirementFundingTreatmentValidator = v.union(
@@ -188,6 +196,102 @@ export default defineSchema({
 	})
 		.index("by_user", ["userId"])
 		.index("by_user_reference", ["userId", "depot", "reference"]),
+
+	// ═══════════════════════════════════════════════════════════════
+	// PAYPAL (docs/paypal.md)
+	// ═══════════════════════════════════════════════════════════════
+	// A user may hold several connections at once (a personal account via
+	// Enable Banking, a business account via the REST API, CSV uploads).
+	// Every source maps to the records of services/banking/paypal.ts and
+	// writes through one upsert (paypal.ts writePaypalData). Balances are
+	// cash in net worth (lib/netWorth.ts).
+
+	paypalConnections: defineTable({
+		userId: v.string(),
+		source: paypalSourceValidator,
+		label: v.optional(v.string()),
+		accountType: paypalAccountTypeValidator,
+		// As bitpandaConnections: needs_reauth = credentials or consent
+		// rejected, transient_error = retried by the next sync
+		status: v.union(
+			v.literal("active"),
+			v.literal("error"),
+			v.literal("needs_reauth"),
+			v.literal("transient_error"),
+			v.literal("syncing"),
+			v.literal("disconnected"),
+		),
+		// Encrypted (lib/encryption.ts), never returned to the client:
+		// paypal_api the app's client id + secret (JSON), enablebanking the
+		// session id
+		credentials: v.optional(v.string()),
+		session: v.optional(v.string()),
+		// Enable Banking: end of the user's consent (ms)
+		consentExpiresAt: v.optional(v.number()),
+		errorMessage: v.optional(v.string()), // a userError code
+		lastSyncedAt: v.optional(v.number()), // last import or successful sync
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_status", ["userId", "status"]),
+
+	// One row per connection and currency
+	paypalBalances: defineTable({
+		userId: v.string(),
+		connectionId: v.id("paypalConnections"),
+		currency: v.string(), // ISO 4217
+		currentBalance: v.number(), // signed; negative = owed to PayPal
+		availableBalance: v.optional(v.number()),
+		// When the balance was true (paypal.ts PaypalBalanceRecord.asOf); a
+		// stored balance is only replaced by one at least as recent
+		asOf: v.string(),
+		// Base-currency fields, stamped when written like plaidAccounts
+		// (services/finance/currency.ts bankAccountBaseFields); net worth
+		// re-stamps them at today's rate, since a CSV balance is never
+		// re-synced
+		valueInBaseCurrency: v.optional(v.number()),
+		exchangeRateUsed: v.optional(v.number()),
+		exchangeRateDate: v.optional(v.string()),
+		exchangeRateSource: v.optional(
+			v.union(
+				v.literal("identity"),
+				v.literal("market"),
+				v.literal("stale"),
+				v.literal("fallback"),
+				v.literal("unknown"),
+			),
+		),
+		baseCurrency: v.optional(v.string()),
+		updatedAt: v.number(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_connection", ["connectionId", "currency"]),
+
+	paypalTransactions: defineTable({
+		userId: v.string(),
+		connectionId: v.id("paypalConnections"),
+		source: paypalSourceValidator, // the connection's, when written
+		paypalTransactionId: v.string(), // unique per connection (upsert key)
+		date: v.string(), // YYYY-MM-DD, the account's time zone
+		time: v.optional(v.string()), // HH:MM:SS
+		gross: v.number(), // signed: negative = money out
+		fee: v.number(),
+		net: v.number(),
+		currency: v.string(),
+		counterpartyName: v.optional(v.string()),
+		type: v.optional(v.string()), // PayPal's type text, as reported
+		status: v.optional(v.string()), // PayPal's status text, as reported
+		balanceImpact: v.optional(paypalBalanceImpactValidator),
+		referenceTransactionId: v.optional(v.string()),
+		description: v.optional(v.string()),
+		importedAt: v.number(), // first stored
+		updatedAt: v.number(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_user_date", ["userId", "date"])
+		.index("by_connection_date", ["connectionId", "date"])
+		.index("by_connection_txn", ["connectionId", "paypalTransactionId"]),
 
 	// ═══════════════════════════════════════════════════════════════
 	// BROKERS (SnapTrade)

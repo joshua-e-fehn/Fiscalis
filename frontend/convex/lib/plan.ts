@@ -32,9 +32,13 @@ export async function loadPlan(ctx: DbCtx, userId: string) {
   return resolvePlan(subscriptions, grants, Date.now());
 }
 
-/** Provider connections that count against the plan (any status). */
+/**
+ * Provider connections that count against the plan (any status). A PayPal
+ * connection fed by CSV uploads does not, like the DKB depot import; a
+ * synced one (REST API, Enable Banking) does.
+ */
 export async function countConnections(ctx: DbCtx, userId: string): Promise<number> {
-  const [plaid, brokers, bitpanda] = await Promise.all([
+  const [plaid, brokers, bitpanda, paypal] = await Promise.all([
     ctx.db
       .query("plaidItems")
       .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -47,8 +51,13 @@ export async function countConnections(ctx: DbCtx, userId: string): Promise<numb
       .query("bitpandaConnections")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect(),
+    ctx.db
+      .query("paypalConnections")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect(),
   ]);
-  return plaid.length + brokers.length + bitpanda.length;
+  const syncedPaypal = paypal.filter((c) => c.source !== "csv").length;
+  return plaid.length + brokers.length + bitpanda.length + syncedPaypal;
 }
 
 /** Throws planConnectionLimit when the user's plan has no connection left. */

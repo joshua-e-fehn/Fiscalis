@@ -62,6 +62,9 @@ export const DEMO_TABLES = [
   "bitpandaConnections",
   "bitpandaHoldings",
   "bitpandaTransactions",
+  "paypalConnections",
+  "paypalBalances",
+  "paypalTransactions",
   "loans",
   "loanPayments",
   "loanScenarios",
@@ -348,6 +351,47 @@ export async function insertDemoData(
       createdAt: now,
     });
   }
+
+  // ── PayPal (a CSV upload, paypal.ts) ───────────────────────────
+  const paypalConnectionId = await insert("paypalConnections", {
+    userId,
+    source: "csv",
+    label: "PayPal",
+    accountType: "personal",
+    status: "active",
+    lastSyncedAt: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const { exchangeRateTimestamp: _deprecated, ...paypalBase } =
+    bankAccountBaseFields({ currentBalance: 214.37, currency: "EUR" }, rates);
+  await insert("paypalBalances", {
+    userId,
+    connectionId: paypalConnectionId,
+    currency: "EUR",
+    currentBalance: 214.37,
+    asOf: isoDay(now - DAY_MS),
+    ...paypalBase,
+    updatedAt: now,
+  });
+  await insert("paypalTransactions", {
+    userId,
+    connectionId: paypalConnectionId,
+    source: "csv",
+    paypalTransactionId: `DEMO${tag.toUpperCase()}`,
+    date: isoDay(now - DAY_MS),
+    time: "09:12:44",
+    gross: -10.99,
+    fee: 0,
+    net: -10.99,
+    currency: "EUR",
+    counterpartyName: "Spotify AB",
+    type: "Express Checkout Payment",
+    status: "Completed",
+    balanceImpact: "debit",
+    importedAt: now,
+    updatedAt: now,
+  });
 
   // ── Loans ──────────────────────────────────────────────────────
   const loanStart = now - 36 * 30 * DAY_MS;

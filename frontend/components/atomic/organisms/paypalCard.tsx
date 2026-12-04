@@ -130,14 +130,20 @@ export function PaypalCard() {
     });
     setProgress({ part: 0, parts: parts.length });
     try {
-      const connectionId =
-        target === NEW_CONNECTION
-          ? await createConnection({ label, accountType })
-          : (target as Id<"paypalConnections">);
+      let connectionId: Id<"paypalConnections">;
+      if (target === NEW_CONNECTION) {
+        connectionId = await createConnection({ label, accountType });
+        // A retry after a failed part goes into this connection, not a
+        // second new one (the connections query lists it)
+        setTarget(connectionId);
+      } else {
+        connectionId = target as Id<"paypalConnections">;
+      }
       let added = 0;
       let updated = 0;
       // One mutation per part: a failed part keeps the ones before it, and
-      // importing the file again completes it
+      // importing the file again into the same connection completes it (the
+      // upsert is idempotent)
       for (const [index, part] of parts.entries()) {
         setProgress({ part: index + 1, parts: parts.length });
         const result = await importCsv({

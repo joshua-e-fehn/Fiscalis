@@ -201,6 +201,59 @@ the connection in the account column.
   chosen, the search matches counterparty, description and type in date
   order, reading at most 1,000 rows per page.
 
+## Bank legs of PayPal payments (ENG-331)
+
+A purchase paid through PayPal from the bank shows up twice: in PayPal
+(to the merchant) and on the bank account PayPal debited. A withdrawal
+from PayPal to the bank does too. The bank booking is a transfer between
+the user's own accounts, so it is linked to its PayPal transaction
+(`plaidTransactions.paypalMatchId`) and shown as one.
+
+- **Matching** (`services/banking/paypalMatch.ts`,
+  `matchPaypalTransactions`): a bank transaction is a PayPal leg when its
+  name or merchant contains "paypal" (any case) or PayPal's SEPA creditor
+  id `LU96ZZZ0000000000000000058` (any spacing). It matches a PayPal
+  transaction of the same user, in any of their connections, with the
+  same absolute amount (the net, to the cent) and currency (the bank
+  row's, else its account's) within ±3 days (`PAYPAL_MATCH_DAYS`). Memo
+  rows and zero amounts never match. Either direction works: a bank debit
+  matches a PayPal payment or a top-up, a bank credit a withdrawal or a
+  refund.
+- **Funding legs**: PayPal books a purchase paid from the bank as the
+  payment (money out) plus a deposit from the bank (money in), both with
+  the bank's amount. When a bank leg has both as candidates, in one
+  connection on the same day or one referring to the other, the leg with
+  the bank row's direction (the payment, which names the merchant) stays
+  and the other is dropped.
+- **One to one**: a bank leg is linked only when it has exactly one
+  candidate and that candidate is no other bank leg's. Anything ambiguous
+  (two PayPal payments of the amount, a pending and a booked copy of the
+  debit, the same PayPal account connected twice) stays unlinked.
+- **When** (`frontend/convex/paypal.ts`): `rematchRange` recomputes
+  the links of one user's bank transactions over a span of days, 62 days
+  per mutation, and writes only the links that change. It is scheduled
+  by `banking.applyTransactionChanges` when a PayPal-named or linked bank
+  row was added, changed or removed (only for users with a PayPal
+  connection), by `writePaypalData` when a PayPal transaction was added or
+  changed, and once a deleted connection's transactions are all gone
+  (`purgeTransactions`). A change on a day can move a link up to 9 days
+  away (`paypalRematchSpan`), so the span is widened by that, and a
+  recomputation reads the bank rows 6 and the PayPal rows 9 days around
+  its span (`paypalMatchReadWindow`), so it gives the same answer as one
+  over the whole history.
+- **Backfill**: `migrations:backfillPaypalMatches` schedules the
+  recomputation over each PayPal connection's days:
+  `npx convex run migrations:run '{"fn": "migrations:backfillPaypalMatches"}'`.
+- **Display**: `banking.listTransactions` resolves the link
+  (`bankTransactionRow` with the PayPal row): the bank row is named by the
+  PayPal counterparty (else its description or type), the bank's own text
+  below, and carries `paypalTransfer`, which the page badges "PayPal
+  transfer". A link to a row since deleted is ignored. The PayPal row is
+  listed as before.
+- **Spending**: there is no spending or category total over transactions
+  yet. A row with `paypalTransfer` is not spending; a total added later
+  must skip it, so a PayPal purchase counts once, on the PayPal side.
+
 ## PayPal REST API (ENG-329)
 
 The user creates their own app at developer.paypal.com (a business account,

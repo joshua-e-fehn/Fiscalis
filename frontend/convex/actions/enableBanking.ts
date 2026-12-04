@@ -24,8 +24,9 @@ import { action, internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { decrypt, encrypt } from "../lib/encryption";
-import { PROVIDER_TIMEOUT_MS, parseRetryAfter, withRetry } from "../lib/retry";
+import { PROVIDER_TIMEOUT_MS, parseRetryAfter, withRetry, type RetryOptions } from "../lib/retry";
 import { requireUserId } from "../lib/auth";
+import { enforceUserRateLimit } from "../lib/rateLimit";
 import { userError } from "../lib/userError";
 import { withSyncRun } from "../lib/syncRuns";
 import { syncTriggerValidator } from "../lib/syncRunValidators";
@@ -72,7 +73,9 @@ function requireConfig(userId: string): EnableBankingConfig {
 
 /**
  * One Enable Banking request with a fresh JWT. Timeouts, network failures,
- * 429 and 5xx are retried (lib/retry.ts); a failed response becomes an
+ * 429 and 5xx are retried (lib/retry.ts) unless `retry` says otherwise: a
+ * request that must run once (POST /sessions spends its one-time code)
+ * passes { maxRetries: 0 }. A failed response becomes an
  * EnableBankingHttpError carrying the status and Enable Banking's error
  * code, never the body, the JWT or the session id (the logged path names
  * the endpoint, not the ids in it).
@@ -83,6 +86,7 @@ async function enableBankingFetch(
   path: string,
   logPath: string,
   body?: unknown,
+  retry: Pick<RetryOptions, "maxRetries"> = {},
 ): Promise<unknown> {
   return withRetry(
     async () => {
@@ -111,10 +115,32 @@ async function enableBankingFetch(
       return (await res.json()) as unknown;
     },
     {
+      ...retry,
       retryAfterMs: (error) =>
         error instanceof EnableBankingHttpError ? error.retryAfterMs : undefined,
     },
   );
+}
+
+/**
+ * Close a session at Enable Banking (DELETE /sessions/{id}), which ends
+ * the consent at PayPal. True when it is closed or no longer open (any
+ * answer but a transient failure, so an ended session does not count as
+ * left open); never throws.
+ */
+async function closeSession(config: EnableBankingConfig, sessionId: string): Promise<boolean> {
+  try {
+    await enableBankingFetch(
+      config,
+      "DELETE",
+      `/sessions/${encodeURIComponent(sessionId)}`,
+      "/sessions/{id}",
+    );
+    return true;
+  } catch (error) {
+    console.error("Enable Banking session close failed:", describeError(error));
+    return enableBankingFailure(error).status !== "transient_error";
+  }
 }
 
 /** One account's transactions since `dateFrom`, page by page. */
@@ -164,6 +190,7 @@ export const startAuth = action({
   handler: async (ctx, args): Promise<{ url: string }> => {
     const userId = await requireUserId(ctx);
     const config = requireConfig(userId);
+    await enforceUserRateLimit(ctx, "providerLink", userId);
     const country = args.country.trim().toUpperCase();
     if (!isEnableBankingCountry(country)) userError("enableBankingNotAvailable");
     const redirectUrl = billingReturnUrl(process.env.SITE_URL, ENABLE_BANKING_CALLBACK_PATH);
@@ -210,15 +237,13 @@ export const startAuth = action({
             nowMs: Date.now(),
             language: args.language,
           }),
+          { maxRetries: 0 },
         ),
       );
     } catch (error) {
+      // There is no connection yet that a later sync would retry
       console.error("Enable Banking auth start failed:", describeError(error));
-      userError(
-        enableBankingFailure(error).status === "transient_error"
-          ? "enableBankingUnavailable"
-          : "enableBankingAuthFailed",
-      );
+      userError("enableBankingAuthFailed");
     }
     if (!url) userError("enableBankingAuthFailed");
     return { url };
@@ -230,56 +255,68 @@ export const startAuth = action({
  * this user started (consumed once), then POST /sessions turns the code
  * into a session. A new connection is created (counted against the plan)
  * or the reconnected one gets the new session, and its sync starts in the
- * background.
+ * background. A session that cannot be stored (no accounts, no plan slot
+ * left, the connection removed meanwhile) is closed again at once.
  */
 export const completeAuth = action({
   args: { state: v.string(), code: v.string() },
   handler: async (ctx, { state, code }): Promise<{ connectionId: Id<"paypalConnections"> }> => {
     const userId = await requireUserId(ctx);
     const config = requireConfig(userId);
+    await enforceUserRateLimit(ctx, "providerLink", userId);
     const pending = await ctx.runMutation(internal.paypal.consumeAuthState, { userId, state });
     if (!pending) userError("enableBankingStateInvalid");
 
     let mapped: ReturnType<typeof mapEnableBankingSession>;
     try {
       mapped = mapEnableBankingSession(
-        await enableBankingFetch(config, "POST", "/sessions", "/sessions", { code }),
+        // Once only: a retry would send a code Enable Banking already used
+        await enableBankingFetch(config, "POST", "/sessions", "/sessions", { code }, {
+          maxRetries: 0,
+        }),
         Date.now() + ENABLE_BANKING_CONSENT_MS,
       );
     } catch (error) {
+      // There is no connection yet that a later sync would retry
       console.error("Enable Banking session failed:", describeError(error));
-      userError(
-        enableBankingFailure(error).status === "transient_error"
-          ? "enableBankingUnavailable"
-          : "enableBankingAuthFailed",
-      );
+      userError("enableBankingAuthFailed");
     }
     if (!mapped) userError("enableBankingAuthFailed");
-    if (mapped.session.accounts.length === 0) userError("enableBankingNoAccounts");
-    const session = encrypt(JSON.stringify(mapped.session));
+    const opened = mapped.session;
 
     let connectionId: Id<"paypalConnections">;
-    if (pending.connectionId) {
-      const replaced = await ctx.runMutation(internal.paypal.replaceEnableBankingSession, {
-        userId,
-        connectionId: pending.connectionId,
-        session,
-        consentExpiresAt: mapped.consentExpiresAt,
-      });
-      if (!replaced) userError("connectionNotFound");
-      connectionId = pending.connectionId;
-      if (replaced.previous) {
-        await ctx.scheduler.runAfter(0, internal.actions.enableBanking.closeSessionInternal, {
-          session: replaced.previous,
+    let previous: string | null = null;
+    try {
+      if (opened.accounts.length === 0) userError("enableBankingNoAccounts");
+      const session = encrypt(JSON.stringify(opened));
+      if (pending.connectionId) {
+        const replaced = await ctx.runMutation(internal.paypal.replaceEnableBankingSession, {
+          userId,
+          connectionId: pending.connectionId,
+          session,
+          consentExpiresAt: mapped.consentExpiresAt,
+        });
+        if (!replaced) userError("connectionNotFound");
+        connectionId = pending.connectionId;
+        previous = replaced.previous;
+      } else {
+        // Throws when the plan filled up since startAuth
+        connectionId = await ctx.runMutation(internal.paypal.createEnableBankingConnection, {
+          userId,
+          session,
+          consentExpiresAt: mapped.consentExpiresAt,
+          label: pending.label,
+          accountType: pending.accountType,
         });
       }
-    } else {
-      connectionId = await ctx.runMutation(internal.paypal.createEnableBankingConnection, {
-        userId,
-        session,
-        consentExpiresAt: mapped.consentExpiresAt,
-        label: pending.label,
-        accountType: pending.accountType,
+    } catch (error) {
+      // Nothing stores the new session: close it rather than leave it open
+      await closeSession(config, opened.sessionId);
+      throw error;
+    }
+    if (previous) {
+      await ctx.scheduler.runAfter(0, internal.actions.enableBanking.closeSessionInternal, {
+        session: previous,
       });
     }
     await ctx.scheduler.runAfter(0, internal.actions.enableBanking.syncConnectionInternal, {
@@ -422,17 +459,45 @@ export const closeSessionInternal = internalAction({
     // The app's key only: the user may have left the allowlist since
     const config = enableBankingAppConfig(process.env);
     if (!config) return;
-    try {
-      const session = parseEnableBankingSession(decrypt(encrypted));
-      if (!session) return;
-      await enableBankingFetch(
-        config,
-        "DELETE",
-        `/sessions/${encodeURIComponent(session.sessionId)}`,
-        "/sessions/{id}",
-      );
-    } catch (error) {
-      console.error("Enable Banking session close failed:", describeError(error));
+    const session = readSession(encrypted);
+    if (session) await closeSession(config, session.sessionId);
+  },
+});
+
+/** A stored (encrypted) session, or null when it cannot be read. */
+function readSession(encrypted: string): ReturnType<typeof parseEnableBankingSession> {
+  try {
+    return parseEnableBankingSession(decrypt(encrypted));
+  } catch (error) {
+    console.error("Enable Banking session unreadable:", describeError(error));
+    return null;
+  }
+}
+
+/**
+ * Account deletion (account.ts revokeProviderAccess): close the session of
+ * every Enable Banking connection the user has, so the consent at PayPal
+ * ends with the account. Returns how many are still open; without the
+ * app's key none can be closed. A session that cannot be read is skipped,
+ * as nothing could close it.
+ */
+export const revokeSessionsForUser = internalAction({
+  args: { userId: v.string() },
+  handler: async (ctx, { userId }): Promise<{ failed: number }> => {
+    const sessions = await ctx.runQuery(internal.paypal.listEnableBankingSessionsInternal, {
+      userId,
+    });
+    if (sessions.length === 0) return { failed: 0 };
+    const config = enableBankingAppConfig(process.env);
+    if (!config) {
+      console.error("Enable Banking: no app key to close the sessions with");
+      return { failed: sessions.length };
     }
+    let failed = 0;
+    for (const encrypted of sessions) {
+      const session = readSession(encrypted);
+      if (session && !(await closeSession(config, session.sessionId))) failed++;
+    }
+    return { failed };
   },
 });

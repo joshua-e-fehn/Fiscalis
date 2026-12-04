@@ -408,4 +408,78 @@ describe("PayPal through Enable Banking", () => {
     }));
     expect(left).toEqual({ connections: [], transactions: [] });
   });
+
+  it("closes the sessions when the account is deleted", async () => {
+    const t = newTest();
+    const eb = mockEnableBanking();
+    await connect(t, eb);
+    expect(
+      await t.action(internal.actions.enableBanking.revokeSessionsForUser, { userId: INTRUDER }),
+    ).toEqual({ failed: 0 });
+    expect(eb.paths()).not.toContain("DELETE /sessions/sess-1");
+
+    await t.action(internal.account.deleteUserData, { userId: OWNER, deleteClerkUser: false });
+    expect(eb.paths()).toContain("DELETE /sessions/sess-1");
+  });
+
+  it("counts a session Enable Banking could not close as still open", async () => {
+    const t = newTest();
+    let down = false;
+    const eb = mockEnableBanking([
+      (url, init) =>
+        down && init?.method === "DELETE" ? { status: 503, body: { error: "ASPSP_ERROR" } } : undefined,
+    ]);
+    await connect(t, eb);
+    down = true;
+    vi.useRealTimers(); // the DELETE is retried after real delays
+    expect(
+      await t.action(internal.actions.enableBanking.revokeSessionsForUser, { userId: OWNER }),
+    ).toEqual({ failed: 1 });
+    expect(eb.paths().filter((p) => p === "DELETE /sessions/sess-1")).toHaveLength(3);
+  });
+
+  it("closes a new session it cannot store, and sends the code only once", async () => {
+    const t = newTest();
+    const eb = mockEnableBanking([
+      (url, init) =>
+        init?.method === "POST" && url.pathname === "/sessions"
+          ? ok({ session_id: "sess-empty", accounts: [], access: { valid_until: "2027-05-14T12:00:00Z" } })
+          : undefined,
+    ]);
+    await start(t);
+    await expect(
+      as(t).action(api.actions.enableBanking.completeAuth, { state: lastState(eb), code: "c1" }),
+    ).rejects.toThrow(/enableBankingNoAccounts/);
+    expect(eb.paths()).toContain("DELETE /sessions/sess-empty");
+    expect(await t.run((ctx) => ctx.db.query("paypalConnections").collect())).toEqual([]);
+
+    // A transient failure of POST /sessions is not retried with the used code
+    const failing = mockEnableBanking([
+      (url, init) =>
+        init?.method === "POST" && url.pathname === "/sessions"
+          ? { status: 503, body: { error: "ASPSP_ERROR" } }
+          : undefined,
+    ]);
+    await start(t);
+    const complete = as(t).action(api.actions.enableBanking.completeAuth, {
+      state: lastState(failing),
+      code: "c2",
+    });
+    await expect(complete).rejects.toThrow(/enableBankingAuthFailed/);
+    expect(failing.paths().filter((p) => p === "POST /sessions")).toHaveLength(1);
+  });
+
+  it("closes the new session when the reconnected connection was removed meanwhile", async () => {
+    const t = newTest();
+    let session = 0;
+    const eb = mockEnableBanking([], () => `sess-${++session}`);
+    const connectionId = await connect(t, eb);
+    await start(t, { connectionId });
+    await as(t).mutation(api.paypal.deleteConnection, { connectionId });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await expect(
+      as(t).action(api.actions.enableBanking.completeAuth, { state: lastState(eb), code: "c2" }),
+    ).rejects.toThrow(/connectionNotFound/);
+    expect(eb.paths()).toContain("DELETE /sessions/sess-2");
+  });
 });

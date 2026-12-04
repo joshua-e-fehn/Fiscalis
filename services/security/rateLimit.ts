@@ -28,8 +28,9 @@ export interface UserRateLimit {
  *   every 10 minutes.
  * - providerRefresh: one provider's refresh (Plaid accounts/transactions,
  *   SnapTrade sync, Bitpanda sync). A burst of 5, then one every 6 minutes.
- * - providerLink: Plaid link / update-mode link tokens and SnapTrade Connect
- *   URLs (connect and reconnect). A burst of 5, then one every 6 minutes.
+ * - providerLink: Plaid link / update-mode link tokens, SnapTrade Connect
+ *   URLs and the start and finish of an Enable Banking authorization
+ *   (connect and reconnect). A burst of 5, then one every 6 minutes.
  * - quoteRefresh: the scheduled SnapTrade quote refresh (ENG-239,
  *   services/pricing/livePrices.ts), one token per user and run. Two an
  *   hour, so the hourly cron always passes and a re-run or a backlog of

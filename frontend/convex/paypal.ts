@@ -401,6 +401,24 @@ export const listSyncedConnectionsInternal = internalQuery({
 });
 
 /**
+ * The stored (encrypted) sessions of a user's Enable Banking connections,
+ * for account deletion to close them (actions/enableBanking.ts
+ * revokeSessionsForUser).
+ */
+export const listEnableBankingSessionsInternal = internalQuery({
+  args: { userId: v.string() },
+  handler: async (ctx, { userId }): Promise<string[]> => {
+    const connections = await ctx.db
+      .query("paypalConnections")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    return connections.flatMap((c) =>
+      c.source === "enablebanking" && c.session ? [c.session] : [],
+    );
+  },
+});
+
+/**
  * A REST API connection with the app's already-encrypted client id and
  * secret. It counts against the plan's connection limit, checked here
  * atomically with the insert (as bitpanda.createConnection).

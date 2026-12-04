@@ -320,18 +320,20 @@ function counterparty(detail: PaypalTransactionDetail): string | undefined {
 
 /**
  * One transaction detail as a record; null when it lacks an id, a date,
- * a currency or an amount. The date and time are read as PayPal writes
- * them (the API reports UTC, +0000), the status is PayPal's code as
- * reported (S, P, D, V; transactionDisplay.ts reads P as pending), and no
- * e-mail address or postal address is kept.
+ * a currency or an amount. The date and time are the UTC day and time of
+ * PayPal's initiation instant, whatever offset PayPal writes (+0000 as a
+ * rule); the API reports no account time zone. The status is PayPal's
+ * code as reported (S, P, D, V; transactionDisplay.ts reads P as
+ * pending), and no e-mail address or postal address is kept.
  */
 export function mapPaypalTransaction(
   detail: PaypalTransactionDetail,
 ): PaypalTransactionRecord | null {
   const info = detail.transaction_info;
   const id = info?.transaction_id?.trim();
+  // 2026-11-10T08:12:44.000Z: the instant in UTC, offset applied
   const when = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/.exec(
-    info?.transaction_initiation_date?.trim() ?? "",
+    isoInstant(info?.transaction_initiation_date) ?? "",
   );
   const currency = (info?.transaction_amount?.currency_code ?? "").trim().toUpperCase();
   const gross = amount(info?.transaction_amount);

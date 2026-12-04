@@ -155,6 +155,18 @@ describe("PayPal REST transactions", () => {
     });
   });
 
+  it("stores the day and time in UTC, applying the offset PayPal writes", () => {
+    const at = (date: string) =>
+      mapPaypalTransaction({
+        transaction_info: { ...payment.transaction_info, transaction_initiation_date: date },
+      })!;
+    // 00:30 in Berlin is the previous evening in UTC
+    expect(at("2026-11-10T00:30:00+0100")).toMatchObject({ date: "2026-11-09", time: "23:30:00" });
+    expect(at("2026-11-09T23:30:00+0000")).toMatchObject({ date: "2026-11-09", time: "23:30:00" });
+    expect(at("2026-11-09T23:30:00Z")).toMatchObject({ date: "2026-11-09", time: "23:30:00" });
+    expect(at("2026-11-09T18:30:00-0500")).toMatchObject({ date: "2026-11-09", time: "23:30:00" });
+  });
+
   it("links a transaction reference, reads a pending debit and a memo authorization", () => {
     const refund = mapPaypalTransaction({
       transaction_info: {

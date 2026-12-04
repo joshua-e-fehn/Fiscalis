@@ -58,6 +58,20 @@ const ARG_OVERRIDES: Record<string, (ids: SeedIds) => Args> = {
     category: "equities",
     subcategory: "stocks",
   }),
+  "paypal:importCsv": (ids) => ({
+    connectionId: ids.paypalConnections[0],
+    transactions: [
+      {
+        paypalTransactionId: "OWNERCALL0000001",
+        date: "2026-11-01",
+        gross: -5,
+        fee: 0,
+        net: -5,
+        currency: "EUR",
+      },
+    ],
+    balances: [{ currency: "EUR", balance: 209.37, asOf: "2026-11-15" }],
+  }),
   "loans:recordPayment": (ids) => ({
     loanId: ids.loans[0],
     paymentDate: "2026-11-01",

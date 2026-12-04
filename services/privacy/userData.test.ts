@@ -78,6 +78,8 @@ describe("user data registry", () => {
       [
         "apiKeys.keyHash",
         "bitpandaConnections.apiKey",
+        "paypalConnections.credentials",
+        "paypalConnections.session",
         "plaidItems.accessToken",
         "snaptradeUsers.snaptradeUserSecret",
         "teamInvites.tokenHash",
@@ -88,7 +90,13 @@ describe("user data registry", () => {
   it("purges credentials and the sync roster before the data they feed", () => {
     const order = USER_DATA_TABLE_NAMES;
     const firstData = order.indexOf("plaidAccounts");
-    for (const t of ["syncTargets", "plaidItems", "snaptradeUsers", "bitpandaConnections"] as const) {
+    for (const t of [
+      "syncTargets",
+      "plaidItems",
+      "snaptradeUsers",
+      "bitpandaConnections",
+      "paypalConnections",
+    ] as const) {
       expect(order.indexOf(t)).toBeLessThan(firstData);
     }
   });

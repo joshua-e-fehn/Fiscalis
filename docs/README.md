@@ -5,6 +5,7 @@ Current reference:
 | Document | What it covers |
 | --- | --- |
 | [API.md](./API.md) | The read-only REST API (`GET /api/v1/net-worth`) and API keys |
+| [paypal.md](./paypal.md) | PayPal connections: data model, the one upsert, CSV import, API and Enable Banking sources |
 | [METAL_PREMIUMS.md](./METAL_PREMIUMS.md) | How vault items are valued and how dealer premiums were calibrated |
 | [SECURITY_CSP_GUIDE.md](./SECURITY_CSP_GUIDE.md) | CSP and security headers: where they live and how to change them |
 | [interesting_apis.md](./interesting_apis.md) | Data sources worth a look later |

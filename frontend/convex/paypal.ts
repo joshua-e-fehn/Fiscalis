@@ -1,0 +1,397 @@
+/**
+ * PayPal connections, balances and transactions (ENG-321, docs/paypal.md).
+ *
+ * A user may hold several connections at once, each fed by one source: a
+ * CSV activity export (this file, ENG-328), the PayPal REST reporting API
+ * or Enable Banking. Every source maps its data to the records of
+ * services/banking/paypal.ts and stores them through writePaypalData, the
+ * one upsert: transactions by PayPal transaction id per connection,
+ * balances per connection and currency. Balances count as cash in net
+ * worth through lib/netWorth.ts loadHoldings.
+ *
+ * Connection secrets (credentials, session) are encrypted and never
+ * returned to the client.
+ */
+
+import { v } from "convex/values";
+import {
+  internalMutation,
+  mutation,
+  query,
+  type MutationCtx,
+} from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { getOwnedDoc, getUserId, requireUserId } from "./lib/auth";
+import { userError } from "./lib/userError";
+import { ensureSyncTarget } from "./lib/syncTargets";
+import { scheduleSnapshot } from "./portfolioSnapshots";
+import { loadFxRates } from "./fxRates";
+import {
+  paypalAccountTypeValidator,
+  paypalBalanceImpactValidator,
+} from "./schema";
+import { bankAccountBaseFields } from "../../services/finance/currency";
+import {
+  MAX_PAYPAL_BALANCES_PER_WRITE,
+  MAX_PAYPAL_TRANSACTIONS_PER_WRITE,
+  isValidPaypalBalance,
+  isValidPaypalTransaction,
+  paypalBalanceChanged,
+  paypalLabel,
+  paypalTransactionPatch,
+  samePaypalTransaction,
+  type PaypalWriteData,
+} from "../../services/banking/paypal";
+
+const SNAPSHOT_SOURCE = "paypal";
+
+/** Transactions deleted per mutation when a connection is removed. */
+const PURGE_BATCH_SIZE = 2000;
+
+export const paypalTransactionValidator = v.object({
+  paypalTransactionId: v.string(),
+  date: v.string(),
+  time: v.optional(v.string()),
+  gross: v.number(),
+  fee: v.number(),
+  net: v.number(),
+  currency: v.string(),
+  counterpartyName: v.optional(v.string()),
+  type: v.optional(v.string()),
+  status: v.optional(v.string()),
+  balanceImpact: v.optional(paypalBalanceImpactValidator),
+  referenceTransactionId: v.optional(v.string()),
+  description: v.optional(v.string()),
+});
+
+export const paypalBalanceValidator = v.object({
+  currency: v.string(),
+  balance: v.number(),
+  available: v.optional(v.number()),
+  asOf: v.string(),
+});
+
+// ═══════════════════════════════════════════════════════════════
+// CONNECTION QUERIES
+// ═══════════════════════════════════════════════════════════════
+
+/** A connection without its encrypted secrets, for the client. */
+function sanitizeConnection(connection: Doc<"paypalConnections">) {
+  const { credentials: _credentials, session: _session, ...rest } = connection;
+  return rest;
+}
+
+/**
+ * The signed-in user's PayPal connections (without secrets), oldest
+ * first, each with its balances per currency.
+ */
+export const listConnections = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getUserId(ctx);
+    if (!userId) return [];
+    const [connections, balances] = await Promise.all([
+      ctx.db
+        .query("paypalConnections")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect(),
+      ctx.db
+        .query("paypalBalances")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect(),
+    ]);
+    return connections.map((connection) => ({
+      ...sanitizeConnection(connection),
+      balances: balances
+        .filter((b) => b.connectionId === connection._id)
+        .sort((a, b) => a.currency.localeCompare(b.currency)),
+    }));
+  },
+});
+
+/** One connection of the signed-in user (without secrets), or null. */
+export const getConnection = query({
+  args: { connectionId: v.id("paypalConnections") },
+  handler: async (ctx, { connectionId }) => {
+    const userId = await getUserId(ctx);
+    if (!userId) return null;
+    const connection = await getOwnedDoc(ctx, userId, connectionId);
+    return connection ? sanitizeConnection(connection) : null;
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// THE ONE UPSERT
+// ═══════════════════════════════════════════════════════════════
+
+export interface PaypalWriteResult {
+  added: number;
+  updated: number;
+  unchanged: number;
+  balancesChanged: number;
+}
+
+/**
+ * Whether data is within the limits, every record well-formed and each
+ * currency's balance given once.
+ */
+export function isValidPaypalWrite(data: PaypalWriteData): boolean {
+  return (
+    data.transactions.length <= MAX_PAYPAL_TRANSACTIONS_PER_WRITE &&
+    data.balances.length <= MAX_PAYPAL_BALANCES_PER_WRITE &&
+    new Set(data.balances.map((b) => b.currency)).size ===
+      data.balances.length &&
+    data.transactions.every(isValidPaypalTransaction) &&
+    data.balances.every(isValidPaypalBalance)
+  );
+}
+
+/**
+ * Store a connection's records, whatever the source: transactions upserted
+ * by PayPal transaction id (a row already holding the record is left
+ * alone, so writing the same data twice changes nothing), balances per
+ * currency when at least as recent as the stored one, stamped with
+ * base-currency fields. Schedules a snapshot when a balance changed.
+ * Callers validate first (isValidPaypalWrite).
+ */
+export async function writePaypalData(
+  ctx: MutationCtx,
+  connection: Doc<"paypalConnections">,
+  data: PaypalWriteData,
+): Promise<PaypalWriteResult> {
+  const now = Date.now();
+  const { userId, _id: connectionId } = connection;
+  const result: PaypalWriteResult = {
+    added: 0,
+    updated: 0,
+    unchanged: 0,
+    balancesChanged: 0,
+  };
+
+  for (const record of data.transactions) {
+    const stored = await ctx.db
+      .query("paypalTransactions")
+      .withIndex("by_connection_txn", (q) =>
+        q
+          .eq("connectionId", connectionId)
+          .eq("paypalTransactionId", record.paypalTransactionId),
+      )
+      .unique();
+    if (!stored) {
+      await ctx.db.insert("paypalTransactions", {
+        userId,
+        connectionId,
+        source: connection.source,
+        ...record,
+        importedAt: now,
+        updatedAt: now,
+      });
+      result.added++;
+    } else if (samePaypalTransaction(stored, record)) {
+      result.unchanged++;
+    } else {
+      await ctx.db.patch(stored._id, {
+        ...paypalTransactionPatch(record),
+        updatedAt: now,
+      });
+      result.updated++;
+    }
+  }
+
+  const storedBalances = await ctx.db
+    .query("paypalBalances")
+    .withIndex("by_connection", (q) => q.eq("connectionId", connectionId))
+    .collect();
+  const byCurrency = new Map(storedBalances.map((b) => [b.currency, b]));
+  const rates = data.balances.length > 0 ? await loadFxRates(ctx) : {};
+  for (const record of data.balances) {
+    const stored = byCurrency.get(record.currency);
+    if (stored && !paypalBalanceChanged(stored, record)) continue;
+    // exchangeRateTimestamp is deprecated on bank accounts, not stored here
+    const { exchangeRateTimestamp: _deprecated, ...base } = bankAccountBaseFields(
+      { currentBalance: record.balance, currency: record.currency },
+      rates,
+    );
+    const row = {
+      currentBalance: record.balance,
+      availableBalance: record.available,
+      asOf: record.asOf,
+      ...base,
+      updatedAt: now,
+    };
+    if (stored) {
+      await ctx.db.patch(stored._id, row);
+    } else {
+      await ctx.db.insert("paypalBalances", {
+        userId,
+        connectionId,
+        currency: record.currency,
+        ...row,
+      });
+    }
+    result.balancesChanged++;
+  }
+  if (data.replaceBalances) {
+    const listed = new Set(data.balances.map((b) => b.currency));
+    for (const stored of storedBalances) {
+      if (listed.has(stored.currency)) continue;
+      await ctx.db.delete(stored._id);
+      result.balancesChanged++;
+    }
+  }
+
+  if (result.balancesChanged > 0) {
+    await scheduleSnapshot(ctx, userId, SNAPSHOT_SOURCE);
+  }
+  return result;
+}
+
+/**
+ * The upsert for the synced sources (REST API, Enable Banking), called
+ * from their actions with the records their mappers produced.
+ */
+export const upsertPaypalData = internalMutation({
+  args: {
+    connectionId: v.id("paypalConnections"),
+    transactions: v.array(paypalTransactionValidator),
+    balances: v.array(paypalBalanceValidator),
+    replaceBalances: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { connectionId, ...data }) => {
+    const connection = await ctx.db.get(connectionId);
+    if (!connection) throw new Error("PayPal connection not found");
+    if (!isValidPaypalWrite(data)) {
+      throw new Error("PayPal records out of bounds or malformed");
+    }
+    return await writePaypalData(ctx, connection, data);
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// CSV IMPORT
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * A connection fed by CSV uploads. It needs no credentials and does not
+ * count against the plan's connection limit (like the DKB depot import).
+ */
+export const createCsvConnection = mutation({
+  args: {
+    label: v.optional(v.string()),
+    accountType: paypalAccountTypeValidator,
+  },
+  handler: async (ctx, { label, accountType }) => {
+    const userId = await requireUserId(ctx);
+    const now = Date.now();
+    // Foreign-currency balances move with the rates: the daily snapshot
+    // revalues them
+    await ensureSyncTarget(ctx, userId);
+    return await ctx.db.insert("paypalConnections", {
+      userId,
+      source: "csv",
+      label: paypalLabel(label),
+      accountType,
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+});
+
+/**
+ * Store the records of one activity export, parsed in the browser
+ * (services/banking/paypalCsv.ts), which sends only these fields, never
+ * the e-mail or shipping addresses of the file. Importing the same or an
+ * overlapping export again is safe.
+ */
+export const importCsv = mutation({
+  args: {
+    connectionId: v.id("paypalConnections"),
+    transactions: v.array(paypalTransactionValidator),
+    balances: v.array(paypalBalanceValidator),
+  },
+  handler: async (ctx, { connectionId, transactions, balances }) => {
+    const userId = await requireUserId(ctx);
+    const connection = await getOwnedDoc(ctx, userId, connectionId);
+    if (!connection || connection.source !== "csv") {
+      userError("connectionNotFound");
+    }
+    if (transactions.length > MAX_PAYPAL_TRANSACTIONS_PER_WRITE) {
+      userError("paypalCsvTooManyRows", {
+        max: MAX_PAYPAL_TRANSACTIONS_PER_WRITE,
+      });
+    }
+    if (!isValidPaypalWrite({ transactions, balances })) {
+      userError("paypalCsvUnreadable");
+    }
+    const result = await writePaypalData(ctx, connection, {
+      transactions,
+      balances,
+    });
+    await ctx.db.patch(connection._id, {
+      status: "active",
+      errorMessage: undefined,
+      lastSyncedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    return result;
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// DELETION
+// ═══════════════════════════════════════════════════════════════
+
+/** Delete up to PURGE_BATCH_SIZE transactions; true when none are left. */
+async function purgeTransactionBatch(
+  ctx: MutationCtx,
+  connectionId: Id<"paypalConnections">,
+): Promise<boolean> {
+  const batch = await ctx.db
+    .query("paypalTransactions")
+    .withIndex("by_connection_date", (q) => q.eq("connectionId", connectionId))
+    .take(PURGE_BATCH_SIZE);
+  for (const row of batch) await ctx.db.delete(row._id);
+  return batch.length < PURGE_BATCH_SIZE;
+}
+
+/**
+ * Remove a connection with its balances and transactions. The balances go
+ * at once (net worth stops counting them); a long transaction history is
+ * deleted in scheduled batches.
+ */
+export const deleteConnection = mutation({
+  args: { connectionId: v.id("paypalConnections") },
+  handler: async (ctx, { connectionId }) => {
+    const userId = await requireUserId(ctx);
+    const connection = await getOwnedDoc(ctx, userId, connectionId);
+    if (!connection) userError("connectionNotFound");
+    const balances = await ctx.db
+      .query("paypalBalances")
+      .withIndex("by_connection", (q) => q.eq("connectionId", connectionId))
+      .collect();
+    for (const b of balances) await ctx.db.delete(b._id);
+    await ctx.db.delete(connectionId);
+    if (!(await purgeTransactionBatch(ctx, connectionId))) {
+      await ctx.scheduler.runAfter(0, internal.paypal.purgeTransactions, {
+        connectionId,
+      });
+    }
+    if (balances.length > 0) {
+      await scheduleSnapshot(ctx, userId, SNAPSHOT_SOURCE);
+    }
+  },
+});
+
+/** The rest of a deleted connection's transactions, batch by batch. */
+export const purgeTransactions = internalMutation({
+  args: { connectionId: v.id("paypalConnections") },
+  handler: async (ctx, { connectionId }) => {
+    if (!(await purgeTransactionBatch(ctx, connectionId))) {
+      await ctx.scheduler.runAfter(0, internal.paypal.purgeTransactions, {
+        connectionId,
+      });
+    }
+  },
+});

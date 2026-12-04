@@ -22,8 +22,14 @@ export type PaypalAccountType = (typeof PAYPAL_ACCOUNT_TYPES)[number];
 export const PAYPAL_BALANCE_IMPACTS = ["credit", "debit", "memo"] as const;
 export type PaypalBalanceImpact = (typeof PAYPAL_BALANCE_IMPACTS)[number];
 
-/** Transactions accepted per import or sync call. */
-export const MAX_PAYPAL_TRANSACTIONS_PER_WRITE = 5000;
+/**
+ * Transactions accepted per import or sync call. The upsert looks each
+ * one up by its own index range, and Convex allows 4,096 index ranges per
+ * function, so a call must stay well below that (the same cap as the DKB
+ * depot import, convex/depotTrades.ts MAX_TRADES_PER_IMPORT). A longer
+ * file or sync window is sent in parts (chunkPaypalWrite).
+ */
+export const MAX_PAYPAL_TRANSACTIONS_PER_WRITE = 2000;
 
 /** Balances accepted per call (one per currency; PayPal holds ~25). */
 export const MAX_PAYPAL_BALANCES_PER_WRITE = 100;
@@ -174,4 +180,38 @@ export function paypalBalanceChanged(
 export function paypalLabel(label: string | undefined): string | undefined {
   const trimmed = label?.trim().slice(0, PAYPAL_LABEL_MAX);
   return trimmed ? trimmed : undefined;
+}
+
+/** What one call to the store carries, whatever the source. */
+export interface PaypalWriteData {
+  transactions: PaypalTransactionRecord[];
+  balances: PaypalBalanceRecord[];
+  /**
+   * The balances are the account's complete list (an API read), so a
+   * stored currency missing from it is deleted. A CSV covers a period
+   * only and keeps the currencies it does not mention.
+   */
+  replaceBalances?: boolean;
+}
+
+/**
+ * Records split into calls the store accepts, at most `size`
+ * (MAX_PAYPAL_TRANSACTIONS_PER_WRITE) transactions each. The balances and
+ * replaceBalances go with the last call only, so a complete balance list
+ * never deletes anything before the history is stored and the snapshot
+ * follows the whole write. Always at least one call, so balances without
+ * transactions are still sent.
+ */
+export function chunkPaypalWrite(
+  data: PaypalWriteData,
+  size = MAX_PAYPAL_TRANSACTIONS_PER_WRITE,
+): PaypalWriteData[] {
+  if (data.transactions.length <= size) return [data];
+  const chunks: PaypalWriteData[] = [];
+  for (let i = 0; i < data.transactions.length; i += size) {
+    chunks.push({ transactions: data.transactions.slice(i, i + size), balances: [] });
+  }
+  const last = chunks.length - 1;
+  chunks[last] = { ...data, transactions: chunks[last].transactions };
+  return chunks;
 }

@@ -10,6 +10,8 @@ export const SYNC_SOURCE_TABLES = [
   "plaidItems",
   "brokerConnections",
   "bitpandaConnections",
+  // Every source: foreign-currency balances move with the rates
+  "paypalConnections",
   "vaultItems",
   "loans",
   "manualAssets",

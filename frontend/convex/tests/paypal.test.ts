@@ -4,7 +4,8 @@
  * nothing, the balances count as cash in net worth in the base currency,
  * and the transactions list merges them with the bank ones. A
  * bank sync and a PayPal write both link a PayPal-named bank transaction
- * to its PayPal transaction (ENG-331); an ambiguous pair stays unlinked, a
+ * to its PayPal transaction (ENG-331); an ambiguous pair stays unlinked
+ * until a bank sync, item deletion or reconcile removes the twin, a
  * deleted connection takes its links along, the backfill links rows
  * stored before, and the list shows a linked bank row as a transfer.
  */
@@ -454,6 +455,66 @@ describe("bank legs of PayPal payments (ENG-331)", () => {
     await syncBank(t, [], ["bank-pending"]);
     await settle(t);
     expect(await links(t)).toEqual({ "bank-1": "PP-1" });
+  });
+
+  it("links the surviving leg once a re-linked bank's old item is deleted", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    await importPaypal(t, connectionId, [paypalTxn("PP-1")]);
+    // The bank linked twice: the old item and the new one both hold the debit
+    await t.run(async (ctx) => {
+      for (const itemId of ["item-old", "item-owner"]) {
+        await ctx.db.insert("plaidItems", {
+          userId: OWNER,
+          accessToken: "encrypted",
+          itemId,
+          status: "active",
+          createdAt: NOW,
+          updatedAt: NOW,
+        });
+      }
+      await ctx.db.insert("plaidAccounts", {
+        userId: OWNER,
+        itemId: "item-old",
+        accountId: "acc-old",
+        name: "Girokonto",
+        type: "depository",
+        currency: "EUR",
+        lastSynced: NOW,
+      });
+    });
+    await syncBank(t, [
+      { ...bankTxn("bank-old"), itemId: "item-old", accountId: "acc-old" },
+      bankTxn("bank-new"),
+    ]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-old": undefined, "bank-new": undefined });
+
+    await t.mutation(internal.banking.deleteItemData, { userId: OWNER, itemId: "item-old" });
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-new": "PP-1" });
+  });
+
+  it("links the re-synced twin once the reconcile deletes the stale row", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    await importPaypal(t, connectionId, [paypalTxn("PP-1")]);
+    // Stored by /transactions/get before the first full sync started
+    await syncBank(t, [bankTxn("bank-stale", { date: "2026-11-12" })]);
+    await settle(t);
+    const syncStartedAt = Date.now() + 1;
+    vi.setSystemTime(syncStartedAt + 1);
+    await syncBank(t, [bankTxn("bank-synced")]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-stale": undefined, "bank-synced": undefined });
+
+    await t.mutation(internal.banking.reconcileAccountTransactions, {
+      userId: OWNER,
+      accountId: "acc-owner",
+      syncStartedAt,
+    });
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-synced": "PP-1" });
   });
 
   it("never links another user's PayPal transactions", async () => {

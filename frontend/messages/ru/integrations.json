@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "Комиссия {amount}",
       "searchPaypalOrder": "Результаты PayPal отсортированы по дате.",
-      "searchPaypalHint": "Чтобы искать по операциям PayPal, выбери счёт PayPal."
+      "searchPaypalHint": "Чтобы искать по операциям PayPal, выбери счёт PayPal.",
+      "paypalTransfer": "Перевод PayPal",
+      "paypalTransferHint": "Деньги переведены между этим счётом и PayPal. Это видно в транзакции PayPal, поэтому операция не считается расходом."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Твоё согласие для этого банка истекает через # день} few {Твоё согласие для этого банка истекает через # дня} many {Твоё согласие для этого банка истекает через # дней} other {Твоё согласие для этого банка истекает через # дня}}",

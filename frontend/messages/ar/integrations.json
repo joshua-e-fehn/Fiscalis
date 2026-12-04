@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "رسوم {amount}",
       "searchPaypalOrder": "نتائج PayPal مرتبة حسب التاريخ.",
-      "searchPaypalHint": "للبحث في معاملات PayPal، اختر حساب PayPal."
+      "searchPaypalHint": "للبحث في معاملات PayPal، اختر حساب PayPal.",
+      "paypalTransfer": "تحويل PayPal",
+      "paypalTransferHint": "أموال نُقلت بين هذا الحساب وPayPal. تظهر في معاملة PayPal، لذلك لا تُحتسب هذه الحركة كإنفاق."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {تنتهي موافقتك لهذا البنك خلال يوم واحد} two {تنتهي موافقتك لهذا البنك خلال يومين} few {تنتهي موافقتك لهذا البنك خلال # أيام} many {تنتهي موافقتك لهذا البنك خلال # يومًا} other {تنتهي موافقتك لهذا البنك خلال # يوم}}",

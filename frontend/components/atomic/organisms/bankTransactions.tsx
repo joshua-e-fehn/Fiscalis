@@ -6,7 +6,9 @@
  * states for no bank, no transactions yet and no matches. PayPal
  * transactions are merged in by date (ENG-328), badged and named by their
  * counterparty; a PayPal connection is one more choice in the account
- * filter.
+ * filter. A bank row that is the bank leg of a PayPal transaction is
+ * badged as a PayPal transfer and named by the PayPal counterparty
+ * (ENG-331).
  */
 
 import * as React from "react";
@@ -318,6 +320,14 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                             </span>
                             {txn.source === "paypal" && (
                               <Badge variant="secondary">{t("paypal")}</Badge>
+                            )}
+                            {txn.paypalTransfer && (
+                              <Badge
+                                variant="secondary"
+                                title={t("paypalTransferHint")}
+                              >
+                                {t("paypalTransfer")}
+                              </Badge>
                             )}
                             {txn.pending && (
                               <Badge variant="outline">{t("pending")}</Badge>

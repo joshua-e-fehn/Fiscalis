@@ -355,7 +355,10 @@ export function mapEnableBankingBalances(
   accounts: EnableBankingBalancesResponse[],
   requestedAt: string,
 ): PaypalBalanceRecord[] {
-  const totals = new Map<string, { balance: number; available?: number }>();
+  // `available` adds each account's available part, or its balance when it
+  // reports none, so the sum does not depend on the order of the accounts;
+  // it is kept only when at least one account reported an available part
+  const totals = new Map<string, { balance: number; available: number; anyAvailable: boolean }>();
   for (const account of accounts) {
     const byCurrency = new Map<string, EnableBankingBalance[]>();
     for (const entry of account.balances ?? []) {
@@ -377,15 +380,15 @@ export function mapEnableBankingBalances(
       const total = totals.get(currency);
       totals.set(currency, {
         balance: round2((total?.balance ?? 0) + balance),
-        available:
-          available === undefined && total?.available === undefined
-            ? undefined
-            : round2((total?.available ?? 0) + (available ?? balance)),
+        available: round2((total?.available ?? 0) + (available ?? balance)),
+        anyAvailable: (total?.anyAvailable ?? false) || available !== undefined,
       });
     }
   }
   const records: PaypalBalanceRecord[] = [];
-  for (const [currency, { balance, available }] of totals) {
+  for (const [currency, total] of totals) {
+    const { balance } = total;
+    const available = total.anyAvailable ? total.available : undefined;
     const record: PaypalBalanceRecord = {
       currency,
       balance,
@@ -427,7 +430,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * One transaction as a record without its id (mapEnableBankingTransactions
  * assigns it); null when it lacks a day, a currency or an amount.
  *
- * - The amount is signed by credit_debit_indicator (DBIT is money out).
+ * - The amount is signed by credit_debit_indicator (DBIT is money out,
+ *   CRDT money in); without either, the amount keeps its own sign.
  *   Enable Banking reports no fee: gross and net are the same.
  * - The day is the booking date, else the transaction or value date. No
  *   time is reported.
@@ -447,8 +451,11 @@ function mapTransaction(
   const currency = (tx.transaction_amount?.currency ?? "").trim().toUpperCase();
   const raw = amount(tx.transaction_amount);
   if (!date || !Number.isFinite(raw)) return null;
-  const debit = (tx.credit_debit_indicator ?? "").toUpperCase() === "DBIT";
-  const net = round2(debit ? -Math.abs(raw) : Math.abs(raw));
+  const indicator = (tx.credit_debit_indicator ?? "").trim().toUpperCase();
+  const net = round2(
+    indicator === "DBIT" ? -Math.abs(raw) : indicator === "CRDT" ? Math.abs(raw) : raw,
+  );
+  const debit = net < 0 || indicator === "DBIT";
   const status = (tx.status ?? "").trim().toUpperCase() || undefined;
   const impact: PaypalBalanceImpact =
     net === 0 || (status && NO_MOVE_STATUSES.has(status)) ? "memo" : net > 0 ? "credit" : "debit";

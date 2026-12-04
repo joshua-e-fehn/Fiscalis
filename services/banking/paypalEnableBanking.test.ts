@@ -197,6 +197,21 @@ describe("mapEnableBankingBalances", () => {
       { currency: "USD", balance: 10, asOf: AS_OF },
     ]);
   });
+
+  it("adds the available part the same way whatever the order of the accounts", () => {
+    const withoutAvailable = {
+      balances: [{ balance_type: "CLBD", balance_amount: { currency: "EUR", amount: "100" } }],
+    };
+    const withAvailable = {
+      balances: [
+        { balance_type: "CLBD", balance_amount: { currency: "EUR", amount: "50" } },
+        { balance_type: "ITAV", balance_amount: { currency: "EUR", amount: "40" } },
+      ],
+    };
+    const expected = [{ currency: "EUR", balance: 150, available: 140, asOf: AS_OF }];
+    expect(mapEnableBankingBalances([withoutAvailable, withAvailable], AS_OF)).toEqual(expected);
+    expect(mapEnableBankingBalances([withAvailable, withoutAvailable], AS_OF)).toEqual(expected);
+  });
 });
 
 describe("mapEnableBankingTransactions", () => {
@@ -255,6 +270,21 @@ describe("mapEnableBankingTransactions", () => {
         description: "Order 1001",
       },
     ]);
+  });
+
+  it("keeps the amount's own sign when the indicator is missing", () => {
+    const { transactions } = mapEnableBankingTransactions([
+      {
+        ...payment,
+        credit_debit_indicator: undefined,
+        transaction_amount: { currency: "EUR", amount: "-5.00" },
+      },
+    ]);
+    expect(transactions[0]).toMatchObject({
+      net: -5,
+      balanceImpact: "debit",
+      counterpartyName: "Coffee Shop",
+    });
   });
 
   it("treats cancelled and rejected transactions as memo", () => {

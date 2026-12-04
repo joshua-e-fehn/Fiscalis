@@ -20,8 +20,11 @@ import {
   type SettledSecurityTrade,
 } from "./securityTrades";
 
-/** Split one semicolon-separated line, honouring quotes ("" is a quote). */
-export function splitCsvLine(line: string): string[] {
+/**
+ * Split one CSV line, honouring quotes ("" is a quote). Semicolon by
+ * default (DKB); PayPal exports use a comma or a semicolon (paypalCsv.ts).
+ */
+export function splitCsvLine(line: string, delimiter = ";"): string[] {
   const fields: string[] = [];
   let field = "";
   let quoted = false;
@@ -38,7 +41,7 @@ export function splitCsvLine(line: string): string[] {
       }
     } else if (char === '"') {
       quoted = true;
-    } else if (char === ";") {
+    } else if (char === delimiter) {
       fields.push(field);
       field = "";
     } else {

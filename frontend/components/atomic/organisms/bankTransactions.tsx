@@ -55,6 +55,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 import {
   normalizeDateRange,
+  rowDirection,
   transactionCurrency,
 } from "@/../services/banking/transactionDisplay";
 
@@ -287,7 +288,7 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                       txn.currency,
                       account?.currency,
                     );
-                    const credit = txn.amount >= 0;
+                    const credit = rowDirection(txn.amount) === "credit";
                     const DirectionIcon = credit ? ArrowDownLeft : ArrowUpRight;
                     return (
                       <TableRow key={txn.id}>

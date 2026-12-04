@@ -9,8 +9,9 @@
 
 export type TransactionDirection = "debit" | "credit";
 
-export function transactionDirection(plaidAmount: number): TransactionDirection {
-  return plaidAmount > 0 ? "debit" : "credit";
+/** A row's direction from its signed amount (TransactionRow.amount). */
+export function rowDirection(amount: number): TransactionDirection {
+  return amount < 0 ? "debit" : "credit";
 }
 
 /** The amount as the user reads it: money in positive, money out negative. */

@@ -4,24 +4,25 @@ import {
   isPaypalPending,
   normalizeDateRange,
   paypalTransactionRow,
+  rowDirection,
   signedTransactionAmount,
   transactionCurrency,
-  transactionDirection,
 } from "./transactionDisplay";
 
-describe("transactionDirection / signedTransactionAmount", () => {
+describe("signedTransactionAmount / rowDirection", () => {
   it("reads a positive Plaid amount as money out", () => {
-    expect(transactionDirection(12.5)).toBe("debit");
     expect(signedTransactionAmount(12.5)).toBe(-12.5);
+    expect(rowDirection(signedTransactionAmount(12.5))).toBe("debit");
   });
 
   it("reads a negative Plaid amount as money in", () => {
-    expect(transactionDirection(-2000)).toBe("credit");
     expect(signedTransactionAmount(-2000)).toBe(2000);
+    expect(rowDirection(signedTransactionAmount(-2000))).toBe("credit");
   });
 
-  it("keeps zero unsigned", () => {
+  it("keeps zero unsigned and reads it as money in", () => {
     expect(Object.is(signedTransactionAmount(0), 0)).toBe(true);
+    expect(rowDirection(signedTransactionAmount(0))).toBe("credit");
   });
 });
 

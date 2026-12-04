@@ -198,6 +198,13 @@ describe("goals", () => {
 
   it("backdates a new goal only during the launch import", async () => {
     const { owner, t } = await seeded();
+    // The window counts from the first goal; the seeded ones carry the
+    // fixed seed clock (NOW), which the real clock leaves behind
+    await t.run(async (ctx) => {
+      for (const goal of await ctx.db.query("goals").collect()) {
+        await ctx.db.patch(goal._id, { createdAt: Date.now() });
+      }
+    });
     const rule = { kind: "cooldown", days: 1 };
     const id = await owner.mutation(api.goals.create, {
       name: "Old plan",

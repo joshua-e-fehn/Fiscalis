@@ -16,7 +16,7 @@
 
 import * as React from "react";
 import { useRef, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import {
   AlertCircle,
   FileUp,
@@ -67,6 +67,7 @@ import { formatCurrency } from "@/lib/utils/currency";
 import {
   PAYPAL_LABEL_MAX,
   chunkPaypalWrite,
+  isPaypalSyncRunning,
   type PaypalAccountType,
 } from "@/../services/banking/paypal";
 import {
@@ -92,6 +93,8 @@ export function PaypalCard() {
   const format = useFormatter();
   const errorMessage = useErrorMessage();
   const storedError = useStoredErrorMessage();
+  // A `syncing` left by a sync that died stops counting after a while
+  const now = useNow({ updateInterval: 60_000 });
   const connections = usePaypalConnections();
   const createConnection = useCreatePaypalCsvConnection();
   const importCsv = useImportPaypalCsv();
@@ -381,23 +384,24 @@ export function PaypalCard() {
           </div>
         )}
 
-        {connections?.map((connection) => (
-          <ConnectionRow
-            key={connection._id}
-            connection={connection}
-            name={name(connection)}
-            onRemove={() => setRemoving(connection)}
-            onSync={
-              connection.source === "paypal_api"
-                ? () => void onSync(connection)
-                : undefined
-            }
-            syncing={connection.status === "syncing" || syncing.has(connection._id)}
-            labels={{
-              source: t(`sources.${connection.source}`),
-              accountType: t(`accountTypes.${connection.accountType}`),
-              lastSynced:
-                connection.status === "syncing"
+        {connections?.map((connection) => {
+          const running = isPaypalSyncRunning(connection, now.getTime());
+          return (
+            <ConnectionRow
+              key={connection._id}
+              connection={connection}
+              name={name(connection)}
+              onRemove={() => setRemoving(connection)}
+              onSync={
+                connection.source === "paypal_api"
+                  ? () => void onSync(connection)
+                  : undefined
+              }
+              syncing={running || syncing.has(connection._id)}
+              labels={{
+                source: t(`sources.${connection.source}`),
+                accountType: t(`accountTypes.${connection.accountType}`),
+                lastSynced: running
                   ? t("syncing")
                   : connection.lastSyncedAt
                     ? t(connection.source === "csv" ? "lastImported" : "lastSynced", {
@@ -407,19 +411,20 @@ export function PaypalCard() {
                         }),
                       })
                     : t("neverImported"),
-              problem:
-                connection.status === "needs_reauth"
-                  ? (storedError(connection.errorMessage) ?? tStatus("reauthRequired"))
-                  : connection.status === "error" ||
-                      connection.status === "transient_error"
-                    ? (storedError(connection.errorMessage) ?? tStatus("error"))
-                    : undefined,
-              noBalance: t("noBalance"),
-              remove: t("remove", { name: name(connection) }),
-              sync: t("syncNow", { name: name(connection) }),
-            }}
-          />
-        ))}
+                problem:
+                  connection.status === "needs_reauth"
+                    ? (storedError(connection.errorMessage) ?? tStatus("reauthRequired"))
+                    : connection.status === "error" ||
+                        connection.status === "transient_error"
+                      ? (storedError(connection.errorMessage) ?? tStatus("error"))
+                      : undefined,
+                noBalance: t("noBalance"),
+                remove: t("remove", { name: name(connection) }),
+                sync: t("syncNow", { name: name(connection) }),
+              }}
+            />
+          );
+        })}
       </CardContent>
 
       <RemoveDialog connection={removing} name={removing ? name(removing) : ""} onClose={() => setRemoving(null)} />

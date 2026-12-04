@@ -161,6 +161,11 @@ export default defineSchema({
 		// "Wertp.Abrechn." booking, services/banking/securityTrades.ts),
 		// set when stored; depot holdings are derived from these rows
 		securityIsin: v.optional(v.string()),
+		// The PayPal transaction this row is the bank leg of (a payment
+		// PayPal debited from the account, or a withdrawal to it), set by
+		// paypal.ts rematchRange (services/banking/paypalMatch.ts); such a row is a
+		// transfer, not spending
+		paypalMatchId: v.optional(v.id("paypalTransactions")),
 	})
 		.index("by_user", ["userId"])
 		.index("by_user_security", ["userId", "securityIsin"])

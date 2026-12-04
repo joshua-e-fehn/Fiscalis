@@ -38,6 +38,7 @@ import {
   toBaseAmountWith,
 } from "./vault";
 import { ledgerOverCounts } from "../../services/finance/metalsLedger";
+import { paypalTransactionDays, scheduleRematch } from "./paypal";
 import { collapseIntradaySnapshots as intradayRowsToDrop } from "../../services/portfolio/aggregate";
 import {
   bankAccountBaseFields,
@@ -660,6 +661,23 @@ export const backfillPlaidSecurityIsin = migrations.define({
     const securityIsin = parseSecurityTrade(txn.name)?.isin;
     if (securityIsin === txn.securityIsin) return;
     return { securityIsin };
+  },
+});
+
+/**
+ * Migration: link the bank legs of PayPal payments stored before ENG-331
+ * to their PayPal transaction (plaidTransactions.paypalMatchId), as a bank
+ * sync or a PayPal write now does. For each PayPal connection it
+ * schedules the recomputation over the days of its transactions
+ * (paypal.ts rematchRange), which writes only links that change.
+ * Idempotent.
+ *   npx convex run migrations:run '{"fn": "migrations:backfillPaypalMatches"}'
+ */
+export const backfillPaypalMatches = migrations.define({
+  table: "paypalConnections",
+  migrateOne: async (ctx, connection) => {
+    const days = await paypalTransactionDays(ctx, connection._id);
+    await scheduleRematch(ctx, connection.userId, days);
   },
 });
 

@@ -9,6 +9,7 @@ import {
   type BankLeg,
   type PaypalLeg,
 } from "./paypalMatch";
+import { bankTransactionRow } from "./transactionDisplay";
 
 const bank = (over: Partial<BankLeg> = {}): BankLeg => ({
   id: "b1",
@@ -178,5 +179,35 @@ describe("recomputation windows", () => {
       }
     }
     expect(matched).toBeGreaterThan(0);
+  });
+});
+
+describe("the bank leg as a row (bankTransactionRow)", () => {
+  const leg = {
+    _id: "txn1",
+    date: "2026-11-10",
+    name: "PayPal Europe S.a.r.l.",
+    merchantName: "PayPal",
+    amount: 10.99,
+    currency: "EUR",
+    pending: false,
+    accountId: "acc1",
+  };
+
+  it("is a transfer named by the PayPal counterparty, the bank's name below", () => {
+    expect(bankTransactionRow(leg, { counterpartyName: "Spotify AB", type: "Payment" })).toMatchObject({
+      title: "Spotify AB",
+      detail: "PayPal",
+      amount: -10.99,
+      paypalTransfer: true,
+    });
+    // a PayPal row without a name keeps the bank's
+    expect(bankTransactionRow(leg, {})).toMatchObject({
+      title: "PayPal",
+      detail: "PayPal Europe S.a.r.l.",
+      paypalTransfer: true,
+    });
+    // an unmatched bank row is no transfer
+    expect(bankTransactionRow(leg).paypalTransfer).toBeUndefined();
   });
 });

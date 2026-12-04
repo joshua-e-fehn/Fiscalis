@@ -2,8 +2,13 @@
  * PayPal (ENG-328): a CSV import stores transactions and per-currency
  * balances through the one upsert, importing the same file again changes
  * nothing, the balances count as cash in net worth in the base currency,
- * and the transactions list merges them with the bank ones.
+ * and the transactions list merges them with the bank ones. A
+ * bank sync and a PayPal write both link a PayPal-named bank transaction
+ * to its PayPal transaction (ENG-331); an ambiguous pair stays unlinked, a
+ * deleted connection takes its links along, the backfill links rows
+ * stored before, and the list shows a linked bank row as a transfer.
  */
+import { makeFunctionReference } from "convex/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -327,5 +332,183 @@ describe("the transactions list (banking.listTransactions)", () => {
       .withIdentity({ subject: INTRUDER })
       .query(api.banking.listTransactions, { ...firstPage(20), paypalConnectionId: connectionId });
     expect(intruder.page).toEqual([]);
+  });
+});
+
+// ═══ Bank legs of PayPal payments (ENG-331) ═══
+
+const settle = (t: TestConvex) => t.finishAllScheduledFunctions(vi.runAllTimers);
+
+/** A Plaid transaction as the bank sync stores it. */
+const bankTxn = (id: string, over: { date?: string; amount?: number; name?: string } = {}) => ({
+  itemId: "item-owner",
+  accountId: "acc-owner",
+  plaidTransactionId: id,
+  amount: 10.99, // money out
+  currency: "EUR",
+  date: "2026-11-11",
+  name: "PayPal Europe S.a.r.l. et Cie S.C.A.",
+  pending: false,
+  ...over,
+});
+
+/** A PayPal transaction as every source maps it. */
+const paypalTxn = (id: string, over: { date?: string; net?: number; counterpartyName?: string } = {}) => {
+  const net = over.net ?? -10.99;
+  return {
+    paypalTransactionId: id,
+    date: over.date ?? "2026-11-10",
+    gross: net,
+    fee: 0,
+    net,
+    currency: "EUR",
+    counterpartyName: over.counterpartyName ?? "Spotify AB",
+    type: "Zahlung im Einzugsverfahren",
+    status: "Abgeschlossen",
+    balanceImpact: net < 0 ? ("debit" as const) : ("credit" as const),
+  };
+};
+
+async function importPaypal(
+  t: TestConvex,
+  connectionId: Id<"paypalConnections">,
+  transactions: ReturnType<typeof paypalTxn>[],
+  userId = OWNER,
+) {
+  await t
+    .withIdentity({ subject: userId })
+    .mutation(api.paypal.importCsv, { connectionId, transactions, balances: [] });
+}
+
+const syncBank = (
+  t: TestConvex,
+  upserts: ReturnType<typeof bankTxn>[],
+  removed: string[] = [],
+) => t.mutation(internal.banking.applyTransactionChanges, { userId: OWNER, upserts, removed });
+
+/** plaidTransactionId → the PayPal counterparty its link points to. */
+const links = (t: TestConvex) =>
+  t.run(async (ctx) => {
+    const rows = await ctx.db
+      .query("plaidTransactions")
+      .withIndex("by_user", (q) => q.eq("userId", OWNER))
+      .collect();
+    const out: Record<string, string | undefined> = {};
+    for (const row of rows) {
+      const paypal = row.paypalMatchId ? await ctx.db.get(row.paypalMatchId) : null;
+      out[row.plaidTransactionId] = paypal?.paypalTransactionId;
+    }
+    return out;
+  });
+
+describe("bank legs of PayPal payments (ENG-331)", () => {
+  it("links a bank sync to the stored PayPal payment, and shows it as a transfer", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    await importPaypal(t, connectionId, [paypalTxn("PP-1")]);
+    await syncBank(t, [bankTxn("bank-1"), bankTxn("bank-rent", { name: "Miete", amount: 10.99 })]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": "PP-1", "bank-rent": undefined });
+
+    const list = await t
+      .withIdentity({ subject: OWNER })
+      .query(api.banking.listTransactions, { paginationOpts: { numItems: 10, cursor: null } });
+    const leg = list.page.find((r) => r.source === "bank" && r.paypalTransfer);
+    expect(leg).toMatchObject({
+      title: "Spotify AB",
+      detail: "PayPal Europe S.a.r.l. et Cie S.C.A.",
+      amount: -10.99,
+      paypalTransfer: true,
+    });
+    expect(list.page.find((r) => r.title === "Miete")?.paypalTransfer).toBeUndefined();
+    // The PayPal side is still listed as the payment
+    expect(list.page.filter((r) => r.source === "paypal")).toHaveLength(1);
+  });
+
+  it("links a PayPal import to a bank leg synced before it", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    await syncBank(t, [bankTxn("bank-1", { amount: -250, date: "2026-11-13" })]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": undefined });
+
+    // A withdrawal from PayPal to the bank
+    await importPaypal(t, connectionId, [paypalTxn("PP-W", { net: -250, counterpartyName: "Bankkonto" })]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": "PP-W" });
+  });
+
+  it("drops a link when a second candidate makes it ambiguous, and restores it", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    await importPaypal(t, connectionId, [paypalTxn("PP-1")]);
+    await syncBank(t, [bankTxn("bank-1")]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": "PP-1" });
+
+    // A pending copy of the same debit: two bank legs for one payment
+    await syncBank(t, [bankTxn("bank-pending", { date: "2026-11-12" })]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": undefined, "bank-pending": undefined });
+
+    await syncBank(t, [], ["bank-pending"]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": "PP-1" });
+  });
+
+  it("never links another user's PayPal transactions", async () => {
+    const t = newTest();
+    const foreign = await connect(t, INTRUDER);
+    await importPaypal(t, foreign, [paypalTxn("PP-X")], INTRUDER);
+    await connect(t); // the owner has a connection, without the payment
+    await syncBank(t, [bankTxn("bank-1")]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": undefined });
+  });
+
+  it("clears the links when the PayPal connection is deleted", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    await importPaypal(t, connectionId, [paypalTxn("PP-1")]);
+    await syncBank(t, [bankTxn("bank-1")]);
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-1": "PP-1" });
+
+    await t.withIdentity({ subject: OWNER }).mutation(api.paypal.deleteConnection, { connectionId });
+    await settle(t);
+    const stored = await t.run(async (ctx) =>
+      ctx.db
+        .query("plaidTransactions")
+        .withIndex("by_plaid_id", (q) => q.eq("plaidTransactionId", "bank-1"))
+        .unique(),
+    );
+    expect(stored?.paypalMatchId).toBeUndefined();
+  });
+
+  it("backfills rows stored before the matching existed", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    // Written directly, as rows stored before ENG-331 were
+    await t.run(async (ctx) => {
+      await ctx.db.insert("plaidTransactions", {
+        userId: OWNER,
+        ...bankTxn("bank-old"),
+        syncedAt: NOW,
+      });
+      await ctx.db.insert("paypalTransactions", {
+        userId: OWNER,
+        connectionId,
+        source: "csv",
+        ...paypalTxn("PP-old"),
+        importedAt: NOW,
+        updatedAt: NOW,
+      });
+    });
+    expect(await links(t)).toEqual({ "bank-old": undefined });
+
+    const run = makeFunctionReference<"mutation">("migrations:run");
+    await t.mutation(run, { fn: "migrations:backfillPaypalMatches" });
+    await settle(t);
+    expect(await links(t)).toEqual({ "bank-old": "PP-old" });
   });
 });

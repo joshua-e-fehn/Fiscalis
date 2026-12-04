@@ -74,29 +74,65 @@ export interface TransactionRow {
   connectionId?: string;
   /** PayPal's fee when it charged one (negative = charged) */
   fee?: number;
+  /**
+   * A bank row that is the bank leg of a PayPal transaction (ENG-331,
+   * services/banking/paypalMatch.ts): money moved between the user's own
+   * accounts, which the PayPal row already shows. It is named by the
+   * PayPal counterparty and is never spending: a spending or category
+   * total must skip it.
+   */
+  paypalTransfer?: boolean;
 }
 
-/** A Plaid transaction as a row: the merchant first, the bank's text below. */
-export function bankTransactionRow(t: {
-  _id: string;
-  date: string;
-  name: string;
-  merchantName?: string;
-  amount: number;
-  currency?: string;
-  pending: boolean;
-  accountId: string;
-}): TransactionRow {
-  return {
+/** The PayPal fields a row is named by. */
+interface PaypalNaming {
+  counterpartyName?: string;
+  description?: string;
+  type?: string;
+}
+
+/** A PayPal transaction's name: its counterparty, else its text or type. */
+function paypalTitle(t: PaypalNaming): string | undefined {
+  return t.counterpartyName ?? t.description ?? t.type;
+}
+
+/**
+ * A Plaid transaction as a row: the merchant first, the bank's text below.
+ * With `paypal`, the PayPal transaction it is the bank leg of: a transfer
+ * named by PayPal's counterparty, the bank's own name below.
+ */
+export function bankTransactionRow(
+  t: {
+    _id: string;
+    date: string;
+    name: string;
+    merchantName?: string;
+    amount: number;
+    currency?: string;
+    pending: boolean;
+    accountId: string;
+  },
+  paypal?: PaypalNaming,
+): TransactionRow {
+  const bankTitle = t.merchantName ?? t.name;
+  const row: TransactionRow = {
     id: t._id,
     source: "bank",
     date: t.date,
-    title: t.merchantName ?? t.name,
+    title: bankTitle,
     detail: t.merchantName && t.merchantName !== t.name ? t.name : undefined,
     amount: signedTransactionAmount(t.amount),
     currency: t.currency,
     pending: t.pending,
     accountId: t.accountId,
+  };
+  if (!paypal) return row;
+  const title = paypalTitle(paypal) ?? bankTitle;
+  return {
+    ...row,
+    title,
+    detail: title !== bankTitle ? bankTitle : row.detail,
+    paypalTransfer: true,
   };
 }
 
@@ -137,7 +173,7 @@ export function paypalTransactionRow(t: {
   status?: string;
   description?: string;
 }): TransactionRow {
-  const title = t.counterpartyName ?? t.description ?? t.type;
+  const title = paypalTitle(t);
   const detail = [t.description, t.type].find((d) => d && d !== title);
   return {
     id: t._id,

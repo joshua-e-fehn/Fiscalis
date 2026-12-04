@@ -5,7 +5,9 @@ import {
   query,
   internalMutation,
   internalQuery,
+  type QueryCtx,
 } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import {
   classifyPlaidAccount,
@@ -26,6 +28,8 @@ import {
   bankAccountWithBaseFields,
 } from "../../services/finance/currency";
 import { parseSecurityTrade } from "../../services/banking/securityTrades";
+import { isPaypalBankTransaction } from "../../services/banking/paypalMatch";
+import { scheduleRematch } from "./paypal";
 import {
   bankTransactionRow,
   paypalTransactionRow,
@@ -129,6 +133,20 @@ const EMPTY_PAGE: PaginationResult<TransactionRow> = {
   continueCursor: "",
 };
 
+/**
+ * A bank transaction as a row; the bank leg of a PayPal payment
+ * (paypalMatchId, paypal.ts rematchRange) as a transfer named by its PayPal
+ * transaction. A link to a row since deleted is ignored.
+ */
+async function bankRow(
+  ctx: QueryCtx,
+  userId: string,
+  t: Doc<"plaidTransactions">,
+): Promise<TransactionRow> {
+  const paypal = t.paypalMatchId ? await ctx.db.get(t.paypalMatchId) : null;
+  return bankTransactionRow(t, paypal?.userId === userId ? paypal : undefined);
+}
+
 /** Index fields both date indexes order by once userId is fixed. */
 const DATE_ORDER = ["userId", "date", "_creationTime", "_id"];
 
@@ -215,7 +233,10 @@ export const listTransactions = query({
           return q.and(from, to);
         })
         .paginate(paginationOpts);
-      return { ...page, page: page.page.map(bankTransactionRow) };
+      return {
+        ...page,
+        page: await Promise.all(page.page.map((t) => bankRow(ctx, userId, t))),
+      };
     }
 
     if (accountId) {
@@ -228,7 +249,10 @@ export const listTransactions = query({
         })
         .order("desc")
         .paginate(paginationOpts);
-      return { ...page, page: page.page.map(bankTransactionRow) };
+      return {
+        ...page,
+        page: await Promise.all(page.page.map((t) => bankRow(ctx, userId, t))),
+      };
     }
 
     // Every account: both tables by date, merged
@@ -240,7 +264,7 @@ export const listTransactions = query({
         return endDate ? from.lte("date", endDate) : from;
       })
       .order("desc")
-      .map(async (t) => bankTransactionRow(t));
+      .map(async (t) => await bankRow(ctx, userId, t));
     const paypal = stream(ctx.db, schema)
       .query("paypalTransactions")
       .withIndex("by_user_date", (q) => {
@@ -601,6 +625,11 @@ export const applyTransactionChanges = internalMutation({
   },
   handler: async (ctx, args) => {
     const now = Date.now();
+    // Days on which a bank leg of a PayPal payment changed: its link is
+    // recomputed there (paypal.ts scheduleRematch)
+    const paypalDates: string[] = [];
+    const paypalLeg = (t: Doc<"plaidTransactions">) =>
+      !!t.paypalMatchId || isPaypalBankTransaction(t);
 
     for (const txn of args.upserts) {
       const existing = await ctx.db
@@ -612,9 +641,11 @@ export const applyTransactionChanges = internalMutation({
       // A depot trade settled on the account (lib/netWorth.ts depot
       // holdings); cleared when a modified text no longer reads as one
       const securityIsin = parseSecurityTrade(txn.name)?.isin;
+      if (isPaypalBankTransaction(txn)) paypalDates.push(txn.date);
 
       if (existing) {
         if (existing.userId !== args.userId) continue;
+        if (paypalLeg(existing)) paypalDates.push(existing.date, txn.date);
         await ctx.db.patch(existing._id, { ...txn, securityIsin, syncedAt: now });
       } else {
         await ctx.db.insert("plaidTransactions", {
@@ -634,8 +665,17 @@ export const applyTransactionChanges = internalMutation({
         )
         .first();
       if (existing && existing.userId === args.userId) {
+        if (paypalLeg(existing)) paypalDates.push(existing.date);
         await ctx.db.delete(existing._id);
       }
+    }
+
+    if (paypalDates.length > 0) {
+      const paypal = await ctx.db
+        .query("paypalConnections")
+        .withIndex("by_user", (q) => q.eq("userId", args.userId))
+        .first();
+      if (paypal) await scheduleRematch(ctx, args.userId, paypalDates);
     }
   },
 });

@@ -185,7 +185,9 @@
     "billingNoCustomer": "There's no subscription to manage yet.",
     "billingProviderError": "Our payment provider couldn't be reached. Please try again in a few minutes.",
     "depotCsvUnreadable": "This file could not be imported. Use the CSV export of your DKB account.",
-    "depotTradeNotFound": "This trade no longer exists. Reload the page and try again."
+    "depotTradeNotFound": "This trade no longer exists. Reload the page and try again.",
+    "paypalCsvUnreadable": "This file could not be imported. Use the activity download (CSV) from your PayPal account.",
+    "paypalCsvTooManyRows": "This file has more than {max} transactions. Download a shorter period from PayPal and import it in parts."
   },
   "a11y": {
     "toggleSidebar": "Toggle sidebar",

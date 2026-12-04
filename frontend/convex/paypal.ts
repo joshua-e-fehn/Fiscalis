@@ -16,6 +16,7 @@
 import { v } from "convex/values";
 import {
   internalMutation,
+  internalQuery,
   mutation,
   query,
   type MutationCtx,
@@ -25,11 +26,15 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { getOwnedDoc, getUserId, requireUserId } from "./lib/auth";
 import { userError } from "./lib/userError";
 import { ensureSyncTarget } from "./lib/syncTargets";
+import { requireConnectionSlot } from "./lib/plan";
+import { notify } from "./lib/notifications";
+import { connectionStatusNotification } from "../../services/notifications/notifications";
 import { scheduleSnapshot } from "./portfolioSnapshots";
 import { loadFxRates } from "./fxRates";
 import {
   paypalAccountTypeValidator,
   paypalBalanceImpactValidator,
+  paypalSourceValidator,
 } from "./schema";
 import { bankAccountBaseFields } from "../../services/finance/currency";
 import {
@@ -336,6 +341,99 @@ export const importCsv = mutation({
       updatedAt: Date.now(),
     });
     return result;
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// SYNCED SOURCES (REST API: actions/paypal.ts)
+// ═══════════════════════════════════════════════════════════════
+
+/** A connection with its encrypted secrets, for the sync actions only. */
+export const getConnectionInternal = internalQuery({
+  args: { connectionId: v.id("paypalConnections") },
+  handler: async (ctx, { connectionId }) => await ctx.db.get(connectionId),
+});
+
+/** A user's connections of one source that still sync. */
+export const listSyncedConnectionsInternal = internalQuery({
+  args: { userId: v.string(), source: paypalSourceValidator },
+  handler: async (ctx, { userId, source }) => {
+    const connections = await ctx.db
+      .query("paypalConnections")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    return connections
+      .filter((c) => c.source === source && c.status !== "disconnected")
+      .map((c) => c._id);
+  },
+});
+
+/**
+ * A REST API connection with the app's already-encrypted client id and
+ * secret. It counts against the plan's connection limit, checked here
+ * atomically with the insert (as bitpanda.createConnection).
+ */
+export const createApiConnection = internalMutation({
+  args: {
+    userId: v.string(),
+    credentials: v.string(), // encrypted
+    label: v.optional(v.string()),
+    accountType: paypalAccountTypeValidator,
+  },
+  handler: async (ctx, { userId, credentials, label, accountType }) => {
+    await requireConnectionSlot(ctx, userId);
+    await ensureSyncTarget(ctx, userId);
+    const now = Date.now();
+    return await ctx.db.insert("paypalConnections", {
+      userId,
+      source: "paypal_api",
+      label: paypalLabel(label),
+      accountType,
+      status: "syncing",
+      credentials,
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+});
+
+/**
+ * A synced connection's status. errorMessage (a userError code) is
+ * cleared when absent; lastSyncedAt only moves forward with a successful
+ * sync. A connection deleted during its sync is left deleted. Notifies the
+ * user when it needs reconnecting or failed (as bitpanda.updateConnectionStatus).
+ */
+export const setConnectionStatus = internalMutation({
+  args: {
+    connectionId: v.id("paypalConnections"),
+    status: v.union(
+      v.literal("active"),
+      v.literal("error"),
+      v.literal("needs_reauth"),
+      v.literal("transient_error"),
+      v.literal("syncing"),
+    ),
+    errorMessage: v.optional(v.string()),
+    lastSyncedAt: v.optional(v.number()),
+  },
+  handler: async (ctx, { connectionId, status, errorMessage, lastSyncedAt }) => {
+    const connection = await ctx.db.get(connectionId);
+    if (!connection) return;
+    const now = Date.now();
+    await ctx.db.patch(connectionId, {
+      status,
+      errorMessage,
+      ...(lastSyncedAt !== undefined ? { lastSyncedAt } : {}),
+      updatedAt: now,
+    });
+    const alert = connectionStatusNotification({
+      provider: "paypal",
+      connection: connectionId,
+      name: connection.label ?? "PayPal",
+      status,
+      nowMs: now,
+    });
+    if (alert) await notify(ctx, connection.userId, alert);
   },
 });
 

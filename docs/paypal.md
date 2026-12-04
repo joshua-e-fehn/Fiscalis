@@ -225,6 +225,17 @@ the user's own accounts, so it is linked to its PayPal transaction
   connection on the same day or one referring to the other, the leg with
   the bank row's direction (the payment, which names the merchant) stays
   and the other is dropped.
+- **Conversions**: a purchase in another currency paid from the bank is
+  booked as a deposit of +X EUR, a conversion of −X EUR and +Y USD and
+  the payment of −Y USD. The EUR side of the conversion has the bank's
+  amount, currency and direction, so conversion rows are never
+  candidates: known by type (REST "Currency conversion", CSV "General
+  Currency Conversion" / "Allgemeine Währungsumrechnung"), or under any
+  other type by their other side (same connection, day and reference,
+  another currency, the other way). The deposit is then the only
+  candidate, and the link goes to the payment it refers to (in another
+  currency, the bank's direction, within 3 days) so the bank row is named
+  by the merchant; to the deposit when that payment is not stored.
 - **One to one**: a bank leg is linked only when it has exactly one
   candidate and that candidate is no other bank leg's. Anything ambiguous
   (two PayPal payments of the amount, a pending and a booked copy of the
@@ -233,8 +244,10 @@ the user's own accounts, so it is linked to its PayPal transaction
   the links of one user's bank transactions over a span of days, 62 days
   per mutation, and writes only the links that change. It is scheduled
   by `banking.applyTransactionChanges` when a PayPal-named or linked bank
-  row was added, changed or removed (only for users with a PayPal
-  connection), by `writePaypalData` when a PayPal transaction was added or
+  row was added, changed or removed, and by `banking.deleteItemData` and
+  `banking.reconcileAccountTransactions` when they delete one (only for
+  users with a PayPal connection; a re-linked bank's old item or a stale
+  `/transactions/get` row leaves its twin ambiguous until it goes), by `writePaypalData` when a PayPal transaction was added or
   changed, and once a deleted connection's transactions are all gone
   (`purgeTransactions`). A change on a day can move a link up to 9 days
   away (`paypalRematchSpan`), so the span is widened by that, and a

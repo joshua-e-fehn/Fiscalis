@@ -187,7 +187,12 @@
     "depotCsvUnreadable": "Diese Datei lässt sich nicht importieren. Nutze den CSV-Export deines DKB-Kontos.",
     "depotTradeNotFound": "Diesen Trade gibt es nicht mehr. Lade die Seite neu und versuch es erneut.",
     "paypalCsvUnreadable": "Diese Datei lässt sich nicht importieren. Nutze den Aktivitätsdownload (CSV) aus deinem PayPal-Konto.",
-    "paypalCsvTooManyRows": "Diese Datei enthält mehr als {max} Transaktionen. Lade bei PayPal einen kürzeren Zeitraum herunter und importiere ihn in Teilen."
+    "paypalCsvTooManyRows": "Diese Datei enthält mehr als {max} Transaktionen. Lade bei PayPal einen kürzeren Zeitraum herunter und importiere ihn in Teilen.",
+    "paypalApiCredentialsRequired": "Gib die Client-ID und das Secret deiner PayPal-App ein.",
+    "paypalApiCredentialsRejected": "PayPal hat diese Client-ID und dieses Secret abgelehnt. Kopiere beide erneut aus den Live-Zugangsdaten deiner App auf developer.paypal.com.",
+    "paypalApiTransactionSearchDisabled": "Deine PayPal-App darf keine Transaktionen abfragen. Aktiviere „Transaction search“ in den Features der App auf developer.paypal.com, warte ein paar Minuten und versuch es erneut.",
+    "paypalApiUnavailable": "PayPal antwortet gerade nicht. Deine Verbindung ist in Ordnung; die nächste Synchronisierung versucht es erneut.",
+    "paypalApiSyncFailed": "PayPal konnte nicht synchronisiert werden. Bitte versuch es später erneut."
   },
   "a11y": {
     "toggleSidebar": "Seitenleiste ein-/ausblenden",

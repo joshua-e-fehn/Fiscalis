@@ -172,6 +172,13 @@ export const USER_ERROR_CODES = [
   // PayPal CSV import (convex/paypal.ts, services/banking/paypalCsv.ts)
   "paypalCsvUnreadable",
   "paypalCsvTooManyRows",
+
+  // PayPal REST API (convex/actions/paypal.ts, services/banking/paypalRest.ts)
+  "paypalApiCredentialsRequired",
+  "paypalApiCredentialsRejected",
+  "paypalApiTransactionSearchDisabled",
+  "paypalApiUnavailable",
+  "paypalApiSyncFailed",
 ] as const;
 
 export type UserErrorCode = (typeof USER_ERROR_CODES)[number];

@@ -187,7 +187,12 @@
     "depotCsvUnreadable": "Этот файл не удалось импортировать. Используй CSV-выгрузку своего счёта DKB.",
     "depotTradeNotFound": "Этой сделки больше нет. Перезагрузи страницу и попробуй ещё раз.",
     "paypalCsvUnreadable": "Этот файл не удалось импортировать. Используй выгрузку активности (CSV) из своего аккаунта PayPal.",
-    "paypalCsvTooManyRows": "В этом файле больше {max} транзакций. Скачай в PayPal более короткий период и импортируй его по частям."
+    "paypalCsvTooManyRows": "В этом файле больше {max} транзакций. Скачай в PayPal более короткий период и импортируй его по частям.",
+    "paypalApiCredentialsRequired": "Введи Client ID и Secret своего приложения PayPal.",
+    "paypalApiCredentialsRejected": "PayPal отклонил эти Client ID и Secret. Скопируй их снова из Live-данных своего приложения на developer.paypal.com.",
+    "paypalApiTransactionSearchDisabled": "Твоё приложение PayPal не может искать транзакции. Включи «Transaction search» в функциях приложения на developer.paypal.com, подожди несколько минут и попробуй снова.",
+    "paypalApiUnavailable": "PayPal сейчас не отвечает. С подключением всё в порядке; следующая синхронизация попробует снова.",
+    "paypalApiSyncFailed": "Не удалось синхронизировать PayPal. Попробуй позже."
   },
   "a11y": {
     "toggleSidebar": "Показать/скрыть боковую панель",

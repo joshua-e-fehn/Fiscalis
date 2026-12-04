@@ -187,7 +187,12 @@
     "depotCsvUnreadable": "تعذّر استيراد هذا الملف. استخدم تصدير CSV لحسابك في DKB.",
     "depotTradeNotFound": "هذه الصفقة لم تعد موجودة. أعد تحميل الصفحة وحاول مجددًا.",
     "paypalCsvUnreadable": "تعذّر استيراد هذا الملف. استخدم تنزيل النشاط (CSV) من حسابك في PayPal.",
-    "paypalCsvTooManyRows": "يحتوي هذا الملف على أكثر من {max} معاملة. نزّل فترة أقصر من PayPal واستوردها على أجزاء."
+    "paypalCsvTooManyRows": "يحتوي هذا الملف على أكثر من {max} معاملة. نزّل فترة أقصر من PayPal واستوردها على أجزاء.",
+    "paypalApiCredentialsRequired": "أدخل معرّف العميل (Client ID) والسر (Secret) لتطبيق PayPal الخاص بك.",
+    "paypalApiCredentialsRejected": "رفض PayPal معرّف العميل والسر هذين. انسخهما من جديد من بيانات اعتماد Live لتطبيقك على developer.paypal.com.",
+    "paypalApiTransactionSearchDisabled": "لا يستطيع تطبيق PayPal الخاص بك البحث في المعاملات. فعّل «Transaction search» في ميزات التطبيق على developer.paypal.com، وانتظر بضع دقائق ثم حاول مرة أخرى.",
+    "paypalApiUnavailable": "لا يستجيب PayPal حاليًا. اتصالك سليم، وستعيد المزامنة التالية المحاولة.",
+    "paypalApiSyncFailed": "تعذّرت مزامنة PayPal. يرجى المحاولة لاحقًا."
   },
   "a11y": {
     "toggleSidebar": "إظهار/إخفاء الشريط الجانبي",

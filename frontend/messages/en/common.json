@@ -187,7 +187,12 @@
     "depotCsvUnreadable": "This file could not be imported. Use the CSV export of your DKB account.",
     "depotTradeNotFound": "This trade no longer exists. Reload the page and try again.",
     "paypalCsvUnreadable": "This file could not be imported. Use the activity download (CSV) from your PayPal account.",
-    "paypalCsvTooManyRows": "This file has more than {max} transactions. Download a shorter period from PayPal and import it in parts."
+    "paypalCsvTooManyRows": "This file has more than {max} transactions. Download a shorter period from PayPal and import it in parts.",
+    "paypalApiCredentialsRequired": "Enter your PayPal app's client ID and secret.",
+    "paypalApiCredentialsRejected": "PayPal rejected this client ID and secret. Copy both again from your app's Live credentials at developer.paypal.com.",
+    "paypalApiTransactionSearchDisabled": "Your PayPal app may not search transactions. Enable “Transaction search” in the app's features at developer.paypal.com, wait a few minutes and try again.",
+    "paypalApiUnavailable": "PayPal is not responding right now. Your connection is fine; the next sync will retry.",
+    "paypalApiSyncFailed": "PayPal couldn't be synced. Please try again later."
   },
   "a11y": {
     "toggleSidebar": "Toggle sidebar",

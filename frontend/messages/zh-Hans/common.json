@@ -187,7 +187,12 @@
     "depotCsvUnreadable": "无法导入此文件。请使用你的 DKB 账户的 CSV 导出文件。",
     "depotTradeNotFound": "此交易已不存在。请刷新页面后重试。",
     "paypalCsvUnreadable": "无法导入此文件。请使用你的 PayPal 账户的活动下载（CSV）文件。",
-    "paypalCsvTooManyRows": "此文件包含超过 {max} 笔交易。请在 PayPal 下载较短的时间段，并分批导入。"
+    "paypalCsvTooManyRows": "此文件包含超过 {max} 笔交易。请在 PayPal 下载较短的时间段，并分批导入。",
+    "paypalApiCredentialsRequired": "请输入你的 PayPal 应用的 Client ID 和 Secret。",
+    "paypalApiCredentialsRejected": "PayPal 拒绝了这个 Client ID 和 Secret。请从 developer.paypal.com 上你应用的 Live 凭据中重新复制。",
+    "paypalApiTransactionSearchDisabled": "你的 PayPal 应用无权查询交易。请在 developer.paypal.com 上为应用启用“Transaction search”功能，等几分钟后再试。",
+    "paypalApiUnavailable": "PayPal 暂时没有响应。你的连接没有问题，下次同步时会重试。",
+    "paypalApiSyncFailed": "PayPal 同步失败。请稍后再试。"
   },
   "a11y": {
     "toggleSidebar": "切换侧边栏",

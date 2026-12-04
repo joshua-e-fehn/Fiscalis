@@ -10,12 +10,12 @@ through the same code, so the sources cannot drift apart.
 | --- | --- | --- | --- | --- |
 | Activity download (CSV) | `csv` | ENG-328 | everyone | none |
 | PayPal REST reporting API | `paypal_api` | ENG-329 | business accounts with Transaction Search enabled | the user's own app client id and secret |
-| Enable Banking (PSD2) | `enablebanking` | PR4 | only user ids in `ENABLE_BANKING_ALLOWED_USER_IDS` | Enable Banking session |
+| Enable Banking (PSD2) | `enablebanking` | ENG-330 | only user ids in `ENABLE_BANKING_ALLOWED_USER_IDS` | Enable Banking session |
 
 Status: the data model, the CSV parser, the CSV import with its card on
 the banking page and the merged transactions list exist (ENG-328), and so
-does the REST API source (ENG-329). Enable Banking is still to be built.
-Update this file as it lands.
+do the REST API source (ENG-329) and Enable Banking (ENG-330). Update this
+file as the sources change.
 
 ## Data model (`frontend/convex/schema.ts`)
 
@@ -45,7 +45,12 @@ Update this file as it lands.
   when the row was written), `importedAt`, `updatedAt`. Indexes: `by_user`,
   `by_user_date`, `by_connection_date`, `by_connection_txn`.
 
-All three tables are in `USER_DATA_TABLES` (`services/privacy/userData.ts`).
+- **`paypalAuthStates`** (Enable Banking): an authorization started and
+  not yet completed: `userId`, `state` (random, sent to `POST /auth`),
+  `country`, `accountType`, `label`, `connectionId` (when reconnecting),
+  `createdAt`. Indexes: `by_user`, `by_state`.
+
+All four tables are in `USER_DATA_TABLES` (`services/privacy/userData.ts`).
 The GDPR export leaves out `paypalConnections.credentials` and `.session`,
 and both are removed when the account is deleted.
 
@@ -57,7 +62,7 @@ and both are removed when the account is deleted.
 
 - `paypalCsv.ts` (`parsePaypalCsv`, `decodePaypalCsv`) for the CSV export,
 - `paypalRest.ts` for the REST API (ENG-329),
-- `paypalEnableBanking.ts` for Enable Banking (PR4).
+- `paypalEnableBanking.ts` for Enable Banking (ENG-330).
 
 Every source then stores the records with `writePaypalData` in
 `frontend/convex/paypal.ts`:
@@ -266,16 +271,91 @@ a label, the account type and an optional sandbox switch.
 - Errors are logged through `describeError`. `PaypalHttpError` carries the
   status and PayPal's error name only, never the body or a credential.
   `paypalConnections.credentials` is part of the key rotation
-  (`frontend/convex/secretRotation.ts`); add `session` there with Enable
-  Banking.
+  (`frontend/convex/secretRotation.ts`), and so is Enable Banking's
+  `session` (reported as `paypalConnections.session`).
 
-## Enable Banking (PR4)
+## Enable Banking (ENG-330)
 
-This source is gated. It is hidden and rejected unless the user id is in
-`ENABLE_BANKING_ALLOWED_USER_IDS` (a comma-separated list) and both
-`ENABLE_BANKING_APP_ID` and `ENABLE_BANKING_PRIVATE_KEY` are set. The key is
-a PEM, given raw or base64-encoded. The default ASPSP is
-`{ name: "PayPal", country: "DE" }`, and the country can be chosen from the
-EEA list. The callback page is `/integrations/paypal/callback`
-(`frontend/app/(root)/integrations/...`). The session id is stored encrypted
-in `session`, and the end of consent in `consentExpiresAt`.
+Enable Banking is a licensed account information service (PSD2). Its free
+"restricted" mode only reads accounts the app's owner linked, so the
+source is gated: `enableBankingConfig` (`services/banking/paypalEnableBanking.ts`)
+opens it only to user ids in `ENABLE_BANKING_ALLOWED_USER_IDS` (a
+comma-separated list) when `ENABLE_BANKING_APP_ID` and
+`ENABLE_BANKING_PRIVATE_KEY` are set. The key is the application's RSA
+private key as PEM, given raw, with its line breaks written as `\n`, or
+base64-encoded. `paypal.enableBankingAvailable` tells the card whether to
+show the button; every public action checks the gate again, and the daily
+sync skips the connections of a user who left the list. Redirects need
+`SITE_URL` (https), and Enable Banking must have
+`<SITE_URL>/integrations/paypal/callback` among the app's redirect URLs.
+PayPal is listed in the 30 EEA countries (`ENABLE_BANKING_PAYPAL_COUNTRIES`,
+checked 2026-12-04; no UK, no US), personal and business, with consent for
+at most 180 days.
+
+- **Requests** (`frontend/convex/actions/enableBanking.ts`): every call
+  carries a fresh JWT, header `{ typ: "JWT", alg: "RS256", kid: <app id> }`,
+  body `{ iss: "enablebanking.com", aud: "api.enablebanking.com", iat, exp }`
+  with one hour to live (`enableBankingJwt`, signed with node:crypto).
+  Timeouts, 429 and 5xx are retried (`frontend/convex/lib/retry.ts`). An
+  error is an `EnableBankingHttpError` with the status and Enable Banking's
+  error code only; logged paths name the endpoint, never a session or
+  account id.
+- **Connect** (`startAuth`): the plan must have a connection slot. A random
+  state (32 bytes) is stored in `paypalAuthStates`, bound to the user,
+  with the country, account type and label. `POST /auth` asks for
+  `{ access: { valid_until: now + 180 days - 1 minute }, aspsp: { name:
+  "PayPal", country }, state, redirect_url, psu_type }`, and the browser
+  goes to the URL it returns. The dialog
+  (`frontend/components/atomic/atoms/PaypalEnableBankingConnectButton.tsx`)
+  offers the countries by name, Germany first.
+- **Callback** (`/integrations/paypal/callback`, `completeAuth`): the page
+  hands `code` and `state` to the action. The state is consumed once, only
+  by the user who started it, within 30 minutes
+  (`ENABLE_BANKING_AUTH_TTL_MS`); anything else is
+  `enableBankingStateInvalid`. `POST /sessions { code }` returns the
+  session: its id and account uids are stored as JSON, encrypted, in
+  `session`; `access.valid_until` becomes `consentExpiresAt`. IBANs, names
+  and addresses in the answer are not kept. A refusal by the user
+  (`error=access_denied`) is shown by the page without a call.
+- **Sync** (`syncConnectionInternal`, `syncRuns` provider
+  `paypal-enablebanking`): for every account, `GET
+  /accounts/{uid}/balances`, stored first as the complete list
+  (`replaceBalances`), then `GET /accounts/{uid}/transactions` from 90
+  days back (today included, `date_from`, PSD2's limit without the user
+  present), page by page by `continuation_key` (at most 100 pages). The
+  transactions go through `chunkPaypalWrite` and `upsertPaypalData`.
+- **Mapping**: per account and currency the balance of the first type
+  listed among CLBD, ITBD, XPCD, ITAV, CLAV (else any), available from
+  ITAV, CLAV or FWAV; accounts in one currency add up. `asOf` is the
+  request time. A transaction's id is `entry_reference` (PayPal's own
+  id); a booked one without it gets `EB-` and a hash of its day, amount,
+  counterparty and text (numbered when repeated in one read), a pending
+  one without it is left out, since its booked version would come back
+  under another id. The amount is signed by `credit_debit_indicator`
+  (DBIT is money out), fee 0, the day the booking date (else transaction,
+  else value date), no time. The counterparty is the creditor of money
+  out and the debtor of money in, the type the bank transaction code's
+  description, the description the remittance information (else the
+  note), the status Enable Banking's code (PDNG reads as pending;
+  CNCL, RJCT and SCHD are memo).
+- **Consent**: a sync after `consentExpiresAt`, a 401, or an ended
+  session (`EXPIRED_SESSION`, `REVOKED_SESSION`, `CLOSED_SESSION`,
+  `SESSION_DOES_NOT_EXIST`, `ASPSP_PSU_ACTION_REQUIRED`,
+  `ASPSP_ACCOUNT_NOT_ACCESSIBLE`) sets `needs_reauth` with
+  `paypalConsentExpired`, which notifies the user (`connectionReauth`). A
+  successful sync within 7 days of the end of consent sends the bank
+  consent warning (`consentNotification`, `consentExpiring`, once per
+  end date). The card shows the end of consent from 30 days before
+  (`consentNotice`, as the bank card) and a Reconnect button then or when
+  the connection needs it: it starts `startAuth` with the connection's
+  id, and `completeAuth` gives that connection the new session and closes
+  the old one. A busy bank (`ASPSP_TIMEOUT`, `ASPSP_RATE_LIMIT_EXCEEDED`,
+  `ASPSP_ERROR`, 429, 5xx, network) is `transient_error`
+  (`enableBankingUnavailable`), anything else `error`
+  (`enableBankingSyncFailed`).
+- **Schedule**: the card's sync button and "Sync all" / the daily sync go
+  through `actions/paypal.ts` (`syncConnection`,
+  `syncAllForUserInternal`), which run the Enable Banking sync for these
+  connections.
+- **Removal**: `deleteConnection` schedules `closeSessionInternal`
+  (`DELETE /sessions/{id}`), which ends the consent at PayPal as well.

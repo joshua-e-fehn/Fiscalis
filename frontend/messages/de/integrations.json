@@ -168,10 +168,12 @@
       "importingPart": "Teil {part} von {parts} wird importiert…",
       "tooLarge": "Diese Datei ist zu groß für einen PayPal-Aktivitätsdownload.",
       "imported": "{transactions, plural, one {# Transaktion} other {# Transaktionen}} gelesen: {added} neu, {updated} aktualisiert.",
-      "empty": "Noch kein PayPal-Konto. Importiere einen Aktivitätsdownload, um eines hinzuzufügen.",
+      "empty": "Noch kein PayPal-Konto. Verbinde ein Geschäftskonto über die API oder importiere einen Aktivitätsdownload.",
       "fallbackLabel": "PayPal",
       "lastImported": "Letzter Import {date}",
       "lastSynced": "Zuletzt synchronisiert {date}",
+      "syncNow": "{name} jetzt synchronisieren",
+      "syncing": "Wird synchronisiert…",
       "neverImported": "Noch nichts importiert",
       "noBalance": "Noch kein Guthaben",
       "remove": "{name} entfernen",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "z. B. PayPal privat",
         "accountType": "Kontoart",
         "confirm": "Importieren"
+      },
+      "api": {
+        "connect": "API verbinden",
+        "title": "PayPal über die API verbinden",
+        "description": "Für ein PayPal-Geschäftskonto. Fiscalis liest dein Guthaben und bis zu drei Jahre Transaktionen über deine eigene PayPal-App. Client-ID und Secret werden verschlüsselt gespeichert und nur zum Lesen verwendet.",
+        "steps": {
+          "login": "Melde dich auf developer.paypal.com mit deinem PayPal-Geschäftskonto an und wechsle zu Live.",
+          "app": "Lege unter Apps & Credentials eine App an.",
+          "search": "Aktiviere in den Features der App „Transaction search“ und speichere.",
+          "copy": "Kopiere Client-ID und Secret der App in die Felder unten."
+        },
+        "openDashboard": "PayPal-Entwickler-Dashboard öffnen",
+        "clientId": "Client-ID",
+        "clientSecret": "Secret",
+        "label": "Name (optional)",
+        "labelPlaceholder": "z. B. PayPal geschäftlich",
+        "sandbox": "Sandbox-App (zum Testen)",
+        "submit": "Verbinden",
+        "connecting": "Wird bei PayPal geprüft…",
+        "connected": "Verbunden. Die erste Synchronisierung liest bis zu drei Jahre Transaktionen und kann ein paar Minuten dauern."
       }
     }
   },

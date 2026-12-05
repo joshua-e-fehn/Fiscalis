@@ -168,10 +168,12 @@
       "importingPart": "Импорт части {part} из {parts}…",
       "tooLarge": "Файл слишком большой для выгрузки активности PayPal.",
       "imported": "Прочитано операций: {transactions}, новых: {added}, обновлено: {updated}.",
-      "empty": "Счетов PayPal пока нет. Импортируй выгрузку активности, чтобы добавить счёт.",
+      "empty": "Аккаунта PayPal пока нет. Подключи бизнес-аккаунт через API или импортируй выгрузку активности.",
       "fallbackLabel": "PayPal",
       "lastImported": "Последний импорт {date}",
       "lastSynced": "Последняя синхронизация {date}",
+      "syncNow": "Синхронизировать {name} сейчас",
+      "syncing": "Синхронизация…",
       "neverImported": "Пока ничего не импортировано",
       "noBalance": "Баланса пока нет",
       "remove": "Удалить {name}",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "например, PayPal личный",
         "accountType": "Тип счёта",
         "confirm": "Импортировать"
+      },
+      "api": {
+        "connect": "Подключить API",
+        "title": "Подключить PayPal через API",
+        "description": "Для бизнес-аккаунта PayPal. Fiscalis читает твой баланс и транзакции за последние три года через твоё собственное приложение PayPal. Его Client ID и Secret хранятся в зашифрованном виде и используются только для чтения.",
+        "steps": {
+          "login": "Войди на developer.paypal.com со своим бизнес-аккаунтом PayPal и переключись на Live.",
+          "app": "В разделе Apps & Credentials создай приложение.",
+          "search": "В функциях приложения включи «Transaction search» и сохрани.",
+          "copy": "Скопируй Client ID и Secret приложения в поля ниже."
+        },
+        "openDashboard": "Открыть панель разработчика PayPal",
+        "clientId": "Client ID",
+        "clientSecret": "Secret",
+        "label": "Название (необязательно)",
+        "labelPlaceholder": "например, PayPal бизнес",
+        "sandbox": "Sandbox-приложение (для тестов)",
+        "submit": "Подключить",
+        "connecting": "Проверка в PayPal…",
+        "connected": "Подключено. Первая синхронизация загружает транзакции за последние три года и может занять несколько минут."
       }
     }
   },

@@ -168,10 +168,12 @@
       "importingPart": "Importing part {part} of {parts}…",
       "tooLarge": "This file is too large for a PayPal activity download.",
       "imported": "{transactions, plural, one {# transaction} other {# transactions}} read: {added} new, {updated} updated.",
-      "empty": "No PayPal account yet. Import an activity download to add one.",
+      "empty": "No PayPal account yet. Connect a business account through the API or import an activity download.",
       "fallbackLabel": "PayPal",
       "lastImported": "Last import {date}",
       "lastSynced": "Last synced {date}",
+      "syncNow": "Sync {name} now",
+      "syncing": "Syncing…",
       "neverImported": "Nothing imported yet",
       "noBalance": "No balance yet",
       "remove": "Remove {name}",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "e.g. PayPal personal",
         "accountType": "Account type",
         "confirm": "Import"
+      },
+      "api": {
+        "connect": "Connect API",
+        "title": "Connect PayPal through the API",
+        "description": "For a PayPal business account. Fiscalis reads your balances and up to three years of transactions with your own PayPal app. Its client ID and secret are encrypted and only used to read.",
+        "steps": {
+          "login": "Sign in at developer.paypal.com with your PayPal business account and switch to Live.",
+          "app": "Under Apps & Credentials, create an app.",
+          "search": "In the app's features, enable “Transaction search” and save.",
+          "copy": "Copy the app's client ID and secret into the fields below."
+        },
+        "openDashboard": "Open the PayPal developer dashboard",
+        "clientId": "Client ID",
+        "clientSecret": "Secret",
+        "label": "Name (optional)",
+        "labelPlaceholder": "e.g. PayPal business",
+        "sandbox": "Sandbox app (for testing)",
+        "submit": "Connect",
+        "connecting": "Checking with PayPal…",
+        "connected": "Connected. The first sync reads up to three years of transactions and can take a few minutes."
       }
     }
   },

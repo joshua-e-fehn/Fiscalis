@@ -168,10 +168,12 @@
       "importingPart": "{parts} में से भाग {part} इम्पोर्ट हो रहा है…",
       "tooLarge": "यह फ़ाइल PayPal एक्टिविटी डाउनलोड के लिए बहुत बड़ी है।",
       "imported": "{transactions} लेन-देन पढ़े गए: {added} नए, {updated} अपडेट हुए।",
-      "empty": "अभी कोई PayPal खाता नहीं है। जोड़ने के लिए एक्टिविटी डाउनलोड इम्पोर्ट करो।",
+      "empty": "अभी कोई PayPal खाता नहीं है। API के ज़रिए बिज़नेस खाता जोड़ें या गतिविधि डाउनलोड इंपोर्ट करें।",
       "fallbackLabel": "PayPal",
       "lastImported": "पिछला इम्पोर्ट {date}",
       "lastSynced": "पिछला सिंक {date}",
+      "syncNow": "{name} अभी सिंक करें",
+      "syncing": "सिंक हो रहा है…",
       "neverImported": "अभी कुछ इम्पोर्ट नहीं हुआ",
       "noBalance": "अभी कोई बैलेंस नहीं",
       "remove": "{name} हटाओ",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "जैसे PayPal निजी",
         "accountType": "खाते का प्रकार",
         "confirm": "इम्पोर्ट करो"
+      },
+      "api": {
+        "connect": "API जोड़ें",
+        "title": "API के ज़रिए PayPal जोड़ें",
+        "description": "PayPal बिज़नेस खाते के लिए। Fiscalis आपके अपने PayPal ऐप से आपका बैलेंस और तीन साल तक के लेन-देन पढ़ता है। इसका Client ID और Secret एन्क्रिप्ट करके रखा जाता है और केवल पढ़ने के लिए इस्तेमाल होता है।",
+        "steps": {
+          "login": "अपने PayPal बिज़नेस खाते से developer.paypal.com पर साइन इन करें और Live पर जाएँ।",
+          "app": "Apps & Credentials में एक ऐप बनाएँ।",
+          "search": "ऐप की सुविधाओं में “Transaction search” चालू करें और सेव करें।",
+          "copy": "ऐप का Client ID और Secret नीचे के फ़ील्ड में कॉपी करें।"
+        },
+        "openDashboard": "PayPal डेवलपर डैशबोर्ड खोलें",
+        "clientId": "Client ID",
+        "clientSecret": "Secret",
+        "label": "नाम (वैकल्पिक)",
+        "labelPlaceholder": "जैसे PayPal बिज़नेस",
+        "sandbox": "Sandbox ऐप (परीक्षण के लिए)",
+        "submit": "जोड़ें",
+        "connecting": "PayPal से जाँच हो रही है…",
+        "connected": "जुड़ गया। पहला सिंक तीन साल तक के लेन-देन पढ़ता है और इसमें कुछ मिनट लग सकते हैं।"
       }
     }
   },

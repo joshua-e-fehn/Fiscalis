@@ -168,10 +168,12 @@
       "importingPart": "Importazione della parte {part} di {parts}…",
       "tooLarge": "Questo file è troppo grande per un download dell’attività PayPal.",
       "imported": "{transactions, plural, one {# transazione letta} other {# transazioni lette}}: {added} nuove, {updated} aggiornate.",
-      "empty": "Ancora nessun conto PayPal. Importa un download dell’attività per aggiungerne uno.",
+      "empty": "Ancora nessun conto PayPal. Collega un conto business tramite l’API o importa un download delle attività.",
       "fallbackLabel": "PayPal",
       "lastImported": "Ultima importazione {date}",
       "lastSynced": "Ultima sincronizzazione {date}",
+      "syncNow": "Sincronizza {name} ora",
+      "syncing": "Sincronizzazione…",
       "neverImported": "Ancora niente importato",
       "noBalance": "Ancora nessun saldo",
       "remove": "Rimuovi {name}",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "ad es. PayPal personale",
         "accountType": "Tipo di conto",
         "confirm": "Importa"
+      },
+      "api": {
+        "connect": "Collega API",
+        "title": "Collega PayPal tramite l’API",
+        "description": "Per un conto PayPal business. Fiscalis legge il tuo saldo e fino a tre anni di transazioni con la tua app PayPal. L’ID client e il secret vengono cifrati e usati solo in lettura.",
+        "steps": {
+          "login": "Accedi a developer.paypal.com con il tuo conto PayPal business e passa a Live.",
+          "app": "In Apps & Credentials, crea un’app.",
+          "search": "Nelle funzionalità dell’app, attiva “Transaction search” e salva.",
+          "copy": "Copia l’ID client e il secret dell’app nei campi qui sotto."
+        },
+        "openDashboard": "Apri la dashboard sviluppatori di PayPal",
+        "clientId": "ID client",
+        "clientSecret": "Secret",
+        "label": "Nome (facoltativo)",
+        "labelPlaceholder": "es. PayPal business",
+        "sandbox": "App sandbox (per i test)",
+        "submit": "Collega",
+        "connecting": "Verifica con PayPal…",
+        "connected": "Collegato. La prima sincronizzazione legge fino a tre anni di transazioni e può richiedere qualche minuto."
       }
     }
   },

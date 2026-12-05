@@ -168,10 +168,12 @@
       "importingPart": "جارٍ استيراد الجزء {part} من {parts}…",
       "tooLarge": "هذا الملف كبير جدًا بالنسبة لتنزيل نشاط PayPal.",
       "imported": "تمت قراءة {transactions} معاملة: {added} جديدة، و{updated} محدّثة.",
-      "empty": "لا يوجد حساب PayPal بعد. استورد تنزيل نشاط لإضافة حساب.",
+      "empty": "لا يوجد حساب PayPal بعد. اربط حساب أعمال عبر واجهة API أو استورد ملف تنزيل النشاط.",
       "fallbackLabel": "PayPal",
       "lastImported": "آخر استيراد {date}",
       "lastSynced": "آخر مزامنة {date}",
+      "syncNow": "زامن {name} الآن",
+      "syncing": "جارٍ المزامنة…",
       "neverImported": "لم يُستورد شيء بعد",
       "noBalance": "لا يوجد رصيد بعد",
       "remove": "إزالة {name}",
@@ -207,6 +209,26 @@
         "labelPlaceholder": "مثلًا PayPal الشخصي",
         "accountType": "نوع الحساب",
         "confirm": "استيراد"
+      },
+      "api": {
+        "connect": "ربط API",
+        "title": "ربط PayPal عبر واجهة API",
+        "description": "لحساب أعمال على PayPal. يقرأ Fiscalis رصيدك وما يصل إلى ثلاث سنوات من المعاملات عبر تطبيق PayPal الخاص بك. يُخزَّن معرّف العميل والسر مشفّرين ويُستخدمان للقراءة فقط.",
+        "steps": {
+          "login": "سجّل الدخول إلى developer.paypal.com بحساب أعمال PayPal الخاص بك وانتقل إلى Live.",
+          "app": "أنشئ تطبيقًا ضمن Apps & Credentials.",
+          "search": "فعّل «Transaction search» في ميزات التطبيق واحفظ.",
+          "copy": "انسخ معرّف العميل والسر الخاصين بالتطبيق إلى الحقول أدناه."
+        },
+        "openDashboard": "افتح لوحة مطوّري PayPal",
+        "clientId": "معرّف العميل (Client ID)",
+        "clientSecret": "السر (Secret)",
+        "label": "الاسم (اختياري)",
+        "labelPlaceholder": "مثل: PayPal للأعمال",
+        "sandbox": "تطبيق Sandbox (للاختبار)",
+        "submit": "ربط",
+        "connecting": "جارٍ التحقق لدى PayPal…",
+        "connected": "تم الربط. تقرأ المزامنة الأولى ما يصل إلى ثلاث سنوات من المعاملات وقد تستغرق بضع دقائق."
       }
     }
   },

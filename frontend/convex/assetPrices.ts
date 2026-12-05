@@ -1,10 +1,19 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { loadFxRates } from "./fxRates";
 import { priceFeedFor } from "../../services/performance/config";
 import { toHoldingCategory } from "../../services/portfolio/aggregate";
+import {
+  bitpandaListingTicker,
+  isBitpandaListing,
+} from "../../services/bitpanda/securityListing";
 import {
   LIVE_PRICE_MAX_AGE_MS,
   plausiblePriceMove,
@@ -23,6 +32,8 @@ import {
  * computation the syncs use. Holdings a per-asset override values are
  * re-priced too (the override wins when net worth reads them,
  * lib/netWorth.ts), so removing an override shows a current price.
+ * A Bitpanda ETF off the ticker is priced by its Xetra listing instead
+ * (services/bitpanda/securityListing.ts, ENG-341).
  */
 
 /** Holdings re-priced per mutation; the next page is scheduled. */
@@ -49,6 +60,7 @@ async function storePrice(
     currency: string;
     ticker?: string;
     quoteType?: string;
+    name?: string;
   },
   now: number,
 ): Promise<void> {
@@ -66,6 +78,7 @@ async function storePrice(
     existing.price === price.price &&
     existing.currency === price.currency &&
     existing.ticker === price.ticker &&
+    existing.name === price.name &&
     now - existing.fetchedAt < LIVE_PRICE_MAX_AGE_MS / 2
   ) {
     return;
@@ -102,10 +115,39 @@ export const storeBitpandaTicker = internalMutation({
   },
 });
 
+/** The stored price of one provider symbol. */
+function storedPrice(
+  ctx: { db: QueryCtx["db"] },
+  provider: Doc<"assetPrices">["provider"],
+  symbol: string,
+): Promise<Doc<"assetPrices"> | null> {
+  return ctx.db
+    .query("assetPrices")
+    .withIndex("by_provider_symbol", (q) =>
+      q.eq("provider", provider).eq("symbol", symbol),
+    )
+    .unique();
+}
+
 /**
- * One page of Bitpanda holdings, every user, at the stored ticker price:
- * only holdings a live feed covers, never fiat (priced by its EUR rate),
- * only with a fresh price and a plausible move.
+ * The stored price of a Bitpanda holding: its ticker price, else, for an
+ * ETF off the ticker, its Xetra listing's (ENG-341).
+ */
+async function storedHoldingPrice(
+  ctx: { db: QueryCtx["db"] },
+  holding: Doc<"bitpandaHoldings">,
+): Promise<Doc<"assetPrices"> | null> {
+  const ticker = await storedPrice(ctx, "bitpanda", holding.symbol.toUpperCase());
+  if (ticker || holding.assetType !== "etf") return ticker;
+  const listing = await storedPrice(ctx, "yahoo", bitpandaListingTicker(holding.symbol));
+  return listing && isBitpandaListing(listing) ? listing : null;
+}
+
+/**
+ * One page of Bitpanda holdings, every user, at the stored ticker price
+ * (or listing price, storedHoldingPrice): only holdings a live feed
+ * covers, never fiat (priced by its EUR rate), only with a fresh price and
+ * a plausible move.
  */
 export const repriceBitpandaHoldings = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
@@ -123,12 +165,7 @@ export const repriceBitpandaHoldings = internalMutation({
         holding.investmentSubcategory,
       );
       if (!feed) continue;
-      const stored = await ctx.db
-        .query("assetPrices")
-        .withIndex("by_provider_symbol", (q) =>
-          q.eq("provider", "bitpanda").eq("symbol", holding.symbol.toUpperCase()),
-        )
-        .unique();
+      const stored = await storedHoldingPrice(ctx, holding);
       if (!stored || now - stored.fetchedAt > LIVE_PRICE_MAX_AGE_MS) continue;
       if (!plausiblePriceMove(holding.currentPrice, stored.price)) continue;
       if (
@@ -337,5 +374,80 @@ export const storeSecurityPrices = internalMutation({
       await storePrice(ctx, "yahoo", { symbol: isin, ...price }, now);
     }
     return { stored: prices.length };
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Bitpanda ETFs off the ticker (Yahoo, services/bitpanda/securityListing.ts)
+// ═══════════════════════════════════════════════════════════════
+
+const bitpandaListingValidator = v.object({
+  symbol: v.string(),
+  ticker: v.string(),
+  price: v.number(),
+  currency: v.string(),
+  quoteType: v.string(),
+  name: v.optional(v.string()),
+});
+
+/** Store Bitpanda ETF listings, keyed by their Yahoo ticker. */
+export const storeBitpandaListings = internalMutation({
+  args: { listings: v.array(bitpandaListingValidator) },
+  handler: async (ctx, { listings }) => {
+    const now = Date.now();
+    for (const listing of listings) {
+      await storePrice(
+        ctx,
+        "yahoo",
+        {
+          symbol: listing.ticker,
+          ticker: listing.ticker,
+          price: listing.price,
+          currency: listing.currency,
+          quoteType: listing.quoteType,
+          name: listing.name,
+        },
+        now,
+      );
+    }
+    return { stored: listings.length };
+  },
+});
+
+/**
+ * The stored listings of these Bitpanda symbols, for a sync whose Yahoo
+ * read failed: they still file the holding as an ETF with its name.
+ */
+export const storedBitpandaListings = internalQuery({
+  args: { symbols: v.array(v.string()) },
+  handler: async (ctx, { symbols }) => {
+    const found: { symbol: string; name?: string }[] = [];
+    for (const symbol of symbols) {
+      const listing = await storedPrice(ctx, "yahoo", bitpandaListingTicker(symbol));
+      if (listing && isBitpandaListing(listing)) {
+        found.push({ symbol: symbol.toUpperCase(), ...(listing.name ? { name: listing.name } : {}) });
+      }
+    }
+    return found;
+  },
+});
+
+/**
+ * Every Bitpanda ETF symbol a sync priced by its listing (one is stored),
+ * across users: only symbols leave the deployment, never who holds them.
+ */
+export const heldBitpandaListingSymbols = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<string[]> => {
+    const etfs = new Set<string>();
+    for await (const holding of ctx.db.query("bitpandaHoldings")) {
+      if (holding.assetType === "etf") etfs.add(holding.symbol.toUpperCase());
+    }
+    const listed: string[] = [];
+    for (const symbol of etfs) {
+      const listing = await storedPrice(ctx, "yahoo", bitpandaListingTicker(symbol));
+      if (listing && isBitpandaListing(listing)) listed.push(symbol);
+    }
+    return listed.sort();
   },
 });

@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import { internalAction } from "../_generated/server";
+import { internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { describeError } from "../../../services/security/providerError";
 import {
@@ -15,6 +15,7 @@ import {
   yahooChartUrl,
   yahooSearchUrl,
 } from "../../../services/pricing/yahooQuotes";
+import { fetchBitpandaListings, fetchYahooJson } from "../lib/yahoo";
 
 /**
  * Every SECURITY_PRICE_REFRESH_HOURS: the price of each security a bank
@@ -23,6 +24,10 @@ import {
  * for an ISIN the lowest recent price is stored (conservativeListing).
  * Fails softly per ISIN: the last stored price stays, and a holding
  * without any is valued at cost (lib/netWorth.ts).
+ *
+ * The scheduled run also refreshes the Bitpanda ETFs Bitpanda's ticker
+ * does not price (services/bitpanda/securityListing.ts, ENG-341) and
+ * re-prices those holdings.
  */
 
 /** The quote type stored for a subcategory, read back by lib/netWorth.ts */
@@ -32,19 +37,17 @@ const QUOTE_TYPE_BY_SUBCATEGORY = {
   stocks: "EQUITY",
 } as const;
 
-async function getJson(url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    // Yahoo answers 429 to clients without a browser-like agent
-    headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
-  });
-  if (!response.ok) throw new Error(`Yahoo ${response.status}`);
-  return await response.json();
-}
-
 export const refreshSecurityPrices = internalAction({
   // Only these ISINs (an import's, depotTrades.ts); every held one when absent
   args: { isins: v.optional(v.array(v.string())) },
-  handler: async (ctx, args): Promise<{ isins: number; stored: number }> => {
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ isins: number; stored: number; bitpandaListings?: number }> => {
+    // Scheduled run only: an import names its own ISINs
+    const bitpandaListings = args.isins
+      ? undefined
+      : await refreshBitpandaListings(ctx, Date.now());
     const isins: string[] =
       args.isins ??
       (await ctx.runQuery(internal.assetPrices.heldSecurityIsins, {}));
@@ -52,12 +55,12 @@ export const refreshSecurityPrices = internalAction({
     const prices = [];
     for (const isin of isins) {
       try {
-        const hits = searchHits(await getJson(yahooSearchUrl(isin)));
+        const hits = searchHits(await fetchYahooJson(yahooSearchUrl(isin)));
         const listings: SecurityListing[] = [];
         for (const hit of hits) {
           try {
             const listing = chartListing(
-              await getJson(yahooChartUrl(hit.symbol)),
+              await fetchYahooJson(yahooChartUrl(hit.symbol)),
               hit.quoteType,
             );
             if (listing) listings.push(listing);
@@ -81,11 +84,38 @@ export const refreshSecurityPrices = internalAction({
         console.warn(`[SECURITY PRICES] ${isin}:`, describeError(error));
       }
     }
-    if (prices.length === 0) return { isins: isins.length, stored: 0 };
+    if (prices.length === 0) {
+      return { isins: isins.length, stored: 0, bitpandaListings };
+    }
     const result: { stored: number } = await ctx.runMutation(
       internal.assetPrices.storeSecurityPrices,
       { prices },
     );
-    return { isins: isins.length, stored: result.stored };
+    return { isins: isins.length, stored: result.stored, bitpandaListings };
   },
 });
+
+/**
+ * Re-read the listings of the Bitpanda ETFs a sync priced by one, store
+ * them and re-price those holdings. Fails softly: a holding keeps its
+ * price until the next run or sync. Returns the listings stored.
+ */
+async function refreshBitpandaListings(
+  ctx: ActionCtx,
+  now: number,
+): Promise<number> {
+  try {
+    const symbols: string[] = await ctx.runQuery(
+      internal.assetPrices.heldBitpandaListingSymbols,
+      {},
+    );
+    const listings = await fetchBitpandaListings(symbols, now);
+    if (listings.length === 0) return 0;
+    await ctx.runMutation(internal.assetPrices.storeBitpandaListings, { listings });
+    await ctx.runMutation(internal.assetPrices.repriceBitpandaHoldings, { cursor: null });
+    return listings.length;
+  } catch (error) {
+    console.warn("[SECURITY PRICES] Bitpanda listings:", describeError(error));
+    return 0;
+  }
+}

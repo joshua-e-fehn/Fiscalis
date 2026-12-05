@@ -172,6 +172,8 @@ export interface SecurityListing {
   marketTime: number;
   /** Yahoo's quoteType: EQUITY, ETF, MUTUALFUND, ... */
   quoteType?: string;
+  /** The listing's long name, when the chart response has one */
+  name?: string;
 }
 
 /** A listing whose last price is older than this is not used. */

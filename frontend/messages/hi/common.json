@@ -187,7 +187,12 @@
     "depotCsvUnreadable": "यह फ़ाइल इम्पोर्ट नहीं हो सकी। अपने DKB खाते का CSV एक्सपोर्ट इस्तेमाल करो।",
     "depotTradeNotFound": "यह ट्रेड अब मौजूद नहीं है। पेज रीलोड करो और फिर से कोशिश करो।",
     "paypalCsvUnreadable": "यह फ़ाइल इम्पोर्ट नहीं हो सकी। अपने PayPal खाते का गतिविधि डाउनलोड (CSV) इस्तेमाल करो।",
-    "paypalCsvTooManyRows": "इस फ़ाइल में {max} से ज़्यादा लेन-देन हैं। PayPal से छोटी अवधि डाउनलोड करो और उसे हिस्सों में इम्पोर्ट करो।"
+    "paypalCsvTooManyRows": "इस फ़ाइल में {max} से ज़्यादा लेन-देन हैं। PayPal से छोटी अवधि डाउनलोड करो और उसे हिस्सों में इम्पोर्ट करो।",
+    "paypalApiCredentialsRequired": "अपने PayPal ऐप का Client ID और Secret दर्ज करें।",
+    "paypalApiCredentialsRejected": "PayPal ने यह Client ID और Secret अस्वीकार कर दिया। developer.paypal.com पर अपने ऐप के Live क्रेडेंशियल से दोनों को फिर से कॉपी करें।",
+    "paypalApiTransactionSearchDisabled": "आपका PayPal ऐप लेन-देन खोज नहीं सकता। developer.paypal.com पर ऐप की सुविधाओं में “Transaction search” चालू करें, कुछ मिनट रुकें और फिर से कोशिश करें।",
+    "paypalApiUnavailable": "PayPal अभी जवाब नहीं दे रहा है। आपका कनेक्शन ठीक है; अगला सिंक फिर से कोशिश करेगा।",
+    "paypalApiSyncFailed": "PayPal सिंक नहीं हो सका। कृपया बाद में फिर से कोशिश करें।"
   },
   "a11y": {
     "toggleSidebar": "साइडबार दिखाओ/छिपाओ",

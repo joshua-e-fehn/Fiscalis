@@ -44,9 +44,12 @@ export const PAYPAL_LABEL_MAX = 80;
 export interface PaypalTransactionRecord {
   /** PayPal's transaction id; unique per connection (the upsert key) */
   paypalTransactionId: string;
-  /** Day of the transaction in the account's time zone, YYYY-MM-DD */
+  /**
+   * Day of the transaction, YYYY-MM-DD: in the account's time zone from a
+   * CSV export, in UTC from the REST API (which reports no time zone)
+   */
   date: string;
-  /** Time of day in the account's time zone, HH:MM:SS, when known */
+  /** Time of day, HH:MM:SS, when known; same time zone as `date` */
   time?: string;
   /** Amount before fees, signed: negative = money out */
   gross: number;

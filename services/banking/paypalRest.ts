@@ -98,13 +98,19 @@ export function paypalDateTime(ms: number): string {
 }
 
 /**
- * Where a sync starts reading: three years back on the first sync, the
- * last sync minus the overlap after that, never before the three years.
+ * Where a sync starts reading: three years back on the first sync, else
+ * `syncedThrough` (the end of the last window stored) minus `overlapMs`,
+ * never before the three years. A sync continued in a new action passes
+ * no overlap: it goes on where the previous action stopped.
  */
-export function paypalSyncStart(nowMs: number, lastSyncedAt?: number): number {
+export function paypalSyncStart(
+  nowMs: number,
+  syncedThrough?: number,
+  overlapMs = PAYPAL_SYNC_OVERLAP_MS,
+): number {
   const earliest = nowMs - PAYPAL_HISTORY_MS;
-  if (lastSyncedAt === undefined) return earliest;
-  return Math.min(nowMs, Math.max(earliest, lastSyncedAt - PAYPAL_SYNC_OVERLAP_MS));
+  if (syncedThrough === undefined) return earliest;
+  return Math.min(nowMs, Math.max(earliest, syncedThrough - overlapMs));
 }
 
 /**

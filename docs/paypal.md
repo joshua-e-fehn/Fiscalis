@@ -9,13 +9,13 @@ through the same code, so the sources cannot drift apart.
 | Source | `source` | Ticket | Who can use it | Credentials |
 | --- | --- | --- | --- | --- |
 | Activity download (CSV) | `csv` | ENG-328 | everyone | none |
-| PayPal REST reporting API | `paypal_api` | PR3 | business accounts with Transaction Search enabled | the user's own app client id and secret |
+| PayPal REST reporting API | `paypal_api` | ENG-329 | business accounts with Transaction Search enabled | the user's own app client id and secret |
 | Enable Banking (PSD2) | `enablebanking` | PR4 | only user ids in `ENABLE_BANKING_ALLOWED_USER_IDS` | Enable Banking session |
 
 Status: the data model, the CSV parser, the CSV import with its card on
-the banking page and the merged transactions list exist (ENG-328). The
-REST API and Enable Banking are still to be built. Update this file as
-they land.
+the banking page and the merged transactions list exist (ENG-328), and so
+does the REST API source (ENG-329). Enable Banking is still to be built.
+Update this file as it lands.
 
 ## Data model (`frontend/convex/schema.ts`)
 
@@ -25,8 +25,9 @@ they land.
   `needs_reauth`, `transient_error`, `disconnected`), `credentials` and
   `session` (encrypted, see below), `consentExpiresAt` (Enable Banking, ms),
   `errorMessage` (a `userError` code), `lastSyncedAt` (the last import or
-  successful sync), `createdAt`, `updatedAt`. Indexes: `by_user`,
-  `by_status`.
+  successful sync), `syncedThrough` (REST API: end of the last
+  transaction window stored, where the next sync goes on), `createdAt`,
+  `updatedAt`. Indexes: `by_user`, `by_status`.
 - **`paypalBalances`**: one row per connection and currency. `currentBalance`
   is signed (negative means the user owes PayPal), plus `availableBalance`
   when the source reports it. `asOf` is when the balance was true (see
@@ -35,8 +36,9 @@ they land.
   `baseCurrency`) are stamped on write like `plaidAccounts`. Indexes:
   `by_user`, `by_connection` (`connectionId`, `currency`).
 - **`paypalTransactions`**: `paypalTransactionId` (unique per connection, the
-  upsert key), `date` (YYYY-MM-DD in the account's time zone), `time`
-  (HH:MM:SS), `gross`, `fee`, `net` (signed, negative means money out),
+  upsert key), `date` (YYYY-MM-DD; the account's time zone from a CSV,
+  UTC from the REST API, which reports no time zone), `time` (HH:MM:SS, in
+  the same zone), `gross`, `fee`, `net` (signed, negative means money out),
   `currency`, `counterpartyName`, `type` and `status` (PayPal's text as
   reported), `balanceImpact` (`credit` | `debit` | `memo`),
   `referenceTransactionId`, `description`, `source` (the connection's source
@@ -54,7 +56,7 @@ and both are removed when the account is deleted.
 `services/banking/paypal*.ts` that produces them:
 
 - `paypalCsv.ts` (`parsePaypalCsv`, `decodePaypalCsv`) for the CSV export,
-- `paypalApi.ts` for the REST API (PR3),
+- `paypalRest.ts` for the REST API (ENG-329),
 - `paypalEnableBanking.ts` for Enable Banking (PR4).
 
 Every source then stores the records with `writePaypalData` in
@@ -194,20 +196,78 @@ the connection in the account column.
   chosen, the search matches counterparty, description and type in date
   order, reading at most 1,000 rows per page.
 
-## PayPal REST API (PR3)
+## PayPal REST API (ENG-329)
 
-The user creates their own app at developer.paypal.com (a business account
-with Transaction Search enabled) and enters its client id and secret. These
-are stored encrypted per connection in `credentials`
-(`frontend/convex/lib/encryption.ts`). The client-credentials token is
-fetched from `https://api-m.paypal.com` (a sandbox toggle is optional).
-Balances come from `GET /v1/reporting/balances` and transactions from
-`GET /v1/reporting/transactions` in windows of at most 31 days, each
-written through `chunkPaypalWrite` like a CSV. Errors that
-are caught go through `describeError` or `redactSecrets`. Add
-`paypalConnections.credentials` to the key rotation in
-`frontend/convex/secretRotation.ts` with it (and `session` with Enable
-Banking).
+The user creates their own app at developer.paypal.com (a business account,
+Live, with "Transaction search" enabled in the app's features) and enters
+its client id and secret in the dialog the card's "Connect API" button
+opens (`frontend/components/atomic/atoms/PaypalApiConnectButton.tsx`), with
+a label, the account type and an optional sandbox switch.
+
+- **Connect** (`actions/paypal.ts` `connectApi`): the plan must have a
+  connection slot (`billing.assertConnectionSlot`, checked again atomically
+  in `paypal.createApiConnection`, `requireConnectionSlot`). A test call
+  then fetches a client-credentials token (`POST /v1/oauth2/token`), the
+  balances and one day of transactions. Only then are the credentials
+  stored, as JSON `{ clientId, clientSecret, sandbox }` encrypted in
+  `credentials` (`frontend/convex/lib/encryption.ts`), and the first sync is
+  scheduled. A refusal is a `userError`: 401 `paypalApiCredentialsRejected`,
+  403 (`NOT_AUTHORIZED`) `paypalApiTransactionSearchDisabled`, which tells
+  the user to enable Transaction search, a transient failure
+  `paypalApiUnavailable`, anything else `paypalApiSyncFailed`.
+- **Sync** (`syncConnectionInternal`, recorded in `syncRuns` as provider
+  `paypal` by `withSyncRun`): a token, then the balances
+  (`GET /v1/reporting/balances`, stored first with `replaceBalances` unless
+  PayPal listed none, so they never wait for the history), then
+  `GET /v1/reporting/transactions` page by page (500 per page,
+  `total_pages`) in windows of at most 31 days (`paypalSyncWindows`). The
+  first sync reads three years less a day (PayPal's limit); later ones
+  start 7 days before the end of the last stored window
+  (`paypalConnections.syncedThrough`, `paypalSyncStart`), since PayPal
+  lists a transaction up to three hours late and a pending one settles
+  later. A window PayPal answers with `RESULTSET_TOO_LARGE` is read in
+  halves (`splitPaypalWindow`). Each window is written through
+  `chunkPaypalWrite` and `upsertPaypalData`, then moves `syncedThrough`
+  (`paypal.recordSyncProgress`). Convex stops an action after 10 minutes,
+  so one action reads windows for 4 minutes (`SYNC_RUN_BUDGET_MS`) and
+  schedules the rest as a new action (`resume`: from `syncedThrough`
+  without the overlap); each is its own `syncRuns` row. A sync that fails
+  or is cut off goes on from `syncedThrough` next time instead of starting
+  over. Requests use the shared timeout and retry
+  (`frontend/convex/lib/retry.ts`).
+- **Mapping** (`services/banking/paypalRest.ts`): the UTC date and time of
+  the transaction's initiation instant, PayPal's `±hhmm` offset applied, gross from `transaction_amount`,
+  fee from `fee_amount`, net their sum, type the name of the event code's
+  group (T0006 → "PayPal account-to-PayPal account payment", unknown codes
+  as they are), status PayPal's code (S, P, D, V; P reads as pending), the
+  counterparty from `payer_name`, the reference only for `TXN` references,
+  the description from the subject, the note or the first item. No e-mail
+  or address is stored. Balances are `total_balance` and
+  `available_balance` per currency, `asOf` PayPal's `as_of_time` as an ISO
+  instant.
+- **Status**: a sync sets `syncing`, then, after its last window, `active`
+  with `lastSyncedAt` (the last action's start) or the failure from
+  `paypalApiFailure`: 401 and 403
+  `needs_reauth` (the user is notified, `connectionStatusNotification`
+  provider `paypal`), transient `transient_error`, else `error`. The
+  connection keeps its last good `lastSyncedAt`. A `syncing` status not
+  written to for 15 minutes (`PAYPAL_SYNC_STALE_MS`, written after every
+  window) was left by an action that died: `isPaypalSyncRunning`
+  (`services/banking/paypal.ts`) treats it as not running, so the sync
+  button, `syncConnection` and the daily sync start it again, while a
+  running sync is not started twice. The card shows the stored code in the user's language and a
+  sync button per REST connection (`syncConnection`, rate limit
+  `providerRefresh`). Credentials cannot be edited: the user removes the
+  connection and connects again.
+- **Schedule**: "Sync all" and the daily sync (`actions/syncAll.ts`) run
+  `actions/paypal.syncAllForUserInternal` after Bitpanda; a failed PayPal
+  sync tags the snapshot partial. The "Sync all" toast does not name
+  PayPal yet (`services/portfolio/syncOutcome.ts`).
+- Errors are logged through `describeError`. `PaypalHttpError` carries the
+  status and PayPal's error name only, never the body or a credential.
+  `paypalConnections.credentials` is part of the key rotation
+  (`frontend/convex/secretRotation.ts`); add `session` there with Enable
+  Banking.
 
 ## Enable Banking (PR4)
 

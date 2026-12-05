@@ -185,6 +185,26 @@ export function paypalLabel(label: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
+/**
+ * How long a synced connection may sit in `syncing` without a write
+ * before its sync counts as dead. Convex stops an action after 10
+ * minutes, and a sync writes after every window it stores, so a sync
+ * that is still alive has written well within this.
+ */
+export const PAYPAL_SYNC_STALE_MS = 15 * 60 * 1000;
+
+/**
+ * Whether a connection's sync is running now: `syncing` and written to
+ * (`updatedAt`) within PAYPAL_SYNC_STALE_MS. A `syncing` status older than
+ * that was left by a sync that died; the connection may sync again.
+ */
+export function isPaypalSyncRunning(
+  connection: { status: string; updatedAt: number },
+  nowMs: number,
+): boolean {
+  return connection.status === "syncing" && nowMs - connection.updatedAt < PAYPAL_SYNC_STALE_MS;
+}
+
 /** What one call to the store carries, whatever the source. */
 export interface PaypalWriteData {
   transactions: PaypalTransactionRecord[];

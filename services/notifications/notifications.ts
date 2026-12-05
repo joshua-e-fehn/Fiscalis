@@ -177,13 +177,14 @@ export function consentKey(connection: string, expiresAtMs: number): string {
 // ── Connection states ───────────────────────────────────────────
 
 /** Provider names that the connection-status writers report. */
-export type ConnectionProvider = "plaid" | "snaptrade" | "bitpanda";
+export type ConnectionProvider = "plaid" | "snaptrade" | "bitpanda" | "paypal";
 
 /** The integrations page a provider's connection is managed on. */
 export const CONNECTION_LINKS: Readonly<Record<ConnectionProvider, string>> = {
   plaid: "/integrations/banking",
   snaptrade: "/integrations/brokers",
   bitpanda: "/integrations/brokers",
+  paypal: "/integrations/banking",
 };
 
 const REAUTH_STATUSES = new Set(["pending_reauth", "reauth_required", "needs_reauth"]);

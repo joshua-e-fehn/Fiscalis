@@ -12,6 +12,7 @@ export const encryptedSecretTable = v.union(
   v.literal("plaidItems"),
   v.literal("snaptradeUsers"),
   v.literal("bitpandaConnections"),
+  v.literal("paypalConnections"),
 );
 
 /**
@@ -21,10 +22,11 @@ export const encryptedSecretTable = v.union(
 export const listEncryptedSecrets = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const [items, snaptradeUsers, bitpanda] = await Promise.all([
+    const [items, snaptradeUsers, bitpanda, paypal] = await Promise.all([
       ctx.db.query("plaidItems").collect(),
       ctx.db.query("snaptradeUsers").collect(),
       ctx.db.query("bitpandaConnections").collect(),
+      ctx.db.query("paypalConnections").collect(),
     ]);
     return [
       ...items.map((row) => ({
@@ -42,6 +44,19 @@ export const listEncryptedSecrets = internalQuery({
         id: row._id as string,
         ciphertext: row.apiKey,
       })),
+      // The REST app's client id and secret; a CSV connection has none.
+      // Enable Banking's session joins here when that source stores one.
+      ...paypal.flatMap((row) =>
+        row.credentials
+          ? [
+              {
+                table: "paypalConnections" as const,
+                id: row._id as string,
+                ciphertext: row.credentials,
+              },
+            ]
+          : [],
+      ),
     ];
   },
 });
@@ -79,6 +94,13 @@ export const replaceEncryptedSecret = internalMutation({
         const row = docId && (await ctx.db.get(docId));
         if (!docId || !row || row.apiKey !== expected) return false;
         await ctx.db.patch(docId, { apiKey: ciphertext });
+        return true;
+      }
+      case "paypalConnections": {
+        const docId = ctx.db.normalizeId("paypalConnections", id);
+        const row = docId && (await ctx.db.get(docId));
+        if (!docId || !row || row.credentials !== expected) return false;
+        await ctx.db.patch(docId, { credentials: ciphertext });
         return true;
       }
     }

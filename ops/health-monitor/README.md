@@ -88,7 +88,8 @@ short error code such as `ITEM_LOGIN_REQUIRED`, `http_503` or
 `snaptradeSyncFailed`, never a provider message. Rows are pruned after 90
 days (cron `prune-sync-runs`, 04:30 UTC). Providers: `plaid` (balances, per
 item), `plaid-transactions` (per item), `snaptrade` (per user),
-`bitpanda` and `bitpanda-transactions` (per connection).
+`bitpanda` and `bitpanda-transactions` (per connection), `paypal` (REST API,
+per connection).
 
 `GET /health/sync-digest` summarizes the last 24 hours per provider: runs,
 successes, partial, failed (and how many of those were scheduled), runs

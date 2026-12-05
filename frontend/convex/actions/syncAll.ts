@@ -34,6 +34,12 @@ export interface SyncAllResult {
     connectionsSynced: number;
     error?: string;
   };
+  /** PayPal REST API connections (actions/paypal.ts) */
+  paypal: {
+    success: boolean;
+    connectionsSynced: number;
+    error?: string;
+  };
   snapshot: {
     success: boolean;
     totalAssets?: number;
@@ -44,8 +50,8 @@ export interface SyncAllResult {
 }
 
 /**
- * Sync all financial data from all providers (Plaid, Snaptrade, Bitpanda)
- * and create a portfolio snapshot.
+ * Sync all financial data from all providers (Plaid, Snaptrade, Bitpanda,
+ * PayPal's REST API) and create a portfolio snapshot.
  *
  * This action handles partial failures gracefully:
  * - If some providers fail, the snapshot will use the latest available data
@@ -69,6 +75,11 @@ export const syncAllProviders = action({
       error: v.optional(v.string()),
     }),
     bitpanda: v.object({
+      success: v.boolean(),
+      connectionsSynced: v.number(),
+      error: v.optional(v.string()),
+    }),
+    paypal: v.object({
       success: v.boolean(),
       connectionsSynced: v.number(),
       error: v.optional(v.string()),
@@ -98,6 +109,7 @@ export const syncAllProviders = action({
         positionsProcessed: 0,
       },
       bitpanda: { success: false, connectionsSynced: 0 },
+      paypal: { success: false, connectionsSynced: 0 },
       snapshot: { success: false },
     };
 
@@ -161,7 +173,22 @@ export const syncAllProviders = action({
       };
     }
 
-    // 4. Take portfolio snapshot
+    // 4. Sync PayPal REST API connections (CSV connections have nothing to sync)
+    try {
+      result.paypal = await ctx.runAction(
+        internal.actions.paypal.syncAllForUserInternal,
+        { userId, trigger: "manual" },
+      );
+    } catch (error) {
+      console.error("PayPal sync error:", describeError(error));
+      result.paypal = {
+        success: false,
+        connectionsSynced: 0,
+        error: error instanceof Error ? error.message : "PayPal sync failed",
+      };
+    }
+
+    // 5. Take portfolio snapshot
     // The snapshot will use the latest available data in the database,
     // including data from providers that successfully synced; it is tagged
     // partial when any provider failed
@@ -174,7 +201,8 @@ export const syncAllProviders = action({
           partial: !(
             result.plaid.success &&
             result.snaptrade.success &&
-            result.bitpanda.success
+            result.bitpanda.success &&
+            result.paypal.success
           ),
         },
       );
@@ -198,7 +226,8 @@ export const syncAllProviders = action({
     result.success =
       (result.plaid.success ||
         result.snaptrade.success ||
-        result.bitpanda.success) &&
+        result.bitpanda.success ||
+        result.paypal.success) &&
       result.snapshot.success;
 
     return result;
@@ -222,6 +251,7 @@ export const syncAllForUserInternal = internalAction({
     plaidSuccess: v.boolean(),
     snaptradeSuccess: v.boolean(),
     bitpandaSuccess: v.boolean(),
+    paypalSuccess: v.boolean(),
     snapshotSuccess: v.boolean(),
     error: v.optional(v.string()),
   }),
@@ -233,6 +263,7 @@ export const syncAllForUserInternal = internalAction({
     plaidSuccess: boolean;
     snaptradeSuccess: boolean;
     bitpandaSuccess: boolean;
+    paypalSuccess: boolean;
     snapshotSuccess: boolean;
     error?: string;
   }> => {
@@ -241,6 +272,7 @@ export const syncAllForUserInternal = internalAction({
     let plaidSuccess = false;
     let snaptradeSuccess = false;
     let bitpandaSuccess = false;
+    let paypalSuccess = false;
     let snapshotSuccess = false;
 
     // 1. Sync Plaid accounts
@@ -296,14 +328,37 @@ export const syncAllForUserInternal = internalAction({
       );
     }
 
-    // 4. Take portfolio snapshot
+    // 4. Sync PayPal REST API connections
+    try {
+      const paypalResult: { success: boolean; connectionsSynced: number } =
+        await ctx.runAction(internal.actions.paypal.syncAllForUserInternal, {
+          userId,
+          trigger: "scheduled",
+        });
+      paypalSuccess = paypalResult.success;
+      console.log(
+        `[SCHEDULED SYNC] PayPal sync for ${userId}: ${paypalResult.connectionsSynced} connections`,
+      );
+    } catch (error) {
+      console.error(
+        `[SCHEDULED SYNC] PayPal sync failed for ${userId}:`,
+        describeError(error),
+      );
+    }
+
+    // 5. Take portfolio snapshot
     // The snapshot will use the latest available data in the database
     try {
       await ctx.runMutation(internal.portfolioSnapshots.takeSnapshot, {
         userId,
         source: "scheduled-daily",
         // Keeps the daily series; tagged when a provider failed
-        partial: !(plaidSuccess && snaptradeSuccess && bitpandaSuccess),
+        partial: !(
+          plaidSuccess &&
+          snaptradeSuccess &&
+          bitpandaSuccess &&
+          paypalSuccess
+        ),
       });
       snapshotSuccess = true;
       console.log(`[SCHEDULED SYNC] Snapshot created for ${userId}`);
@@ -313,7 +368,8 @@ export const syncAllForUserInternal = internalAction({
 
     // Consider successful if at least one provider synced and snapshot created
     const overallSuccess =
-      (plaidSuccess || snaptradeSuccess || bitpandaSuccess) && snapshotSuccess;
+      (plaidSuccess || snaptradeSuccess || bitpandaSuccess || paypalSuccess) &&
+      snapshotSuccess;
     if (overallSuccess) {
       // Freshness for GET /health/deep (convex/health.ts)
       await ctx.runMutation(internal.health.recordJobSuccess, {
@@ -326,6 +382,7 @@ export const syncAllForUserInternal = internalAction({
       plaidSuccess,
       snaptradeSuccess,
       bitpandaSuccess,
+      paypalSuccess,
       snapshotSuccess,
     };
   },

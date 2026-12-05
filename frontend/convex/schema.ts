@@ -230,6 +230,9 @@ export default defineSchema({
 		consentExpiresAt: v.optional(v.number()),
 		errorMessage: v.optional(v.string()), // a userError code
 		lastSyncedAt: v.optional(v.number()), // last import or successful sync
+		// paypal_api: end (ms) of the last transaction window stored. A sync
+		// cut off part-way goes on from here instead of starting over
+		syncedThrough: v.optional(v.number()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})

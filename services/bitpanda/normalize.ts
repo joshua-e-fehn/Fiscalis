@@ -71,7 +71,10 @@ function normalizeAssetClass(pathKeys: string[]): string {
     return "commodity";
   if (keys.includes("cryptocoin") || keys.includes("crypto")) return "crypto";
   if (keys.includes("index") || keys.includes("indices")) return "index";
-  if (keys.includes("etf")) return "etf";
+  // ETFs before stocks: a key such as `etfs` or `equity_etf` would
+  // otherwise be caught by the `equit`/`security` stock check below and
+  // filed as a stock (ENG-341)
+  if (keys.some((k) => k.includes("etf"))) return "etf";
   // Stocks arrive as `security`, `stock(s)` or `equity_stock` (seen in
   // 2026-11: an Okta position was filed as an unknown asset, so crypto)
   if (
@@ -145,6 +148,23 @@ function readBalance(attrs: any): number {
 
 function readName(attrs: any): string | undefined {
   return attrs?.name ?? attrs?.asset_name ?? undefined;
+}
+
+/**
+ * An asset wallet's name, unless it is only Bitpanda's wallet label
+ * "<SYMBOL> Wallet", which names no asset (ENG-341): the holding then has
+ * no name and is shown by its symbol, or by a listing's name
+ * (securityListing.ts).
+ */
+export function assetWalletName(
+  name: string | undefined,
+  symbol: string,
+): string | undefined {
+  const trimmed = name?.trim();
+  if (!trimmed) return undefined;
+  const label = /^(.+?)\s+wallet$/i.exec(trimmed);
+  if (label && label[1].toUpperCase() === symbol.toUpperCase()) return undefined;
+  return trimmed;
 }
 
 /**
@@ -284,7 +304,7 @@ export function normalizeHoldings(
       holdings.push({
         assetType: group.assetType,
         symbol,
-        name: readName(attrs),
+        name: assetWalletName(readName(attrs), symbol),
         quantity,
         currentPrice: price,
         marketValue:

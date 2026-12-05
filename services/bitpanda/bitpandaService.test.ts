@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  assetWalletName,
   normalizeHoldings,
   normalizeTransactions,
 } from "./normalize";
@@ -128,6 +129,37 @@ describe("normalizeHoldings", () => {
       }),
     ).toMatchObject({ category: "equities", subcategory: "stocks" });
   });
+
+  it.each([
+    [["etf"]],
+    [["etfs"]],
+    [["equity_etf"]],
+    [["security", "etf"]],
+    [["security", "etfs"]],
+  ])("files a wallet under %j as an ETF, not a stock", (path) => {
+    // Nest the wallets array under the key path
+    let node: Record<string, unknown> = {
+      attributes: {
+        wallets: [
+          { attributes: { cryptocoin_symbol: "SXR8", balance: "2", name: "SXR8 Wallet" } },
+        ],
+      },
+    };
+    for (const key of [...path].reverse()) node = { attributes: { [key]: node } };
+    const [etf] = normalizeHoldings({ data: node }, [], { SXR8: { EUR: "600" } });
+    expect(etf.assetType).toBe("etf");
+    expect(
+      classifyBitpandaPosition({ assetType: etf.assetType, symbol: etf.symbol, name: null }),
+    ).toMatchObject({ category: "equities", subcategory: "etfs" });
+  });
+
+  it("drops Bitpanda's '<SYMBOL> Wallet' label as an asset name", () => {
+    expect(assetWalletName("IS3N Wallet", "IS3N")).toBeUndefined();
+    expect(assetWalletName("okta wallet", "OKTA")).toBeUndefined();
+    expect(assetWalletName("Bitcoin Wallet", "BTC")).toBe("Bitcoin Wallet");
+    expect(assetWalletName(" Okta ", "OKTA")).toBe("Okta");
+    expect(assetWalletName(undefined, "OKTA")).toBeUndefined();
+  });
 });
 
 describe("Bitpanda fiat earn metadata", () => {
@@ -156,6 +188,17 @@ describe("Bitpanda fiat earn metadata", () => {
     expect(getBitpandaHoldingIdentityKeys("fiat", "USD")).toEqual([
       "fiat:USD",
       "stock:BCPUSD",
+    ]);
+  });
+
+  it("keeps a stock identity as an alias of the ETF it is corrected to", () => {
+    expect(getBitpandaHoldingIdentityKeys("stock", "IS3N")).toEqual([
+      "stock:IS3N",
+      "etf:IS3N",
+    ]);
+    expect(getBitpandaHoldingIdentityKeys("etf", "is3n")).toEqual([
+      "etf:IS3N",
+      "stock:IS3N",
     ]);
   });
 });

@@ -253,17 +253,21 @@ export function connectionStatusNotification(input: {
  */
 export const CONSENT_NOTIFY_DAYS = 14;
 
-/** The consent warning for a bank item, or null when its end is not near. */
+/**
+ * The consent warning for a bank item or a PayPal connection (Enable
+ * Banking passes a shorter `notifyDays`), or null when its end is not near.
+ */
 export function consentNotification(input: {
   itemId: string;
   name: string;
   consentExpiresAt: number | undefined;
   nowMs: number;
+  notifyDays?: number;
 }): NotificationContent | null {
-  const { itemId, name, consentExpiresAt, nowMs } = input;
+  const { itemId, name, consentExpiresAt, nowMs, notifyDays = CONSENT_NOTIFY_DAYS } = input;
   if (consentExpiresAt === undefined || !Number.isFinite(consentExpiresAt)) return null;
   if (consentExpiresAt <= nowMs) return null; // ended: the item turns to reauth
-  if (consentExpiresAt - nowMs > CONSENT_NOTIFY_DAYS * DAY_MS) return null;
+  if (consentExpiresAt - nowMs > notifyDays * DAY_MS) return null;
   return {
     type: "consentExpiring",
     message: "consentExpiring",

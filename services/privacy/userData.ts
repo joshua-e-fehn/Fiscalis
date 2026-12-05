@@ -32,6 +32,7 @@ export const USER_DATA_TABLES = [
   { table: "snaptradeUsers", excludedFields: ["snaptradeUserSecret"] },
   { table: "bitpandaConnections", excludedFields: ["apiKey"] },
   { table: "paypalConnections", excludedFields: ["credentials", "session"] },
+  { table: "paypalAuthStates", excludedFields: [] },
   { table: "apiKeys", excludedFields: ["keyHash"] },
   { table: "brokerConnections", excludedFields: [] },
   { table: "plaidAccounts", excludedFields: [] },

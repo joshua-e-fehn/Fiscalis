@@ -3,7 +3,8 @@
  *
  * A user may hold several connections at once, each fed by one source: a
  * CSV activity export (this file, ENG-328), the PayPal REST reporting API
- * or Enable Banking. Every source maps its data to the records of
+ * (actions/paypal.ts) or Enable Banking (actions/enableBanking.ts, gated
+ * to ENABLE_BANKING_ALLOWED_USER_IDS). Every source maps its data to the records of
  * services/banking/paypal.ts and stores them through writePaypalData, the
  * one upsert: transactions by PayPal transaction id per connection,
  * balances per connection and currency. Balances count as cash in net
@@ -28,7 +29,10 @@ import { userError } from "./lib/userError";
 import { ensureSyncTarget } from "./lib/syncTargets";
 import { requireConnectionSlot } from "./lib/plan";
 import { notify } from "./lib/notifications";
-import { connectionStatusNotification } from "../../services/notifications/notifications";
+import {
+  connectionStatusNotification,
+  consentNotification,
+} from "../../services/notifications/notifications";
 import { scheduleSnapshot } from "./portfolioSnapshots";
 import { loadFxRates } from "./fxRates";
 import {
@@ -49,6 +53,11 @@ import {
   samePaypalTransaction,
   type PaypalWriteData,
 } from "../../services/banking/paypal";
+import {
+  ENABLE_BANKING_AUTH_TTL_MS,
+  ENABLE_BANKING_CONSENT_NOTIFY_DAYS,
+  enableBankingConfig,
+} from "../../services/banking/paypalEnableBanking";
 
 const SNAPSHOT_SOURCE = "paypal";
 
@@ -124,6 +133,19 @@ export const getConnection = query({
     if (!userId) return null;
     const connection = await getOwnedDoc(ctx, userId, connectionId);
     return connection ? sanitizeConnection(connection) : null;
+  },
+});
+
+/**
+ * Whether the signed-in user may connect PayPal through Enable Banking
+ * (the gate of services/banking/paypalEnableBanking.ts enableBankingConfig).
+ * The card shows its connect button only then; the actions check again.
+ */
+export const enableBankingAvailable = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getUserId(ctx);
+    return enableBankingConfig(process.env, userId) !== null;
   },
 });
 
@@ -379,6 +401,24 @@ export const listSyncedConnectionsInternal = internalQuery({
 });
 
 /**
+ * The stored (encrypted) sessions of a user's Enable Banking connections,
+ * for account deletion to close them (actions/enableBanking.ts
+ * revokeSessionsForUser).
+ */
+export const listEnableBankingSessionsInternal = internalQuery({
+  args: { userId: v.string() },
+  handler: async (ctx, { userId }): Promise<string[]> => {
+    const connections = await ctx.db
+      .query("paypalConnections")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    return connections.flatMap((c) =>
+      c.source === "enablebanking" && c.session ? [c.session] : [],
+    );
+  },
+});
+
+/**
  * A REST API connection with the app's already-encrypted client id and
  * secret. It counts against the plan's connection limit, checked here
  * atomically with the insert (as bitpanda.createConnection).
@@ -411,7 +451,10 @@ export const createApiConnection = internalMutation({
  * A synced connection's status. errorMessage (a userError code) is
  * cleared when absent; lastSyncedAt only moves forward with a successful
  * sync. A connection deleted during its sync is left deleted. Notifies the
- * user when it needs reconnecting or failed (as bitpanda.updateConnectionStatus).
+ * user when it needs reconnecting or failed (as bitpanda.updateConnectionStatus),
+ * and an Enable Banking connection that synced when its consent ends within
+ * ENABLE_BANKING_CONSENT_NOTIFY_DAYS (the bank consent warning of
+ * banking.updateItemConsent).
  */
 export const setConnectionStatus = internalMutation({
   args: {
@@ -444,6 +487,16 @@ export const setConnectionStatus = internalMutation({
       nowMs: now,
     });
     if (alert) await notify(ctx, connection.userId, alert);
+    if (status === "active" && connection.source === "enablebanking") {
+      const consent = consentNotification({
+        itemId: connectionId,
+        name: connection.label ?? "PayPal",
+        consentExpiresAt: connection.consentExpiresAt,
+        nowMs: now,
+        notifyDays: ENABLE_BANKING_CONSENT_NOTIFY_DAYS,
+      });
+      if (consent) await notify(ctx, connection.userId, consent);
+    }
   },
 });
 
@@ -457,6 +510,124 @@ export const recordSyncProgress = internalMutation({
   handler: async (ctx, { connectionId, syncedThrough }) => {
     if (!(await ctx.db.get(connectionId))) return;
     await ctx.db.patch(connectionId, { syncedThrough, updatedAt: Date.now() });
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// ENABLE BANKING (actions/enableBanking.ts)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Remember an authorization the user started: the random `state` sent to
+ * POST /auth with what the callback needs (country, account type, label,
+ * the connection to reconnect). The user's expired ones are dropped.
+ */
+export const createAuthState = internalMutation({
+  args: {
+    userId: v.string(),
+    state: v.string(),
+    country: v.string(),
+    accountType: paypalAccountTypeValidator,
+    label: v.optional(v.string()),
+    connectionId: v.optional(v.id("paypalConnections")),
+  },
+  handler: async (ctx, { label, ...args }) => {
+    const now = Date.now();
+    const pending = await ctx.db
+      .query("paypalAuthStates")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+    for (const row of pending) {
+      if (now - row.createdAt > ENABLE_BANKING_AUTH_TTL_MS) await ctx.db.delete(row._id);
+    }
+    await ctx.db.insert("paypalAuthStates", {
+      ...args,
+      label: paypalLabel(label),
+      createdAt: now,
+    });
+  },
+});
+
+/**
+ * Take an authorization back by its `state`, once: it is deleted, and
+ * returned only to the user who started it, within
+ * ENABLE_BANKING_AUTH_TTL_MS. Null otherwise (another user's state is
+ * left alone).
+ */
+export const consumeAuthState = internalMutation({
+  args: { userId: v.string(), state: v.string() },
+  handler: async (ctx, { userId, state }) => {
+    const row = await ctx.db
+      .query("paypalAuthStates")
+      .withIndex("by_state", (q) => q.eq("state", state))
+      .unique();
+    if (!row || row.userId !== userId) return null;
+    await ctx.db.delete(row._id);
+    if (Date.now() - row.createdAt > ENABLE_BANKING_AUTH_TTL_MS) return null;
+    return {
+      country: row.country,
+      accountType: row.accountType,
+      label: row.label,
+      connectionId: row.connectionId,
+    };
+  },
+});
+
+/**
+ * An Enable Banking connection with its already-encrypted session. It
+ * counts against the plan's connection limit, checked here atomically with
+ * the insert (as createApiConnection).
+ */
+export const createEnableBankingConnection = internalMutation({
+  args: {
+    userId: v.string(),
+    session: v.string(), // encrypted
+    consentExpiresAt: v.number(),
+    label: v.optional(v.string()),
+    accountType: paypalAccountTypeValidator,
+  },
+  handler: async (ctx, { userId, session, consentExpiresAt, label, accountType }) => {
+    await requireConnectionSlot(ctx, userId);
+    await ensureSyncTarget(ctx, userId);
+    const now = Date.now();
+    return await ctx.db.insert("paypalConnections", {
+      userId,
+      source: "enablebanking",
+      label: paypalLabel(label),
+      accountType,
+      status: "syncing",
+      session,
+      consentExpiresAt,
+      createdAt: now,
+      updatedAt: now,
+    });
+  },
+});
+
+/**
+ * A reconnected Enable Banking connection's new session and end of
+ * consent; its error is cleared. Returns the session it replaced
+ * (encrypted), for the action to close, or null when the connection is
+ * not the user's Enable Banking connection.
+ */
+export const replaceEnableBankingSession = internalMutation({
+  args: {
+    userId: v.string(),
+    connectionId: v.id("paypalConnections"),
+    session: v.string(), // encrypted
+    consentExpiresAt: v.number(),
+  },
+  handler: async (ctx, { userId, connectionId, session, consentExpiresAt }) => {
+    const connection = await getOwnedDoc(ctx, userId, connectionId);
+    if (!connection || connection.source !== "enablebanking") return null;
+    await ctx.db.patch(connectionId, {
+      session,
+      consentExpiresAt,
+      status: "syncing",
+      errorMessage: undefined,
+      updatedAt: Date.now(),
+    });
+    return { previous: connection.session ?? null };
   },
 });
 
@@ -494,6 +665,12 @@ export const deleteConnection = mutation({
       .collect();
     for (const b of balances) await ctx.db.delete(b._id);
     await ctx.db.delete(connectionId);
+    // Ends the consent at PayPal too, not only in Fiscalis
+    if (connection.source === "enablebanking" && connection.session) {
+      await ctx.scheduler.runAfter(0, internal.actions.enableBanking.closeSessionInternal, {
+        session: connection.session,
+      });
+    }
     if (!(await purgeTransactionBatch(ctx, connectionId))) {
       await ctx.scheduler.runAfter(0, internal.paypal.purgeTransactions, {
         connectionId,

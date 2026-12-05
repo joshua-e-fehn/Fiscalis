@@ -46,6 +46,7 @@ import {
   type PaypalTransactionDetail,
   type PaypalTransactionsResponse,
 } from "../../../services/banking/paypalRest";
+import { enableBankingConfig } from "../../../services/banking/paypalEnableBanking";
 import { describeError } from "../../../services/security/providerError";
 import { syncErrorCode, type SyncOutcome } from "../../../services/health/syncRuns";
 
@@ -250,9 +251,10 @@ export const connectApi = action({
 });
 
 /**
- * Sync one of the user's REST API connections now. A sync that is
- * running (isPaypalSyncRunning) is left to finish; one that died is
- * started again.
+ * Sync one of the user's synced connections now: a REST API connection,
+ * or an Enable Banking one (actions/enableBanking.ts) while the user is
+ * allowed that source. A sync that is running (isPaypalSyncRunning) is
+ * left to finish; one that died is started again.
  */
 export const syncConnection = action({
   args: { connectionId: v.id("paypalConnections") },
@@ -262,12 +264,20 @@ export const syncConnection = action({
     const connection = await ctx.runQuery(internal.paypal.getConnectionInternal, {
       connectionId,
     });
-    if (!connection || connection.userId !== userId || connection.source !== "paypal_api") {
+    if (!connection || connection.userId !== userId || connection.source === "csv") {
       userError("connectionNotFound");
+    }
+    if (
+      connection.source === "enablebanking" &&
+      !enableBankingConfig(process.env, userId)
+    ) {
+      userError("enableBankingNotAvailable");
     }
     if (isPaypalSyncRunning(connection, Date.now())) return { success: true };
     const result: { ok: boolean } = await ctx.runAction(
-      internal.actions.paypal.syncConnectionInternal,
+      connection.source === "enablebanking"
+        ? internal.actions.enableBanking.syncConnectionInternal
+        : internal.actions.paypal.syncConnectionInternal,
       { userId, connectionId, trigger: "manual" },
     );
     return { success: result.ok };
@@ -396,7 +406,11 @@ export const syncConnectionInternal = internalAction({
   },
 });
 
-/** Sync all of a user's REST API connections (the daily sync, "Sync all"). */
+/**
+ * Sync all of a user's synced connections (the daily sync, "Sync all"):
+ * the REST API ones, and the Enable Banking ones while the user is
+ * allowed that source.
+ */
 export const syncAllForUserInternal = internalAction({
   args: { userId: v.string(), trigger: syncTriggerValidator },
   returns: v.object({ success: v.boolean(), connectionsSynced: v.number() }),
@@ -404,17 +418,31 @@ export const syncAllForUserInternal = internalAction({
     ctx,
     { userId, trigger },
   ): Promise<{ success: boolean; connectionsSynced: number }> => {
-    const connectionIds = await ctx.runQuery(internal.paypal.listSyncedConnectionsInternal, {
+    const apiIds = await ctx.runQuery(internal.paypal.listSyncedConnectionsInternal, {
       userId,
       source: "paypal_api",
     });
+    const enableBankingIds = enableBankingConfig(process.env, userId)
+      ? await ctx.runQuery(internal.paypal.listSyncedConnectionsInternal, {
+          userId,
+          source: "enablebanking",
+        })
+      : [];
+    const connections = [
+      ...apiIds.map((id) => ({ id, sync: internal.actions.paypal.syncConnectionInternal })),
+      ...enableBankingIds.map((id) => ({
+        id,
+        sync: internal.actions.enableBanking.syncConnectionInternal,
+      })),
+    ];
     let connectionsSynced = 0;
-    for (const connectionId of connectionIds) {
+    for (const { id: connectionId, sync } of connections) {
       try {
-        const result: { ok: boolean } = await ctx.runAction(
-          internal.actions.paypal.syncConnectionInternal,
-          { userId, connectionId, trigger },
-        );
+        const result: { ok: boolean } = await ctx.runAction(sync, {
+          userId,
+          connectionId,
+          trigger,
+        });
         if (result.ok) connectionsSynced++;
       } catch (error) {
         console.error(
@@ -423,6 +451,6 @@ export const syncAllForUserInternal = internalAction({
         );
       }
     }
-    return { success: connectionsSynced === connectionIds.length, connectionsSynced };
+    return { success: connectionsSynced === connections.length, connectionsSynced };
   },
 });

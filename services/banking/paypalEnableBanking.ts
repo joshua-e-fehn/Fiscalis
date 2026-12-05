@@ -123,6 +123,18 @@ export function enableBankingPrivateKey(value: string | undefined): string | nul
 }
 
 /**
+ * The application's id and key, or null when either is missing or the key
+ * is unreadable. Whoever the user is: closing a session needs only these.
+ */
+export function enableBankingAppConfig(
+  env: Record<string, string | undefined>,
+): EnableBankingConfig | null {
+  const appId = env.ENABLE_BANKING_APP_ID?.trim();
+  const privateKey = enableBankingPrivateKey(env.ENABLE_BANKING_PRIVATE_KEY);
+  return appId && privateKey ? { appId, privateKey } : null;
+}
+
+/**
  * The configuration for `userId`, or null when the source is closed to
  * them: their id is not in ENABLE_BANKING_ALLOWED_USER_IDS, or the app id
  * or a readable private key is missing.
@@ -131,12 +143,8 @@ export function enableBankingConfig(
   env: Record<string, string | undefined>,
   userId: string | null | undefined,
 ): EnableBankingConfig | null {
-  if (!userId || !enableBankingAllowedUserIds(env.ENABLE_BANKING_ALLOWED_USER_IDS).includes(userId)) {
-    return null;
-  }
-  const appId = env.ENABLE_BANKING_APP_ID?.trim();
-  const privateKey = enableBankingPrivateKey(env.ENABLE_BANKING_PRIVATE_KEY);
-  return appId && privateKey ? { appId, privateKey } : null;
+  const allowed = enableBankingAllowedUserIds(env.ENABLE_BANKING_ALLOWED_USER_IDS);
+  return userId && allowed.includes(userId) ? enableBankingAppConfig(env) : null;
 }
 
 // ═══════════════════════════════════════════════════════════════

@@ -223,10 +223,10 @@ export default defineSchema({
 		),
 		// Encrypted (lib/encryption.ts), never returned to the client:
 		// paypal_api the app's client id + secret (JSON), enablebanking the
-		// session id
+		// session id and account uids (JSON)
 		credentials: v.optional(v.string()),
 		session: v.optional(v.string()),
-		// Enable Banking: end of the user's consent (ms)
+		// Enable Banking: end of the user's consent (ms; access.valid_until)
 		consentExpiresAt: v.optional(v.number()),
 		errorMessage: v.optional(v.string()), // a userError code
 		lastSyncedAt: v.optional(v.number()), // last import or successful sync
@@ -295,6 +295,22 @@ export default defineSchema({
 		.index("by_user_date", ["userId", "date"])
 		.index("by_connection_date", ["connectionId", "date"])
 		.index("by_connection_txn", ["connectionId", "paypalTransactionId"]),
+
+	// Enable Banking authorizations started and not yet completed (ENG-330):
+	// the random `state` sent to POST /auth, bound to the user who started
+	// it. The callback consumes it once, within ENABLE_BANKING_AUTH_TTL_MS
+	paypalAuthStates: defineTable({
+		userId: v.string(),
+		state: v.string(),
+		country: v.string(),
+		accountType: paypalAccountTypeValidator,
+		label: v.optional(v.string()),
+		// Set when reconnecting an existing connection
+		connectionId: v.optional(v.id("paypalConnections")),
+		createdAt: v.number(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_state", ["state"]),
 
 	// ═══════════════════════════════════════════════════════════════
 	// BROKERS (SnapTrade)

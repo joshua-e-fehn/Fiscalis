@@ -23,6 +23,7 @@ export const SYNC_PROVIDERS = [
   "bitpanda",
   "bitpanda-transactions",
   "paypal",
+  "paypal-enablebanking",
 ] as const;
 export type SyncProvider = (typeof SYNC_PROVIDERS)[number];
 

@@ -116,6 +116,10 @@ export const exportMyData = action({
 //    revoked through its API; the purge drops the stored key.
 //    Stripe: the customer is deleted, which cancels any subscription at
 //    once so the user is not charged again (billing.deleteStripeCustomer).
+//    Enable Banking: every PayPal connection's session is closed (DELETE
+//    /sessions/{id}), which ends the consent at PayPal
+//    (actions/enableBanking.ts revokeSessionsForUser). PayPal REST
+//    credentials are the user's own app at PayPal; the purge drops them.
 // 2. Hand every team the user owns to its longest-standing admin or
 //    member, or delete it when the user is alone in it (lib/teams.ts
 //    releaseOwnedTeams, ENG-197), so other members keep their team.
@@ -162,6 +166,16 @@ async function revokeProviderAccess(
     if (stripe.failed) failed++;
   } catch {
     console.error("Account deletion: Stripe customer deletion threw");
+    failed++;
+  }
+  try {
+    const enableBanking = await ctx.runAction(
+      internal.actions.enableBanking.revokeSessionsForUser,
+      { userId },
+    );
+    failed += enableBanking.failed;
+  } catch {
+    console.error("Account deletion: Enable Banking session close threw");
     failed++;
   }
   return failed;

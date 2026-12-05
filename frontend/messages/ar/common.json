@@ -192,7 +192,14 @@
     "paypalApiCredentialsRejected": "رفض PayPal معرّف العميل والسر هذين. انسخهما من جديد من بيانات اعتماد Live لتطبيقك على developer.paypal.com.",
     "paypalApiTransactionSearchDisabled": "لا يستطيع تطبيق PayPal الخاص بك البحث في المعاملات. فعّل «Transaction search» في ميزات التطبيق على developer.paypal.com، وانتظر بضع دقائق ثم حاول مرة أخرى.",
     "paypalApiUnavailable": "لا يستجيب PayPal حاليًا. اتصالك سليم، وستعيد المزامنة التالية المحاولة.",
-    "paypalApiSyncFailed": "تعذّرت مزامنة PayPal. يرجى المحاولة لاحقًا."
+    "paypalApiSyncFailed": "تعذّرت مزامنة PayPal. يرجى المحاولة لاحقًا.",
+    "enableBankingNotAvailable": "ربط PayPal عبر الخدمات المصرفية المفتوحة غير متاح لحسابك.",
+    "enableBankingStateInvalid": "انتهت صلاحية تسجيل الدخول هذا إلى PayPal أو بدأ في مكان آخر. ابدأ الربط من جديد من صفحة الخدمات المصرفية.",
+    "enableBankingAuthFailed": "لم يكتمل تسجيل الدخول إلى PayPal عبر Enable Banking. يرجى المحاولة مرة أخرى.",
+    "enableBankingNoAccounts": "لم يشارك PayPal أي حساب. اربط من جديد واسمح بالوصول إلى حسابك.",
+    "enableBankingUnavailable": "لا يستجيب Enable Banking أو PayPal حاليًا. اتصالك سليم، وستعيد المزامنة التالية المحاولة.",
+    "enableBankingSyncFailed": "تعذّرت مزامنة PayPal عبر الخدمات المصرفية المفتوحة. يرجى المحاولة لاحقًا.",
+    "paypalConsentExpired": "انتهت موافقتك الخاصة بـ PayPal. أعد الربط لمواصلة المزامنة."
   },
   "a11y": {
     "toggleSidebar": "إظهار/إخفاء الشريط الجانبي",

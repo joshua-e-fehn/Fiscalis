@@ -37,6 +37,15 @@ export const MAX_PAYPAL_BALANCES_PER_WRITE = 100;
 /** Longest stored text field; longer text is cut by the mappers. */
 export const PAYPAL_TEXT_MAX = 300;
 
+/**
+ * Text as stored: whitespace runs as one space, cut to `max`
+ * (PAYPAL_TEXT_MAX); undefined when blank. Every mapper uses it.
+ */
+export function paypalText(value: string | undefined, max = PAYPAL_TEXT_MAX): string | undefined {
+  const trimmed = value?.trim().replace(/\s+/g, " ");
+  return trimmed ? trimmed.slice(0, max) : undefined;
+}
+
 /** Longest connection label. */
 export const PAYPAL_LABEL_MAX = 80;
 

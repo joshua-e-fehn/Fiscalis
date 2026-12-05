@@ -179,6 +179,16 @@ export const USER_ERROR_CODES = [
   "paypalApiTransactionSearchDisabled",
   "paypalApiUnavailable",
   "paypalApiSyncFailed",
+
+  // PayPal through Enable Banking (convex/actions/enableBanking.ts,
+  // services/banking/paypalEnableBanking.ts)
+  "enableBankingNotAvailable",
+  "enableBankingStateInvalid",
+  "enableBankingAuthFailed",
+  "enableBankingNoAccounts",
+  "enableBankingUnavailable",
+  "enableBankingSyncFailed",
+  "paypalConsentExpired",
 ] as const;
 
 export type UserErrorCode = (typeof USER_ERROR_CODES)[number];

@@ -192,7 +192,14 @@
     "paypalApiCredentialsRejected": "PayPal hat diese Client-ID und dieses Secret abgelehnt. Kopiere beide erneut aus den Live-Zugangsdaten deiner App auf developer.paypal.com.",
     "paypalApiTransactionSearchDisabled": "Deine PayPal-App darf keine Transaktionen abfragen. Aktiviere „Transaction search“ in den Features der App auf developer.paypal.com, warte ein paar Minuten und versuch es erneut.",
     "paypalApiUnavailable": "PayPal antwortet gerade nicht. Deine Verbindung ist in Ordnung; die nächste Synchronisierung versucht es erneut.",
-    "paypalApiSyncFailed": "PayPal konnte nicht synchronisiert werden. Bitte versuch es später erneut."
+    "paypalApiSyncFailed": "PayPal konnte nicht synchronisiert werden. Bitte versuch es später erneut.",
+    "enableBankingNotAvailable": "PayPal über Open Banking ist für dein Konto nicht verfügbar.",
+    "enableBankingStateInvalid": "Diese PayPal-Anmeldung ist abgelaufen oder wurde woanders gestartet. Starte die Verbindung auf der Banking-Seite erneut.",
+    "enableBankingAuthFailed": "Die PayPal-Anmeldung über Enable Banking wurde nicht abgeschlossen. Bitte versuch es erneut.",
+    "enableBankingNoAccounts": "PayPal hat kein Konto freigegeben. Verbinde erneut und erlaube den Zugriff auf dein Konto.",
+    "enableBankingUnavailable": "Enable Banking oder PayPal antwortet gerade nicht. Deine Verbindung ist in Ordnung; die nächste Synchronisierung versucht es erneut.",
+    "enableBankingSyncFailed": "PayPal konnte über Open Banking nicht synchronisiert werden. Bitte versuch es später erneut.",
+    "paypalConsentExpired": "Deine Zustimmung für PayPal ist abgelaufen. Verbinde erneut, damit weiter synchronisiert wird."
   },
   "a11y": {
     "toggleSidebar": "Seitenleiste ein-/ausblenden",

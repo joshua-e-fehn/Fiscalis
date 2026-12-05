@@ -21,10 +21,7 @@ import {
   normalizeTransactions,
   type BitpandaHolding,
 } from "../../../services/bitpanda/normalize";
-import {
-  needsListing,
-  withListing,
-} from "../../../services/bitpanda/securityListing";
+import { applyBitpandaListings } from "../../../services/bitpanda/securityListing";
 import { fetchBitpandaListings } from "../lib/yahoo";
 import {
   bitpandaSyncCutoff,
@@ -367,44 +364,26 @@ export const syncConnectionInternal = internalAction({
 });
 
 /**
- * The holdings with the Xetra listing of each security the ticker left
- * unpriced (services/bitpanda/securityListing.ts): read now, and stored
- * for the price refresh; when Yahoo fails, an earlier stored listing still
- * files it as an ETF with its name, and syncHoldings keeps its last
- * price. Never fails the sync.
+ * The holdings with their Xetra listings (services/bitpanda/securityListing.ts
+ * applyBitpandaListings): read and stored for the securities the ticker
+ * left unpriced, looked up in the store for the rest. Never fails the sync.
  */
-async function withListings(
+function withListings(
   ctx: ActionCtx,
   holdings: BitpandaHolding[],
   now: number,
 ): Promise<BitpandaHolding[]> {
-  const symbols = [
-    ...new Set(holdings.filter(needsListing).map((h) => h.symbol.toUpperCase())),
-  ];
-  if (symbols.length === 0) return holdings;
-  const found = new Map<string, { name?: string; price?: number }>();
-  try {
-    const live = await fetchBitpandaListings(symbols, now);
-    if (live.length > 0) {
+  return applyBitpandaListings(holdings, {
+    fetchListings: (symbols) => fetchBitpandaListings(symbols, now),
+    storeListings: async (listings) => {
       await ctx.runMutation(internal.assetPrices.storeBitpandaListings, {
-        listings: live,
+        listings,
       });
-    }
-    for (const l of live) found.set(l.symbol, { name: l.name, price: l.price });
-    const unread = symbols.filter((s) => !found.has(s));
-    if (unread.length > 0) {
-      const stored: { symbol: string; name?: string }[] = await ctx.runQuery(
-        internal.assetPrices.storedBitpandaListings,
-        { symbols: unread },
-      );
-      for (const l of stored) found.set(l.symbol, { name: l.name });
-    }
-  } catch (error) {
-    console.warn("Bitpanda listings:", describeError(error));
-  }
-  return holdings.map((h) => {
-    const listing = needsListing(h) ? found.get(h.symbol.toUpperCase()) : undefined;
-    return listing ? withListing(h, listing) : h;
+    },
+    storedListings: (symbols) =>
+      ctx.runQuery(internal.assetPrices.storedBitpandaListings, { symbols }),
+    warn: (step, error) =>
+      console.warn(`Bitpanda listings (${step}):`, describeError(error)),
   });
 }
 

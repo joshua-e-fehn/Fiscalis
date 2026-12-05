@@ -13,6 +13,7 @@ import { toHoldingCategory } from "../../services/portfolio/aggregate";
 import {
   bitpandaListingTicker,
   isBitpandaListing,
+  type StoredBitpandaListing,
 } from "../../services/bitpanda/securityListing";
 import {
   LIVE_PRICE_MAX_AGE_MS,
@@ -415,17 +416,23 @@ export const storeBitpandaListings = internalMutation({
 });
 
 /**
- * The stored listings of these Bitpanda symbols, for a sync whose Yahoo
- * read failed: they still file the holding as an ETF with its name.
+ * The stored listings of these Bitpanda symbols, for the sync
+ * (securityListing.ts applyBitpandaListings): they keep a holding filed
+ * as an ETF with its name when Yahoo's read fails or Bitpanda's ticker
+ * prices it.
  */
 export const storedBitpandaListings = internalQuery({
   args: { symbols: v.array(v.string()) },
   handler: async (ctx, { symbols }) => {
-    const found: { symbol: string; name?: string }[] = [];
+    const found: StoredBitpandaListing[] = [];
     for (const symbol of symbols) {
       const listing = await storedPrice(ctx, "yahoo", bitpandaListingTicker(symbol));
       if (listing && isBitpandaListing(listing)) {
-        found.push({ symbol: symbol.toUpperCase(), ...(listing.name ? { name: listing.name } : {}) });
+        found.push({
+          symbol: symbol.toUpperCase(),
+          price: listing.price,
+          ...(listing.name ? { name: listing.name } : {}),
+        });
       }
     }
     return found;

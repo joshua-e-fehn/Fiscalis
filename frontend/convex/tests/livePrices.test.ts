@@ -140,7 +140,7 @@ describe("Bitpanda ETFs off the ticker (ENG-341)", () => {
     ]);
     expect(
       await t.query(internal.assetPrices.storedBitpandaListings, { symbols: ["IS3N", "OKTA"] }),
-    ).toEqual([{ symbol: "IS3N", name: IS3N_NAME }]);
+    ).toEqual([{ symbol: "IS3N", price: 44.883, name: IS3N_NAME }]);
 
     await t.mutation(internal.assetPrices.repriceBitpandaHoldings, { cursor: null });
     const is3n = await holding(t, "IS3N");
@@ -202,6 +202,76 @@ describe("Bitpanda ETFs off the ticker (ENG-341)", () => {
     expect(is3n.classificationSource).toBe("user_override");
     expect(is3n.currentPrice).toBe(44.76);
     expect(is3n.priceStatus).toBe("stale");
+  });
+
+  it("moves a valuation override from the stock key to the ETF key", async () => {
+    const t = newTest();
+    await seedUser(t, OWNER);
+    const connectionId = await seedIs3n(t, "stock");
+    const stockKey = `bitpanda:${connectionId}:stock:IS3N`;
+    const etfKey = `bitpanda:${connectionId}:etf:IS3N`;
+    await t.run((ctx) =>
+      ctx.db.insert("valuationOverrides", {
+        userId: OWNER,
+        holdingKey: stockKey,
+        source: "bitpanda",
+        symbol: "IS3N",
+        kind: "manualPrice",
+        pricePerUnit: 45,
+        currency: "EUR",
+        asOf: "2026-12-04",
+        createdAt: NOW,
+        updatedAt: NOW,
+      }),
+    );
+
+    const etfHolding = {
+      assetType: "etf",
+      symbol: "IS3N",
+      name: IS3N_NAME,
+      quantity: 1.11694404,
+      currentPrice: 44.883,
+      marketValue: 50.13,
+      currency: "EUR",
+      investmentCategory: "equities",
+      investmentSubcategory: "etfs",
+      classificationSource: "rule",
+      classificationRule: "bitpanda_etf",
+    };
+    await t.mutation(internal.bitpanda.syncHoldings, {
+      userId: OWNER,
+      connectionId,
+      holdings: [etfHolding],
+    });
+    const is3nOverrides = async () =>
+      (await t.run((ctx) => ctx.db.query("valuationOverrides").collect())).filter(
+        (o) => o.symbol === "IS3N",
+      );
+    expect((await is3nOverrides()).map((o) => o.holdingKey)).toEqual([etfKey]);
+
+    // An ETF key's own override is never replaced by an alias's
+    await t.run((ctx) =>
+      ctx.db.insert("valuationOverrides", {
+        userId: OWNER,
+        holdingKey: stockKey,
+        source: "bitpanda",
+        symbol: "IS3N",
+        kind: "manualPrice",
+        pricePerUnit: 1,
+        currency: "EUR",
+        asOf: "2026-12-04",
+        createdAt: NOW,
+        updatedAt: NOW,
+      }),
+    );
+    await t.mutation(internal.bitpanda.syncHoldings, {
+      userId: OWNER,
+      connectionId,
+      holdings: [etfHolding],
+    });
+    const rows = await is3nOverrides();
+    expect(rows.find((o) => o.holdingKey === etfKey)?.pricePerUnit).toBe(45);
+    expect(rows.map((o) => o.holdingKey).sort()).toEqual([etfKey, stockKey].sort());
   });
 });
 

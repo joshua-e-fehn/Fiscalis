@@ -105,13 +105,15 @@
       "plaid": "Банк",
       "snaptrade": "Брокер",
       "bitpanda": "Bitpanda",
-      "manual": "Вручную"
+      "manual": "Вручную",
+      "paypal": "PayPal"
     },
     "providerFilter": {
       "plaid": "Банки",
       "snaptrade": "Брокеры",
       "bitpanda": "Bitpanda",
-      "manual": "Вручную"
+      "manual": "Вручную",
+      "paypal": "PayPal"
     },
     "columns": {
       "source": "Источник",

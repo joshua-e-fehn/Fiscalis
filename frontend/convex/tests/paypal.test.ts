@@ -1,11 +1,13 @@
 /**
  * PayPal (ENG-328): a CSV import stores transactions and per-currency
  * balances through the one upsert, importing the same file again changes
- * nothing.
+ * nothing, and the balances count as cash in net worth in the base
+ * currency.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { computeNetWorth } from "../lib/netWorth";
 import { MAX_PAYPAL_TRANSACTIONS_PER_WRITE } from "../../../services/banking/paypal";
 import { parsePaypalCsv } from "../../../services/banking/paypalCsv";
 import { INTRUDER, NOW, OWNER, newTest, type TestConvex } from "./setup.helpers";
@@ -136,6 +138,50 @@ describe("PayPal CSV import", () => {
     expect(listed).not.toHaveProperty("session");
     expect(await owner.query(api.paypal.getConnection, { connectionId })).not.toHaveProperty("credentials");
     expect(await t.withIdentity({ subject: INTRUDER }).query(api.paypal.listConnections, {})).toEqual([]);
+  });
+});
+
+describe("PayPal balances in net worth", () => {
+  it("count as cash, in the base currency at today's rate", async () => {
+    const t = newTest();
+    await seedUsdRate(t);
+    const connectionId = await connect(t);
+    await t.withIdentity({ subject: OWNER }).mutation(api.paypal.importCsv, { connectionId, ...records });
+
+    const worth = await t.run((ctx) => computeNetWorth(ctx, OWNER));
+    expect(worth.netWorth).toBeCloseTo(646.16 + 80, 2);
+    expect(worth.byCategory.cash.bySource.paypal).toBeCloseTo(726.16, 2);
+    // A CSV balance is the user's own upload: it does not age the figure
+    expect(worth.asOf).toBeNull();
+
+    // The dollar weakens: the stored balance is revalued, not re-imported
+    await seedUsdRate(t, 2, "2026-11-16");
+    expect((await t.run((ctx) => computeNetWorth(ctx, OWNER))).netWorth).toBeCloseTo(696.16, 2);
+
+    const positions = (
+      await t.withIdentity({ subject: OWNER }).query(api.portfolio.getUnifiedPositions, {
+        provider: "paypal",
+      })
+    ).map((p) => [p.name, p.category, p.marketValue, p.currency]);
+    expect(positions).toEqual([
+      ["Privat (EUR)", "cash", 646.16, "EUR"],
+      ["Privat (USD)", "cash", 100, "USD"],
+    ]);
+    expect(
+      (await t.run((ctx) => computeNetWorth(ctx, INTRUDER))).netWorth,
+    ).toBe(0);
+  });
+
+  it("stop counting when the connection is deleted, its rows purged", async () => {
+    const t = newTest();
+    const connectionId = await connect(t);
+    const owner = t.withIdentity({ subject: OWNER });
+    await owner.mutation(api.paypal.importCsv, { connectionId, ...records });
+    await owner.mutation(api.paypal.deleteConnection, { connectionId });
+
+    expect(await rowsOf(t, connectionId)).toEqual({ transactions: [], balances: [] });
+    expect(await owner.query(api.paypal.listConnections, {})).toEqual([]);
+    expect((await t.run((ctx) => computeNetWorth(ctx, OWNER))).netWorth).toBe(0);
   });
 });
 

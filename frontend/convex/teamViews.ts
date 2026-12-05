@@ -6,7 +6,12 @@ import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
 import { readableTeamMembers } from "./lib/teams";
 import { aggregateNetWorth } from "../../services/portfolio/aggregate";
 import { combineSnapshotSeries } from "../../services/teams/teamSnapshots";
-import { overviewView, unifiedPositionsView, type UnifiedPosition } from "./portfolio";
+import {
+  holdingProviderValidator,
+  overviewView,
+  unifiedPositionsView,
+  type UnifiedPosition,
+} from "./portfolio";
 import { cashHoldingsView, categoryPositionsView, liabilitiesView } from "./categories";
 import { snapshotsOf } from "./portfolioSnapshots";
 
@@ -107,9 +112,7 @@ export const getUnifiedPositions = query({
   args: {
     ...teamArgs,
     limit: v.optional(v.number()),
-    provider: v.optional(
-      v.union(v.literal("plaid"), v.literal("snaptrade"), v.literal("bitpanda"), v.literal("manual")),
-    ),
+    provider: v.optional(holdingProviderValidator),
   },
   handler: async (ctx, args) => {
     const team = await loadTeam(ctx, args.teamId);

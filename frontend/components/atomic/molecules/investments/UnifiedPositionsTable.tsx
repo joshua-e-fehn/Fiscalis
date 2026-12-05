@@ -48,6 +48,7 @@ import {
   PenLine,
   HandCoins,
   UserRound,
+  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -157,6 +158,7 @@ const providerIcons: Record<FinancialProvider, React.ElementType> = {
   snaptrade: Briefcase,
   bitpanda: HandCoins,
   manual: PenLine,
+  paypal: Wallet,
 };
 
 const providerColors: Record<FinancialProvider, string> = {
@@ -164,6 +166,7 @@ const providerColors: Record<FinancialProvider, string> = {
   snaptrade: "bg-indigo-500/10 text-indigo-600 border-indigo-500/20",
   bitpanda: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
   manual: "bg-purple-500/10 text-purple-600 border-purple-500/20",
+  paypal: "bg-sky-500/10 text-sky-600 border-sky-500/20",
 };
 
 /** The providers, in filter order */
@@ -179,6 +182,7 @@ const providerRoutes: Record<FinancialProvider, string> = {
   snaptrade: "/integrations/brokers",
   bitpanda: "/integrations/brokers",
   manual: "/assets/commodities/metals",
+  paypal: "/integrations/banking",
 };
 
 // Format quantity with appropriate precision, left to right in RTL too

@@ -105,13 +105,15 @@
       "plaid": "बैंकिंग",
       "snaptrade": "ब्रोकर",
       "bitpanda": "Bitpanda",
-      "manual": "मैनुअल"
+      "manual": "मैनुअल",
+      "paypal": "PayPal"
     },
     "providerFilter": {
       "plaid": "बैंकिंग",
       "snaptrade": "ब्रोकर",
       "bitpanda": "Bitpanda",
-      "manual": "मैनुअल"
+      "manual": "मैनुअल",
+      "paypal": "PayPal"
     },
     "columns": {
       "source": "स्रोत",

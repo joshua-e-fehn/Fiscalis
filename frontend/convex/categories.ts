@@ -79,8 +79,9 @@ function toCategoryPositions(holdings: LoadedHolding[]): CategoryPosition[] {
  * The manual holdings among some holdings as top-holding rows, in EUR as
  * the aggregate counts them (lib/netWorth.ts): vault items at the spot
  * mirror and cost, named like the vault pages (custom name, else the
- * catalog name), manual assets at their latest valuation, and bank depot
- * securities (derived from bank transactions, no provider row).
+ * catalog name), manual assets at their latest valuation, bank depot
+ * securities (derived from bank transactions, no provider row) and PayPal
+ * balances (one row per currency, named after the connection).
  */
 async function toManualHoldings(
   ctx: QueryCtx,
@@ -96,7 +97,11 @@ async function toManualHoldings(
         // None when valued at cost: its P/L is unknown
         costBasis: profitLossCostBase(h),
       });
-      if (h.source === "manualAsset" || h.source === "bankDepot") {
+      if (
+        h.source === "manualAsset" ||
+        h.source === "bankDepot" ||
+        h.source === "paypal"
+      ) {
         return [Promise.resolve(row(h.name))];
       }
       if (h.source !== "vault") return [];
@@ -240,6 +245,7 @@ export async function cashHoldingsView(
   let bankTotal = 0;
   let brokerCashTotal = 0;
   let bitpandaTotal = 0;
+  let paypalTotal = 0;
   let creditBalanceTotal = 0;
   for (const h of cash) {
     const { subcategory, value } = placeHolding(h);
@@ -248,19 +254,22 @@ export async function cashHoldingsView(
     else if (h.source === "brokerAccount" || h.source === "brokerPosition")
       brokerCashTotal += value;
     else if (h.source === "bitpanda") bitpandaTotal += value;
+    else if (h.source === "paypal") paypalTotal += value;
   }
 
   return {
     bankAccounts,
     brokerCash: toCategoryPositions(cash),
     brokerAccountCash,
-    // Manual assets recorded as cash (treasury bills), in EUR
+    // Manual assets recorded as cash (treasury bills) and PayPal
+    // balances, in EUR
     manualHoldings: await toManualHoldings(ctx, cash),
     summary: {
       totalValue: summary.value,
       bankTotal,
       brokerCashTotal,
       bitpandaTotal,
+      paypalTotal,
       creditBalanceTotal,
       accountCount: summary.count,
       bySubcategory: subcategoryTotals(summary),

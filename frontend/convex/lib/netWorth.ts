@@ -3,6 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import { loadFxRates } from "../fxRates";
 import {
   BASE_CURRENCY,
+  bankAccountBaseFields,
   bankAccountWithBaseFields,
   brokerAccountWithBaseFields,
   normalizeCurrency,
@@ -115,6 +116,11 @@ import {
  *   the trades settled on the bank account (imported from its CSV export,
  *   or delivered by Plaid) and valued at the lowest recent
  *   Yahoo listing of the ISIN (loadDepotHoldings).
+ * - PayPal balances (one per connection and currency, paypal.ts) are cash
+ *   in checking accounts, converted at today's rate rather than the one
+ *   stamped when stored: a CSV balance is never re-synced. A CSV balance
+ *   is the user's own upload, like a manual record, so it has no
+ *   pricedAt and does not pull asOf back.
  */
 
 type BankAccountDoc = Doc<"plaidAccounts">;
@@ -152,7 +158,14 @@ export type LoadedHolding =
   | (NormalizedHolding & { source: "vault"; doc: Doc<"vaultItems"> })
   | (NormalizedHolding & { source: "loan"; doc: Doc<"loans"> })
   | (NormalizedHolding & { source: "manualAsset"; doc: Doc<"manualAssets"> })
-  | (NormalizedHolding & { source: "bankDepot"; doc: DepotHoldingDoc });
+  | (NormalizedHolding & { source: "bankDepot"; doc: DepotHoldingDoc })
+  | (NormalizedHolding & { source: "paypal"; doc: PaypalBalanceDoc });
+
+/** A PayPal balance with what the holding shows of its connection. */
+export type PaypalBalanceDoc = Doc<"paypalBalances"> & {
+  connectionSource: Doc<"paypalConnections">["source"];
+  accountType: Doc<"paypalConnections">["accountType"];
+};
 
 /**
  * A bank depot holding (derived, not stored) with the price that values
@@ -466,6 +479,47 @@ export async function loadHoldings(
 
   // 7. Bank depot securities, from the trades settled on bank accounts
   holdings.push(...(await loadDepotHoldings(ctx, userId, now, toBaseAmount)));
+
+  // 8. PayPal balances (cash), one per connection and currency
+  const paypalBalances = await ctx.db
+    .query("paypalBalances")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  if (paypalBalances.length > 0) {
+    const connections = new Map(
+      (
+        await ctx.db
+          .query("paypalConnections")
+          .withIndex("by_user", (q) => q.eq("userId", userId))
+          .collect()
+      ).map((c) => [c._id, c]),
+    );
+    for (const raw of paypalBalances) {
+      const connection = connections.get(raw.connectionId);
+      if (!connection) continue;
+      const { exchangeRateTimestamp: _deprecated, ...base } =
+        bankAccountBaseFields(raw, rates);
+      const doc: PaypalBalanceDoc = {
+        ...raw,
+        ...base,
+        connectionSource: connection.source,
+        accountType: connection.accountType,
+      };
+      holdings.push({
+        id: doc._id,
+        key: `paypal:${doc.connectionId}:${doc.currency}`,
+        provider: "paypal",
+        source: "paypal",
+        category: "cash",
+        subcategory: "checking-accounts",
+        name: `${connection.label ?? "PayPal"} (${doc.currency})`,
+        valueBase: doc.valueInBaseCurrency ?? 0,
+        costBase: null,
+        pricedAt: connection.source === "csv" ? null : doc.updatedAt,
+        doc,
+      });
+    }
+  }
 
   return holdings;
 }

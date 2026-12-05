@@ -9,4 +9,9 @@
 /**
  * Supported financial data providers
  */
-export type FinancialProvider = "plaid" | "snaptrade" | "bitpanda" | "manual";
+export type FinancialProvider =
+  | "plaid"
+  | "snaptrade"
+  | "bitpanda"
+  | "manual"
+  | "paypal";

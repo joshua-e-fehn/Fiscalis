@@ -229,6 +229,31 @@
         "submit": "Connect",
         "connecting": "Checking with PayPal…",
         "connected": "Connected. The first sync reads up to three years of transactions and can take a few minutes."
+      },
+      "openBanking": {
+        "connect": "Connect PayPal",
+        "title": "Connect PayPal through open banking",
+        "description": "Fiscalis reads your PayPal balances and the last 90 days of transactions through Enable Banking, a licensed account information service. You sign in at PayPal; Fiscalis never sees your password. Access lasts 180 days, then you reconnect.",
+        "country": "Country of your PayPal account",
+        "label": "Name (optional)",
+        "labelPlaceholder": "e.g. PayPal personal",
+        "submit": "Continue to PayPal",
+        "redirecting": "Opening PayPal…",
+        "reconnect": "Reconnect",
+        "reconnectNamed": "Reconnect {name}",
+        "reconnectTitle": "Reconnect {name}",
+        "reconnectDescription": "Sign in at PayPal again to renew access for another 180 days. Your balances and transactions stay.",
+        "consentEnds": "{days, plural, one {Access ends in # day ({date})} other {Access ends in # days ({date})}}. Reconnect to keep syncing.",
+        "consentEnded": "Access has ended. Reconnect to sync again.",
+        "callback": {
+          "title": "Connecting PayPal",
+          "subtitle": "Back from PayPal",
+          "working": "Finishing the connection with PayPal…",
+          "done": "PayPal is connected. The first sync is running.",
+          "cancelled": "The connection was cancelled at PayPal. Nothing was stored.",
+          "missing": "This page needs the answer PayPal sends back. Start connecting from the banking page.",
+          "back": "Back to banking"
+        }
       }
     }
   },

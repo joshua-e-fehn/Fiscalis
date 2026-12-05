@@ -343,3 +343,18 @@ export function useConnectPaypalApi() {
 export function useSyncPaypalConnection() {
   return useAction(api.actions.paypal.syncConnection);
 }
+
+/** Whether the user may connect PayPal through Enable Banking (gated, ENG-330). */
+export function useEnableBankingAvailable() {
+  return useQuery(api.paypal.enableBankingAvailable);
+}
+
+/** Start (or, with a connection id, renew) PayPal's consent through Enable Banking. */
+export function useStartEnableBankingAuth() {
+  return useAction(api.actions.enableBanking.startAuth);
+}
+
+/** Finish the Enable Banking authorization on the callback page. */
+export function useCompleteEnableBankingAuth() {
+  return useAction(api.actions.enableBanking.completeAuth);
+}

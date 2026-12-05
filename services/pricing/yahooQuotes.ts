@@ -51,7 +51,11 @@ export function searchHits(payload: unknown): YahooSearchHit[] {
   );
 }
 
-/** A chart response's last price as a listing; null when it has none. */
+/**
+ * A chart response's last price as a listing; null when it has none. The
+ * quote type is the search hit's when given, else the chart's own
+ * `instrumentType`; the name is the listing's long name.
+ */
 export function chartListing(
   payload: unknown,
   quoteType?: string,
@@ -61,6 +65,11 @@ export function chartListing(
   const meta = isRecord(result) ? result.meta : undefined;
   if (!isRecord(meta)) return null;
   const { symbol, regularMarketPrice, currency, regularMarketTime } = meta;
+  const type =
+    quoteType ?? (typeof meta.instrumentType === "string" ? meta.instrumentType : undefined);
+  const name = [meta.longName, meta.shortName].find(
+    (n): n is string => typeof n === "string" && n.trim() !== "",
+  );
   if (
     typeof symbol !== "string" ||
     typeof regularMarketPrice !== "number" ||
@@ -74,6 +83,7 @@ export function chartListing(
     price: regularMarketPrice,
     currency,
     marketTime: regularMarketTime * 1000,
-    ...(quoteType ? { quoteType } : {}),
+    ...(type ? { quoteType: type } : {}),
+    ...(name ? { name: name.trim() } : {}),
   };
 }

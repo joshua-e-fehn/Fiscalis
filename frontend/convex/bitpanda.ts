@@ -16,7 +16,10 @@ import { requireConnectionSlot } from "./lib/plan";
 import { notify } from "./lib/notifications";
 import { connectionStatusNotification } from "../../services/notifications/notifications";
 import { ensureSyncTarget } from "./lib/syncTargets";
-import { deleteOverridesByKeyPrefix } from "./valuationOverrides";
+import {
+  adoptBitpandaOverride,
+  deleteOverridesByKeyPrefix,
+} from "./valuationOverrides";
 import {
   isInSyncWindow,
   syncWindowIndexLowerBound,
@@ -426,6 +429,12 @@ export const syncHoldings = internalMutation({
           : holding.classificationSource,
         lastSyncAt: now,
         createdAt: now,
+      });
+      // A valuation override set under the holding's former key (ENG-341)
+      await adoptBitpandaOverride(ctx, args.userId, {
+        connectionId: args.connectionId,
+        assetType: holding.assetType,
+        symbol: holding.symbol,
       });
     }
   },

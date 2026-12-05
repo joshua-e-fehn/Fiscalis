@@ -52,6 +52,30 @@ describe("chartListing", () => {
     });
   });
 
+  it("falls back to the chart's instrument type and reads its long name", () => {
+    expect(
+      chartListing({
+        chart: {
+          result: [
+            {
+              meta: {
+                symbol: "IS3N.DE",
+                currency: "EUR",
+                regularMarketPrice: 44.883,
+                regularMarketTime: 1_796_402_159,
+                instrumentType: "ETF",
+                longName: "iShares Core MSCI EM IMI UCITS ETF USD (Acc)",
+              },
+            },
+          ],
+        },
+      }),
+    ).toMatchObject({
+      quoteType: "ETF",
+      name: "iShares Core MSCI EM IMI UCITS ETF USD (Acc)",
+    });
+  });
+
   it("is null without a price", () => {
     expect(chartListing({ chart: { result: [{ meta: { symbol: "X" } }] } })).toBeNull();
     expect(chartListing({ chart: { error: "Not Found" } })).toBeNull();

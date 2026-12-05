@@ -22,6 +22,7 @@ import {
   brokerPositionKey,
 } from "../../services/portfolio/flows";
 import { toHoldingCategory } from "../../services/portfolio/aggregate";
+import { bitpandaAliasHoldingKeys } from "../../services/bitpanda/identity";
 import {
   canOverrideValuation,
   normalizeValuationOverride,
@@ -87,6 +88,40 @@ async function findOverride(ctx: MutationCtx, userId: string, holdingKey: string
     .query("valuationOverrides")
     .withIndex("by_user_key", (q) => q.eq("userId", userId).eq("holdingKey", holdingKey))
     .unique();
+}
+
+/**
+ * Move an override set under one of a Bitpanda holding's former keys to
+ * its current key, unless that key has its own (bitpandaAliasHoldingKeys:
+ * an ETF filed as a stock keeps its override once filed as an ETF,
+ * ENG-341). Run by the sync for each holding it stores (bitpanda.ts
+ * syncHoldings); fiat takes no override.
+ */
+export async function adoptBitpandaOverride(
+  ctx: MutationCtx,
+  userId: string,
+  holding: { connectionId: string; assetType: string; symbol: string },
+): Promise<void> {
+  if (holding.assetType === "fiat") return;
+  const aliases = bitpandaAliasHoldingKeys(
+    holding.connectionId,
+    holding.assetType,
+    holding.symbol,
+  );
+  if (aliases.length === 0) return;
+  const holdingKey = bitpandaHoldingKey(
+    holding.connectionId,
+    holding.assetType,
+    holding.symbol,
+  );
+  if (await findOverride(ctx, userId, holdingKey)) return;
+  for (const alias of aliases) {
+    const override = await findOverride(ctx, userId, alias);
+    if (override) {
+      await ctx.db.patch(override._id, { holdingKey });
+      return;
+    }
+  }
 }
 
 /** Value a holding by a manual price or a model, replacing any override it has. */

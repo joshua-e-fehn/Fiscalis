@@ -1289,7 +1289,9 @@ export default defineSchema({
 	// PRICE_FEEDS seam assigns to them (services/performance/config.ts).
 	assetPrices: defineTable({
 		// yahoo: the price of an ISIN a bank depot holds (symbol = ISIN,
-		// ticker = the Yahoo listing chosen, actions/securityPrices.ts)
+		// ticker = the Yahoo listing chosen, actions/securityPrices.ts), or
+		// of a Bitpanda ETF off Bitpanda's ticker (symbol = ticker = its
+		// Xetra listing `<SYMBOL>.DE`, services/bitpanda/securityListing.ts)
 		provider: v.union(
 			v.literal("bitpanda"),
 			v.literal("snaptrade"),
@@ -1298,6 +1300,7 @@ export default defineSchema({
 		symbol: v.string(),
 		ticker: v.optional(v.string()), // SnapTrade: the ticker of the id
 		quoteType: v.optional(v.string()), // yahoo: MUTUALFUND, ETF or EQUITY
+		name: v.optional(v.string()), // yahoo Bitpanda listings: the fund's name
 		price: v.number(),
 		currency: v.string(),
 		fetchedAt: v.number(),

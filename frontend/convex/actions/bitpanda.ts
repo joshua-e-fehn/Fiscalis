@@ -1,7 +1,7 @@
 "use node";
 
 import { v } from "convex/values";
-import { action, internalAction } from "../_generated/server";
+import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { encrypt, decrypt } from "../lib/encryption";
 import {
@@ -19,7 +19,10 @@ import {
   bitpandaRecordDate,
   normalizeHoldings,
   normalizeTransactions,
+  type BitpandaHolding,
 } from "../../../services/bitpanda/normalize";
+import { applyBitpandaListings } from "../../../services/bitpanda/securityListing";
+import { fetchBitpandaListings } from "../lib/yahoo";
 import {
   bitpandaSyncCutoff,
   pageReachesCutoff,
@@ -288,8 +291,14 @@ export const syncConnectionInternal = internalAction({
             fetchTicker(),
           ]);
 
-          const normalized = normalizeHoldings(assetWallets, fiatWallets, ticker);
           const now = Date.now();
+          // ETFs off Bitpanda's ticker: typed, named and priced by their
+          // Xetra listing (ENG-341)
+          const normalized = await withListings(
+            ctx,
+            normalizeHoldings(assetWallets, fiatWallets, ticker),
+            now,
+          );
 
           const holdings = normalized.map((h) => {
             const classification = classifyBitpandaPosition({
@@ -353,6 +362,30 @@ export const syncConnectionInternal = internalAction({
     );
   },
 });
+
+/**
+ * The holdings with their Xetra listings (services/bitpanda/securityListing.ts
+ * applyBitpandaListings): read and stored for the securities the ticker
+ * left unpriced, looked up in the store for the rest. Never fails the sync.
+ */
+function withListings(
+  ctx: ActionCtx,
+  holdings: BitpandaHolding[],
+  now: number,
+): Promise<BitpandaHolding[]> {
+  return applyBitpandaListings(holdings, {
+    fetchListings: (symbols) => fetchBitpandaListings(symbols, now),
+    storeListings: async (listings) => {
+      await ctx.runMutation(internal.assetPrices.storeBitpandaListings, {
+        listings,
+      });
+    },
+    storedListings: (symbols) =>
+      ctx.runQuery(internal.assetPrices.storedBitpandaListings, { symbols }),
+    warn: (step, error) =>
+      console.warn(`Bitpanda listings (${step}):`, describeError(error)),
+  });
+}
 
 /** A windowed sync falls back to a full one after this long. */
 const BITPANDA_FULL_SYNC_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;

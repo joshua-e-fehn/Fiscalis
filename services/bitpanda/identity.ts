@@ -1,3 +1,5 @@
+import { bitpandaHoldingKey } from "../portfolio/flows";
+
 /**
  * Stable override lookup keys for Bitpanda holdings.
  *
@@ -29,4 +31,28 @@ export function getBitpandaHoldingIdentityKeys(
   }
 
   return keys;
+}
+
+/**
+ * The holding keys (services/portfolio/flows.ts bitpandaHoldingKey) a
+ * holding may have had under its alias identities: a valuation override
+ * set under one is moved to the holding's current key by the sync
+ * (valuationOverrides.ts adoptBitpandaOverride), so `stock:IS3N`'s
+ * override applies to `etf:IS3N` (ENG-341).
+ */
+export function bitpandaAliasHoldingKeys(
+  connectionId: string,
+  assetType: string,
+  symbol: string,
+): string[] {
+  return getBitpandaHoldingIdentityKeys(assetType, symbol)
+    .slice(1)
+    .map((identity) => {
+      const separator = identity.indexOf(":");
+      return bitpandaHoldingKey(
+        connectionId,
+        identity.slice(0, separator),
+        identity.slice(separator + 1),
+      );
+    });
 }

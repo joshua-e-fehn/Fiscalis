@@ -5,7 +5,10 @@ import {
   normalizeHoldings,
   normalizeTransactions,
 } from "./normalize";
-import { getBitpandaHoldingIdentityKeys } from "./identity";
+import {
+  bitpandaAliasHoldingKeys,
+  getBitpandaHoldingIdentityKeys,
+} from "./identity";
 import { classifyBitpandaPosition } from "../classification/engine";
 
 describe("normalizeHoldings", () => {
@@ -200,6 +203,13 @@ describe("Bitpanda fiat earn metadata", () => {
       "etf:IS3N",
       "stock:IS3N",
     ]);
+  });
+
+  it("names the holding keys a holding had under its aliases", () => {
+    expect(bitpandaAliasHoldingKeys("con1", "etf", "is3n")).toEqual([
+      "bitpanda:con1:stock:IS3N",
+    ]);
+    expect(bitpandaAliasHoldingKeys("con1", "crypto", "BTC")).toEqual([]);
   });
 });
 

@@ -3,7 +3,10 @@
 /**
  * Bank transactions (ENG-190): filters (account, date range, description
  * search), a paginated table in each account's currency, and the empty
- * states for no bank, no transactions yet and no matches.
+ * states for no bank, no transactions yet and no matches. PayPal
+ * transactions are merged in by date (ENG-328), badged and named by their
+ * counterparty; a PayPal connection is one more choice in the account
+ * filter.
  */
 
 import * as React from "react";
@@ -46,16 +49,19 @@ import {
   usePlaidItems,
   useTransactions,
 } from "@/hooks/convex";
+import { usePaypalConnections } from "@/hooks/convex/banking";
+import type { Id } from "@/convex/_generated/dataModel";
 import { formatCurrency } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 import {
   normalizeDateRange,
-  signedTransactionAmount,
+  rowDirection,
   transactionCurrency,
-  transactionDirection,
 } from "@/../services/banking/transactionDisplay";
 
 const ALL_ACCOUNTS = "all";
+/** Account filter values that pick a PayPal connection: `paypal:<id>`. */
+const PAYPAL_PREFIX = "paypal:";
 const SEARCH_DEBOUNCE_MS = 300;
 
 interface BankTransactionsProps {
@@ -68,6 +74,7 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
   const format = useFormatter();
   const items = usePlaidItems();
   const accounts = usePlaidAccounts();
+  const paypalConnections = usePaypalConnections();
 
   const [accountId, setAccountId] = useState(ALL_ACCOUNTS);
   const [from, setFrom] = useState("");
@@ -87,17 +94,46 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
   const filtered =
     accountId !== ALL_ACCOUNTS || !!startDate || !!endDate || !!search;
 
+  const paypalConnectionId = accountId.startsWith(PAYPAL_PREFIX)
+    ? (accountId.slice(PAYPAL_PREFIX.length) as Id<"paypalConnections">)
+    : undefined;
   const { results, status, loadMore } = useTransactions({
-    accountId: accountId === ALL_ACCOUNTS ? undefined : accountId,
+    accountId:
+      accountId === ALL_ACCOUNTS || paypalConnectionId ? undefined : accountId,
+    paypalConnectionId,
     startDate,
     endDate,
     search: search || undefined,
   });
 
+  // A filtered read can end a page with no match yet and more to read
+  // (listTransactions caps the rows a PayPal search reads per page): keep
+  // reading until a row turns up or the list is exhausted, instead of
+  // calling it "no matches"
+  const seeking =
+    results.length === 0 &&
+    (status === "CanLoadMore" || status === "LoadingMore");
+  useEffect(() => {
+    if (results.length === 0 && status === "CanLoadMore") {
+      loadMore(TRANSACTIONS_PAGE_SIZE);
+    }
+  }, [results.length, status, loadMore]);
+
   const accountsById = useMemo(
     () => new Map((accounts ?? []).map((a) => [a.accountId, a])),
     [accounts],
   );
+  const paypalNames = useMemo(
+    () =>
+      new Map<string, string>(
+        (paypalConnections ?? []).map((c) => [
+          c._id,
+          c.label ? t("paypalAccount", { name: c.label }) : t("paypal"),
+        ]),
+      ),
+    [paypalConnections, t],
+  );
+  const hasPaypal = paypalNames.size > 0;
 
   const clearFilters = () => {
     setAccountId(ALL_ACCOUNTS);
@@ -107,7 +143,13 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
     setSearch("");
   };
 
-  if (items !== undefined && items !== null && items.length === 0) {
+  if (
+    items !== undefined &&
+    items !== null &&
+    items.length === 0 &&
+    paypalConnections !== undefined &&
+    !hasPaypal
+  ) {
     return (
       <IntegrationEmptyState
         icon={Building2}
@@ -119,8 +161,8 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
     );
   }
 
-  const firstPageLoading = status === "LoadingFirstPage";
-  const empty = !firstPageLoading && results.length === 0;
+  const loading = status === "LoadingFirstPage" || seeking;
+  const empty = status === "Exhausted" && results.length === 0;
 
   if (empty && !filtered) {
     return (
@@ -164,6 +206,11 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                     : account.name}
                 </SelectItem>
               ))}
+              {[...paypalNames].map(([id, name]) => (
+                <SelectItem key={id} value={`${PAYPAL_PREFIX}${id}`}>
+                  {name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -196,7 +243,15 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
         </Button>
       </div>
 
-      {search && <p className="text-xs text-muted-foreground">{t("searchOrder")}</p>}
+      {search && (
+        <p className="text-xs text-muted-foreground">
+          {paypalConnectionId
+            ? t("searchPaypalOrder")
+            : hasPaypal
+              ? `${t("searchOrder")} ${t("searchPaypalHint")}`
+              : t("searchOrder")}
+        </p>
+      )}
 
       {empty ? (
         <IntegrationEmptyState
@@ -225,7 +280,7 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {firstPageLoading ? (
+                {loading ? (
                   <TableRow>
                     <TableCell colSpan={4} className="py-10 text-center">
                       <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
@@ -233,12 +288,23 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                   </TableRow>
                 ) : (
                   results.map((txn) => {
-                    const account = accountsById.get(txn.accountId);
-                    const credit =
-                      transactionDirection(txn.amount) === "credit";
+                    const account = txn.accountId
+                      ? accountsById.get(txn.accountId)
+                      : undefined;
+                    const accountName = txn.connectionId
+                      ? paypalNames.get(txn.connectionId)
+                      : account &&
+                        (account.mask
+                          ? `${account.name} ··${account.mask}`
+                          : account.name);
+                    const currency = transactionCurrency(
+                      txn.currency,
+                      account?.currency,
+                    );
+                    const credit = rowDirection(txn.amount) === "credit";
                     const DirectionIcon = credit ? ArrowDownLeft : ArrowUpRight;
                     return (
-                      <TableRow key={txn._id}>
+                      <TableRow key={txn.id}>
                         <TableCell className="whitespace-nowrap text-muted-foreground">
                           {format.dateTime(new Date(`${txn.date}T00:00:00Z`), {
                             dateStyle: "medium",
@@ -246,29 +312,35 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                           })}
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">
-                              {txn.merchantName ?? txn.name}
+                              {txn.title ?? t("paypal")}
                             </span>
+                            {txn.source === "paypal" && (
+                              <Badge variant="secondary">{t("paypal")}</Badge>
+                            )}
                             {txn.pending && (
                               <Badge variant="outline">{t("pending")}</Badge>
                             )}
                           </div>
-                          {txn.merchantName && txn.merchantName !== txn.name && (
+                          {txn.detail && (
                             <p className="text-xs text-muted-foreground">
-                              {txn.name}
+                              {txn.detail}
+                            </p>
+                          )}
+                          {txn.fee !== undefined && (
+                            <p className="text-xs text-muted-foreground">
+                              {t("fee", {
+                                amount: formatCurrency(txn.fee, currency),
+                              })}
                             </p>
                           )}
                           <p className="text-xs text-muted-foreground md:hidden">
-                            {account?.name}
+                            {accountName}
                           </p>
                         </TableCell>
                         <TableCell className="hidden md:table-cell text-muted-foreground">
-                          {account
-                            ? account.mask
-                              ? `${account.name} ··${account.mask}`
-                              : account.name
-                            : "—"}
+                          {accountName ?? "—"}
                         </TableCell>
                         <TableCell
                           className={cn(
@@ -282,11 +354,9 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
                               role="img"
                               aria-label={credit ? t("moneyIn") : t("moneyOut")}
                             />
-                            {formatCurrency(
-                              signedTransactionAmount(txn.amount),
-                              transactionCurrency(txn.currency, account?.currency),
-                              { showSign: true },
-                            )}
+                            {formatCurrency(txn.amount, currency, {
+                              showSign: true,
+                            })}
                           </span>
                         </TableCell>
                       </TableRow>
@@ -299,7 +369,7 @@ export function BankTransactions({ syncAction }: BankTransactionsProps) {
         </Card>
       )}
 
-      {(status === "CanLoadMore" || status === "LoadingMore") && (
+      {!seeking && (status === "CanLoadMore" || status === "LoadingMore") && (
         <div className="flex justify-center">
           <Button
             variant="outline"

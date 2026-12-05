@@ -1,7 +1,10 @@
 "use client";
 
-import { useQuery, useAction, usePaginatedQuery } from "convex/react";
+import { useQuery, useAction, useMutation } from "convex/react";
+// Streams (the merged bank + PayPal list) need the end cursor pinned
+import { usePaginatedQuery } from "convex-helpers/react";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { toActionError } from "@/lib/actionError";
 import { useState, useCallback } from "react";
 import { useLocale } from "next-intl";
@@ -264,12 +267,14 @@ export function useUpdateAllInstitutionLogos() {
 export const TRANSACTIONS_PAGE_SIZE = 50;
 
 /**
- * The signed-in user's bank transactions, newest first and paginated,
- * optionally for one account and an inclusive date range (YYYY-MM-DD).
- * With `search`, matches on the description, best match first.
+ * The signed-in user's bank and PayPal transactions, newest first and
+ * paginated, optionally for one bank account or PayPal connection and an
+ * inclusive date range (YYYY-MM-DD). With `search`, matches on the
+ * description, best match first.
  */
 export function useTransactions(filters?: {
   accountId?: string;
+  paypalConnectionId?: Id<"paypalConnections">;
   startDate?: string;
   endDate?: string;
   search?: string;
@@ -306,4 +311,25 @@ export function useSyncTransactions() {
   );
 
   return { mutate, isLoading, error };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAYPAL HOOKS (convex/paypal.ts, docs/paypal.md)
+// ═══════════════════════════════════════════════════════════════
+
+/** PayPal connections of every source, each with its balances per currency. */
+export function usePaypalConnections() {
+  return useQuery(api.paypal.listConnections);
+}
+
+export function useCreatePaypalCsvConnection() {
+  return useMutation(api.paypal.createCsvConnection);
+}
+
+export function useImportPaypalCsv() {
+  return useMutation(api.paypal.importCsv);
+}
+
+export function useDeletePaypalConnection() {
+  return useMutation(api.paypal.deleteConnection);
 }

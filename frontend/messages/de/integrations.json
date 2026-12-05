@@ -126,7 +126,12 @@
         "noTransactionsDescription": "Synchronisiere deine Transaktionen, um sie von deiner Bank abzurufen. Neue Transaktionen kommen außerdem mit der täglichen Synchronisierung hinzu.",
         "noMatchesTitle": "Keine passenden Transaktionen",
         "noMatchesDescription": "Probier ein anderes Konto, einen anderen Zeitraum oder Suchbegriff."
-      }
+      },
+      "paypal": "PayPal",
+      "paypalAccount": "PayPal · {name}",
+      "fee": "Gebühr {amount}",
+      "searchPaypalOrder": "PayPal-Ergebnisse sind nach Datum sortiert.",
+      "searchPaypalHint": "Um PayPal-Transaktionen zu durchsuchen, wähle ein PayPal-Konto."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Deine Zustimmung für diese Bank endet in # Tag} other {Deine Zustimmung für diese Bank endet in # Tagen}}",
@@ -153,6 +158,55 @@
         "units": "Stück",
         "amount": "Betrag",
         "actions": "Aktionen"
+      }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "description": "Dein PayPal-Guthaben zählt als Bargeld zu deinem Vermögen, und die Transaktionen erscheinen bei deinen Banktransaktionen. Importiere den Aktivitätsdownload von PayPal so oft du willst: Bereits importierte Transaktionen werden nicht doppelt angelegt.",
+      "import": "CSV importieren",
+      "importing": "Wird importiert…",
+      "importingPart": "Teil {part} von {parts} wird importiert…",
+      "tooLarge": "Diese Datei ist zu groß für einen PayPal-Aktivitätsdownload.",
+      "imported": "{transactions, plural, one {# Transaktion} other {# Transaktionen}} gelesen: {added} neu, {updated} aktualisiert.",
+      "empty": "Noch kein PayPal-Konto. Importiere einen Aktivitätsdownload, um eines hinzuzufügen.",
+      "fallbackLabel": "PayPal",
+      "lastImported": "Letzter Import {date}",
+      "lastSynced": "Zuletzt synchronisiert {date}",
+      "neverImported": "Noch nichts importiert",
+      "noBalance": "Noch kein Guthaben",
+      "remove": "{name} entfernen",
+      "removeTitle": "{name} entfernen?",
+      "removeDescription": "Guthaben und Transaktionen werden aus Fiscalis gelöscht. Dein PayPal-Konto bleibt unberührt, und du kannst die Datei jederzeit erneut importieren.",
+      "removing": "Wird entfernt…",
+      "sources": {
+        "csv": "CSV-Import",
+        "paypal_api": "PayPal-API",
+        "enablebanking": "Open Banking"
+      },
+      "accountTypes": {
+        "personal": "Privat",
+        "business": "Geschäftlich"
+      },
+      "help": {
+        "title": "So lädst du die CSV bei PayPal herunter",
+        "open": "Melde dich bei paypal.com an und öffne Aktivitäten → Kontoauszüge → Aktivitätsdownload (auf Englisch: Activity → Statements → Activity download).",
+        "report": "Wähle „Guthabenrelevante Zahlungen“: Nur dieser Bericht hat die Guthaben-Spalte, aus der dein PayPal-Guthaben gelesen wird.",
+        "download": "Wähle den Zeitraum und CSV als Format und erstelle den Bericht. Sobald PayPal ihn bereitgestellt hat, lade die Datei herunter.",
+        "upload": "Importiere die Datei hier. Sie wird in deinem Browser gelesen, und die E-Mail- und Lieferadressen darin werden nie hochgeladen."
+      },
+      "preview": {
+        "title": "Bereit zum Import",
+        "summary": "{transactions, plural, one {# Transaktion} other {# Transaktionen}} vom {from} bis {to}.",
+        "noTransactions": "Die Datei enthält keine Transaktionen.",
+        "skipped": "{skipped, plural, one {# Zeile konnte nicht gelesen werden und wird ausgelassen} other {# Zeilen konnten nicht gelesen werden und werden ausgelassen}}.",
+        "balances": "Guthaben am Ende der Datei: {balances}",
+        "noBalances": "Dieser Bericht hat keine Guthaben-Spalte, daher werden nur die Transaktionen importiert. Lade den Bericht „Guthabenrelevante Zahlungen“ herunter, um auch dein Guthaben zu importieren.",
+        "target": "Importieren in",
+        "newAccount": "Neues PayPal-Konto",
+        "label": "Name",
+        "labelPlaceholder": "z. B. PayPal privat",
+        "accountType": "Kontoart",
+        "confirm": "Importieren"
       }
     }
   },

@@ -12,9 +12,10 @@ through the same code, so the sources cannot drift apart.
 | PayPal REST reporting API | `paypal_api` | PR3 | business accounts with Transaction Search enabled | the user's own app client id and secret |
 | Enable Banking (PSD2) | `enablebanking` | PR4 | only user ids in `ENABLE_BANKING_ALLOWED_USER_IDS` | Enable Banking session |
 
-Status: the data model, the CSV parser and the CSV import mutation exist
-(ENG-328). The import card, the transactions list, the REST API and Enable
-Banking are still to be built. Update this file as they land.
+Status: the data model, the CSV parser, the CSV import with its card on
+the banking page and the merged transactions list exist (ENG-328). The
+REST API and Enable Banking are still to be built. Update this file as
+they land.
 
 ## Data model (`frontend/convex/schema.ts`)
 
@@ -145,11 +146,53 @@ The parser reads:
 - A transaction id that appears twice (pending, then completed) keeps its
   latest row.
 
+The import card (`frontend/components/atomic/organisms/paypalCard.tsx`, on
+`/integrations/banking`) shows what the file holds before anything is
+stored: the number of transactions and their period, rows it could not
+read, and the balance per currency, or that the report has no Balance
+column. The user then picks one of their CSV connections or names a new
+one (label, personal or business). A file the parser does not recognise
+shows `paypalCsvUnreadable`; errors from the mutation are shown through
+`useErrorMessage`. The card also explains where the export is in PayPal.
+
 `createCsvConnection` makes a `csv` connection. A CSV connection does not
 count against the plan's connection limit, like the DKB depot import. The
 synced sources do (`countConnections` in `frontend/convex/lib/plan.ts`).
 `deleteConnection` removes the balances and the connection at once, and the
 transactions in batches of 2,000 (`purgeTransactions`).
+
+## On the banking page
+
+`PaypalCard` lists every PayPal connection, whatever its source, with
+its source and account type, its balance per currency, the last import
+or sync (or its error) and a delete button, which asks first and then
+calls `deleteConnection`. A synced source adds its own connect button
+here; the list needs no change for it.
+
+## Transactions list
+
+`banking.listTransactions` returns one row shape for both tables,
+`TransactionRow` (`services/banking/transactionDisplay.ts`):
+`bankTransactionRow` and `paypalTransactionRow` map a stored row to it.
+A PayPal row is named by its counterparty (else its description or
+type), its amount is the net with the fee shown apart, and it is pending
+when its status is PayPal's word for pending in any of the sources'
+vocabularies (`isPaypalPending`). The page badges it "PayPal" and names
+the connection in the account column.
+
+- Every account: the two date indexes (`plaidTransactions.by_date`,
+  `paypalTransactions.by_user_date`) are read as streams and merged by
+  date (`mergedStream` from `convex-helpers/server/stream`), so a page
+  costs its own size whatever the mix. Stream pages need the end cursor
+  pinned, so `useTransactions` uses `usePaginatedQuery` from
+  `convex-helpers/react`.
+- One PayPal connection (`paypalConnectionId`, an account filter entry
+  `paypal:<id>` on the page): `by_connection_date`.
+- Search: the bank description search index ranks by best match, which
+  cannot be merged with a date order, so a search over every account
+  finds bank rows only and the page says so. With a PayPal connection
+  chosen, the search matches counterparty, description and type in date
+  order, reading at most 1,000 rows per page.
 
 ## PayPal REST API (PR3)
 

@@ -126,7 +126,12 @@
         "noTransactionsDescription": "Sync your transactions to fetch them from your bank. New ones also arrive with the daily sync.",
         "noMatchesTitle": "No matching transactions",
         "noMatchesDescription": "Try another account, date range or search term."
-      }
+      },
+      "paypal": "PayPal",
+      "paypalAccount": "PayPal · {name}",
+      "fee": "Fee {amount}",
+      "searchPaypalOrder": "PayPal results are sorted by date.",
+      "searchPaypalHint": "To search PayPal transactions, choose a PayPal account."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Your consent for this bank ends in # day} other {Your consent for this bank ends in # days}}",
@@ -153,6 +158,55 @@
         "units": "Units",
         "amount": "Amount",
         "actions": "Actions"
+      }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "description": "Your PayPal balances count as cash in your net worth, and the transactions appear with your bank transactions. Import PayPal's activity download as often as you like: transactions already imported are not added twice.",
+      "import": "Import CSV",
+      "importing": "Importing…",
+      "importingPart": "Importing part {part} of {parts}…",
+      "tooLarge": "This file is too large for a PayPal activity download.",
+      "imported": "{transactions, plural, one {# transaction} other {# transactions}} read: {added} new, {updated} updated.",
+      "empty": "No PayPal account yet. Import an activity download to add one.",
+      "fallbackLabel": "PayPal",
+      "lastImported": "Last import {date}",
+      "lastSynced": "Last synced {date}",
+      "neverImported": "Nothing imported yet",
+      "noBalance": "No balance yet",
+      "remove": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "Its balances and transactions are deleted from Fiscalis. Your PayPal account is not affected, and you can import the file again at any time.",
+      "removing": "Removing…",
+      "sources": {
+        "csv": "CSV import",
+        "paypal_api": "PayPal API",
+        "enablebanking": "Open banking"
+      },
+      "accountTypes": {
+        "personal": "Personal",
+        "business": "Business"
+      },
+      "help": {
+        "title": "How to download the CSV from PayPal",
+        "open": "Sign in at paypal.com and open Activity → Statements → Activity download (in German: Aktivitäten → Kontoauszüge → Aktivitätsdownload).",
+        "report": "Choose “Balance affecting” transactions: only that report has the balance column your PayPal balance is read from.",
+        "download": "Pick the period and CSV as the format and create the report. When PayPal has prepared it, download the file.",
+        "upload": "Import the file here. It is read in your browser, and the e-mail and shipping addresses in it are never uploaded."
+      },
+      "preview": {
+        "title": "Ready to import",
+        "summary": "{transactions, plural, one {# transaction} other {# transactions}} from {from} to {to}.",
+        "noTransactions": "The file has no transactions.",
+        "skipped": "{skipped, plural, one {# row} other {# rows}} could not be read and will be left out.",
+        "balances": "Balance at the end of the file: {balances}",
+        "noBalances": "This report has no balance column, so only the transactions are imported. Download the “Balance affecting” report to import your balance too.",
+        "target": "Import into",
+        "newAccount": "New PayPal account",
+        "label": "Name",
+        "labelPlaceholder": "e.g. PayPal personal",
+        "accountType": "Account type",
+        "confirm": "Import"
       }
     }
   },

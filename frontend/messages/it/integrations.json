@@ -126,7 +126,12 @@
         "noTransactionsDescription": "Sincronizza le transazioni per recuperarle dalla tua banca. Quelle nuove arrivano anche con la sincronizzazione giornaliera.",
         "noMatchesTitle": "Nessuna transazione corrispondente",
         "noMatchesDescription": "Prova un altro conto, intervallo di date o termine di ricerca."
-      }
+      },
+      "paypal": "PayPal",
+      "paypalAccount": "PayPal · {name}",
+      "fee": "Commissione {amount}",
+      "searchPaypalOrder": "I risultati PayPal sono ordinati per data.",
+      "searchPaypalHint": "Per cercare tra le transazioni PayPal, scegli un conto PayPal."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Il tuo consenso per questa banca scade tra # giorno} other {Il tuo consenso per questa banca scade tra # giorni}}",
@@ -153,6 +158,55 @@
         "units": "Quote",
         "amount": "Importo",
         "actions": "Azioni"
+      }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "description": "Il tuo saldo PayPal conta come liquidità nel tuo patrimonio, e le transazioni compaiono insieme ai movimenti bancari. Importa il download dell’attività di PayPal tutte le volte che vuoi: le transazioni già importate non vengono aggiunte due volte.",
+      "import": "Importa CSV",
+      "importing": "Importazione…",
+      "importingPart": "Importazione della parte {part} di {parts}…",
+      "tooLarge": "Questo file è troppo grande per un download dell’attività PayPal.",
+      "imported": "{transactions, plural, one {# transazione letta} other {# transazioni lette}}: {added} nuove, {updated} aggiornate.",
+      "empty": "Ancora nessun conto PayPal. Importa un download dell’attività per aggiungerne uno.",
+      "fallbackLabel": "PayPal",
+      "lastImported": "Ultima importazione {date}",
+      "lastSynced": "Ultima sincronizzazione {date}",
+      "neverImported": "Ancora niente importato",
+      "noBalance": "Ancora nessun saldo",
+      "remove": "Rimuovi {name}",
+      "removeTitle": "Rimuovere {name}?",
+      "removeDescription": "I suoi saldi e le sue transazioni vengono eliminati da Fiscalis. Il tuo conto PayPal non viene toccato, e puoi importare di nuovo il file in qualsiasi momento.",
+      "removing": "Rimozione…",
+      "sources": {
+        "csv": "Importazione CSV",
+        "paypal_api": "API PayPal",
+        "enablebanking": "Open banking"
+      },
+      "accountTypes": {
+        "personal": "Personale",
+        "business": "Business"
+      },
+      "help": {
+        "title": "Come scaricare il CSV da PayPal",
+        "open": "Accedi a paypal.com e apri Attività → Estratti conto → Download attività (in inglese: Activity → Statements → Activity download; in tedesco: Aktivitäten → Kontoauszüge → Aktivitätsdownload).",
+        "report": "Scegli le transazioni «che influiscono sul saldo»: solo quel report ha la colonna del saldo da cui viene letto il tuo saldo PayPal.",
+        "download": "Scegli il periodo e il formato CSV e crea il report. Quando PayPal lo ha preparato, scarica il file.",
+        "upload": "Importa il file qui. Viene letto nel tuo browser, e gli indirizzi e-mail e di spedizione che contiene non vengono mai caricati."
+      },
+      "preview": {
+        "title": "Pronto per l’importazione",
+        "summary": "{transactions, plural, one {# transazione} other {# transazioni}} dal {from} al {to}.",
+        "noTransactions": "Il file non contiene transazioni.",
+        "skipped": "{skipped, plural, one {# riga non leggibile verrà esclusa} other {# righe non leggibili verranno escluse}}.",
+        "balances": "Saldo alla fine del file: {balances}",
+        "noBalances": "Questo report non ha la colonna del saldo, quindi vengono importate solo le transazioni. Scarica il report «che influiscono sul saldo» per importare anche il saldo.",
+        "target": "Importa in",
+        "newAccount": "Nuovo conto PayPal",
+        "label": "Nome",
+        "labelPlaceholder": "ad es. PayPal personale",
+        "accountType": "Tipo di conto",
+        "confirm": "Importa"
       }
     }
   },

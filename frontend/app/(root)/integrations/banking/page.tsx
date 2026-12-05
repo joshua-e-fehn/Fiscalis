@@ -5,9 +5,11 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { BanksCard } from "@/components/atomic/organisms/banksCard";
 import { DepotImportCard } from "@/components/atomic/organisms/depotImportCard";
+import { PaypalCard } from "@/components/atomic/organisms/paypalCard";
 import { PlaidLinkButton } from "@/components/atomic/atoms/plaidLinkButton";
 import { PageHeader } from "@/components/atomic/molecules/investments";
 import { usePlaidAccounts, useRefreshAccounts } from "@/hooks/convex";
+import { usePaypalConnections } from "@/hooks/convex/banking";
 import { useDisplayCurrency } from "@/hooks/convex/displayCurrency";
 import { useSyncContext } from "@/providers/syncProvider";
 import {
@@ -31,6 +33,7 @@ export default function BankingPage() {
   const t = useTranslations("integrations.banking");
   const tConnection = useTranslations("integrations.connection");
   const accounts = usePlaidAccounts();
+  const paypalConnections = usePaypalConnections();
   // The totals are summed in EUR and shown in the display currency
   const {
     currency,
@@ -44,8 +47,10 @@ export default function BankingPage() {
   // Show syncing state if either local or global sync is in progress
   const isSyncing = isLocalSyncing || isGlobalSyncing;
 
-  const isLoading = accounts === undefined;
+  const isLoading = accounts === undefined || paypalConnections === undefined;
   const hasAccounts = accounts && accounts.length > 0;
+  // PayPal transactions are listed with the bank ones
+  const hasTransactions = hasAccounts || (paypalConnections?.length ?? 0) > 0;
 
   // Totals from each account's stored EUR value, in the display currency, with
   // amounts owed (credit cards, loans) subtracted from the net balance, as
@@ -104,27 +109,31 @@ export default function BankingPage() {
         title={t("title")}
         subtitle={t("subtitle")}
         actionsLoading={isLoading}
-        actions={
-          hasAccounts
+        actions={[
+          ...(hasTransactions
             ? [
                 {
                   label: t("transactions.open"),
                   href: "/integrations/banking/transactions",
-                  variant: "outline",
+                  variant: "outline" as const,
                   icon: Receipt,
                 },
+              ]
+            : []),
+          ...(hasAccounts
+            ? [
                 {
                   label: tConnection("sync"),
                   onClick: () => refreshAll(),
-                  variant: "outline",
+                  variant: "outline" as const,
                   icon: RefreshCw,
                   isLoading: isSyncing,
                   loadingLabel: tConnection("syncing"),
                   iconOnly: true,
                 },
               ]
-            : []
-        }
+            : []),
+        ]}
         customActions={<PlaidLinkButton buttonText={t("connectBank")} />}
       />
 
@@ -154,6 +163,9 @@ export default function BankingPage() {
       )}
 
       <BanksCard isSyncing={isSyncing} />
+
+      {/* PayPal balances and transactions, every source (ENG-328) */}
+      <PaypalCard />
 
       {/* DKB depot trades, which Plaid does not deliver (ENG-267) */}
       {hasAccounts && <DepotImportCard />}

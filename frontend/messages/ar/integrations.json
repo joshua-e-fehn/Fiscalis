@@ -126,7 +126,12 @@
         "noTransactionsDescription": "زامن معاملاتك لجلبها من بنكك. تصل المعاملات الجديدة أيضًا مع المزامنة اليومية.",
         "noMatchesTitle": "لا توجد معاملات مطابقة",
         "noMatchesDescription": "جرّب حسابًا آخر أو نطاقًا زمنيًا أو كلمة بحث أخرى."
-      }
+      },
+      "paypal": "PayPal",
+      "paypalAccount": "PayPal · {name}",
+      "fee": "رسوم {amount}",
+      "searchPaypalOrder": "نتائج PayPal مرتبة حسب التاريخ.",
+      "searchPaypalHint": "للبحث في معاملات PayPal، اختر حساب PayPal."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {تنتهي موافقتك لهذا البنك خلال يوم واحد} two {تنتهي موافقتك لهذا البنك خلال يومين} few {تنتهي موافقتك لهذا البنك خلال # أيام} many {تنتهي موافقتك لهذا البنك خلال # يومًا} other {تنتهي موافقتك لهذا البنك خلال # يوم}}",
@@ -153,6 +158,55 @@
         "units": "الوحدات",
         "amount": "المبلغ",
         "actions": "الإجراءات"
+      }
+    },
+    "paypal": {
+      "title": "PayPal",
+      "description": "يُحتسب رصيدك في PayPal نقدًا ضمن صافي ثروتك، وتظهر المعاملات مع معاملاتك البنكية. استورد تنزيل النشاط من PayPal كلما أردت: المعاملات المستوردة سابقًا لا تُضاف مرتين.",
+      "import": "استيراد CSV",
+      "importing": "جارٍ الاستيراد…",
+      "importingPart": "جارٍ استيراد الجزء {part} من {parts}…",
+      "tooLarge": "هذا الملف كبير جدًا بالنسبة لتنزيل نشاط PayPal.",
+      "imported": "تمت قراءة {transactions} معاملة: {added} جديدة، و{updated} محدّثة.",
+      "empty": "لا يوجد حساب PayPal بعد. استورد تنزيل نشاط لإضافة حساب.",
+      "fallbackLabel": "PayPal",
+      "lastImported": "آخر استيراد {date}",
+      "lastSynced": "آخر مزامنة {date}",
+      "neverImported": "لم يُستورد شيء بعد",
+      "noBalance": "لا يوجد رصيد بعد",
+      "remove": "إزالة {name}",
+      "removeTitle": "إزالة {name}؟",
+      "removeDescription": "تُحذف أرصدته ومعاملاته من Fiscalis. لا يتأثر حسابك في PayPal، ويمكنك استيراد الملف مجددًا في أي وقت.",
+      "removing": "جارٍ الإزالة…",
+      "sources": {
+        "csv": "استيراد CSV",
+        "paypal_api": "واجهة PayPal البرمجية",
+        "enablebanking": "الخدمات المصرفية المفتوحة"
+      },
+      "accountTypes": {
+        "personal": "شخصي",
+        "business": "تجاري"
+      },
+      "help": {
+        "title": "كيفية تنزيل ملف CSV من PayPal",
+        "open": "سجّل الدخول إلى paypal.com وافتح Activity → Statements → Activity download (بالألمانية: Aktivitäten → Kontoauszüge → Aktivitätsdownload).",
+        "report": "اختر المعاملات „Balance affecting“ (المؤثرة في الرصيد): هذا التقرير وحده فيه عمود الرصيد الذي يُقرأ منه رصيدك في PayPal.",
+        "download": "اختر الفترة وصيغة CSV وأنشئ التقرير. عندما يجهّزه PayPal، نزّل الملف.",
+        "upload": "استورد الملف هنا. يُقرأ في متصفحك، ولا تُرفع أبدًا عناوين البريد الإلكتروني والشحن الموجودة فيه."
+      },
+      "preview": {
+        "title": "جاهز للاستيراد",
+        "summary": "{transactions} معاملة من {from} إلى {to}.",
+        "noTransactions": "لا يحتوي الملف على معاملات.",
+        "skipped": "تعذّرت قراءة {skipped} صف وستُستبعد.",
+        "balances": "الرصيد في نهاية الملف: {balances}",
+        "noBalances": "لا يحتوي هذا التقرير على عمود الرصيد، لذا تُستورد المعاملات فقط. نزّل تقرير „Balance affecting“ لاستيراد رصيدك أيضًا.",
+        "target": "الاستيراد إلى",
+        "newAccount": "حساب PayPal جديد",
+        "label": "الاسم",
+        "labelPlaceholder": "مثلًا PayPal الشخصي",
+        "accountType": "نوع الحساب",
+        "confirm": "استيراد"
       }
     }
   },

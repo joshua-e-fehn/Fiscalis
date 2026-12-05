@@ -54,6 +54,12 @@ import {
   type PaypalWriteData,
 } from "../../services/banking/paypal";
 import {
+  addDays,
+  matchPaypalTransactions,
+  paypalMatchReadWindow,
+  paypalRematchSpan,
+} from "../../services/banking/paypalMatch";
+import {
   ENABLE_BANKING_AUTH_TTL_MS,
   ENABLE_BANKING_CONSENT_NOTIFY_DAYS,
   enableBankingConfig,
@@ -196,6 +202,9 @@ export async function writePaypalData(
     unchanged: 0,
     balancesChanged: 0,
   };
+  // Days with a new or changed transaction: the bank legs matched to
+  // PayPal transactions are recomputed there (scheduleRematch)
+  const changedDates: string[] = [];
 
   for (const record of data.transactions) {
     const stored = await ctx.db
@@ -215,6 +224,7 @@ export async function writePaypalData(
         importedAt: now,
         updatedAt: now,
       });
+      changedDates.push(record.date);
       result.added++;
     } else if (samePaypalTransaction(stored, record)) {
       result.unchanged++;
@@ -223,9 +233,11 @@ export async function writePaypalData(
         ...paypalTransactionPatch(record),
         updatedAt: now,
       });
+      changedDates.push(stored.date, record.date);
       result.updated++;
     }
   }
+  await scheduleRematch(ctx, userId, changedDates);
 
   const storedBalances = await ctx.db
     .query("paypalBalances")
@@ -635,17 +647,47 @@ export const replaceEnableBankingSession = internalMutation({
 // DELETION
 // ═══════════════════════════════════════════════════════════════
 
-/** Delete up to PURGE_BATCH_SIZE transactions; true when none are left. */
-async function purgeTransactionBatch(
+/** The first and last day of a connection's transactions, if it has any. */
+export async function paypalTransactionDays(
   ctx: MutationCtx,
   connectionId: Id<"paypalConnections">,
-): Promise<boolean> {
+): Promise<string[]> {
+  const byDate = () =>
+    ctx.db
+      .query("paypalTransactions")
+      .withIndex("by_connection_date", (q) => q.eq("connectionId", connectionId));
+  const [first, last] = await Promise.all([
+    byDate().order("asc").first(),
+    byDate().order("desc").first(),
+  ]);
+  return first && last ? [first.date, last.date] : [];
+}
+
+/**
+ * Delete up to PURGE_BATCH_SIZE transactions. When none are left, the
+ * bank legs matched to them over `days` are recomputed; otherwise the
+ * next batch is scheduled.
+ */
+async function purgeTransactionBatch(
+  ctx: MutationCtx,
+  userId: string,
+  connectionId: Id<"paypalConnections">,
+  days: string[],
+): Promise<void> {
   const batch = await ctx.db
     .query("paypalTransactions")
     .withIndex("by_connection_date", (q) => q.eq("connectionId", connectionId))
     .take(PURGE_BATCH_SIZE);
   for (const row of batch) await ctx.db.delete(row._id);
-  return batch.length < PURGE_BATCH_SIZE;
+  if (batch.length < PURGE_BATCH_SIZE) {
+    await scheduleRematch(ctx, userId, days);
+  } else {
+    await ctx.scheduler.runAfter(0, internal.paypal.purgeTransactions, {
+      connectionId,
+      userId,
+      days,
+    });
+  }
 }
 
 /**
@@ -664,6 +706,7 @@ export const deleteConnection = mutation({
       .withIndex("by_connection", (q) => q.eq("connectionId", connectionId))
       .collect();
     for (const b of balances) await ctx.db.delete(b._id);
+    const days = await paypalTransactionDays(ctx, connectionId);
     await ctx.db.delete(connectionId);
     // Ends the consent at PayPal too, not only in Fiscalis
     if (connection.source === "enablebanking" && connection.session) {
@@ -671,25 +714,144 @@ export const deleteConnection = mutation({
         session: connection.session,
       });
     }
-    if (!(await purgeTransactionBatch(ctx, connectionId))) {
-      await ctx.scheduler.runAfter(0, internal.paypal.purgeTransactions, {
-        connectionId,
-      });
-    }
+    await purgeTransactionBatch(ctx, userId, connectionId, days);
     if (balances.length > 0) {
       await scheduleSnapshot(ctx, userId, SNAPSHOT_SOURCE);
     }
   },
 });
 
-/** The rest of a deleted connection's transactions, batch by batch. */
+/**
+ * The rest of a deleted connection's transactions, batch by batch, then
+ * the bank legs that were matched to them (`days`: their first and last
+ * day).
+ */
 export const purgeTransactions = internalMutation({
-  args: { connectionId: v.id("paypalConnections") },
-  handler: async (ctx, { connectionId }) => {
-    if (!(await purgeTransactionBatch(ctx, connectionId))) {
-      await ctx.scheduler.runAfter(0, internal.paypal.purgeTransactions, {
-        connectionId,
-      });
-    }
+  args: {
+    connectionId: v.id("paypalConnections"),
+    userId: v.string(),
+    days: v.array(v.string()),
+  },
+  handler: async (ctx, { connectionId, userId, days }) => {
+    await purgeTransactionBatch(ctx, userId, connectionId, days);
   },
 });
+
+// ═══════════════════════════════════════════════════════════════
+// BANK LEGS OF PAYPAL PAYMENTS (ENG-331)
+// ═══════════════════════════════════════════════════════════════
+//
+// A bank transaction that is the bank leg of a PayPal transaction (a
+// purchase PayPal debited from the account, a withdrawal to it) is linked
+// to it (plaidTransactions.paypalMatchId), so the Transactions page shows
+// it as a transfer under the PayPal counterparty's name and nothing counts
+// it as spending. The matching is services/banking/paypalMatch.ts; this
+// stores its result. The links are recomputed for a span of days whenever
+// either side changes there: after a bank sync (banking.ts
+// applyTransactionChanges), after a PayPal write (writePaypalData) and
+// after a connection is deleted (purgeTransactions).
+// migrations.ts backfillPaypalMatches covers the rows stored before.
+
+/**
+ * Bank days one recomputation rewrites; a longer span goes on in a new
+ * mutation, so a backfill over years stays within a mutation's reads.
+ */
+const REMATCH_CHUNK_DAYS = 62;
+
+/**
+ * Recompute the links of the user's bank transactions dated `from`..`to`
+ * (YYYY-MM-DD), REMATCH_CHUNK_DAYS at a time. Rows whose link is already
+ * right are not written.
+ */
+export const rematchRange = internalMutation({
+  args: { userId: v.string(), from: v.string(), to: v.string() },
+  handler: async (ctx, { userId, from, to }) => {
+    const chunkEnd = addDays(from, REMATCH_CHUNK_DAYS - 1);
+    const end = chunkEnd < to ? chunkEnd : to;
+    const changed = await rematchDays(ctx, userId, from, end);
+    if (end < to) {
+      await ctx.scheduler.runAfter(0, internal.paypal.rematchRange, {
+        userId,
+        from: addDays(end, 1),
+        to,
+      });
+    }
+    return { changed };
+  },
+});
+
+async function rematchDays(
+  ctx: MutationCtx,
+  userId: string,
+  from: string,
+  to: string,
+): Promise<number> {
+  const w = paypalMatchReadWindow(from, to);
+  const [bankRows, paypalRows, accounts] = await Promise.all([
+    ctx.db
+      .query("plaidTransactions")
+      .withIndex("by_date", (q) =>
+        q.eq("userId", userId).gte("date", w.bankFrom).lte("date", w.bankTo),
+      )
+      .collect(),
+    ctx.db
+      .query("paypalTransactions")
+      .withIndex("by_user_date", (q) =>
+        q.eq("userId", userId).gte("date", w.paypalFrom).lte("date", w.paypalTo),
+      )
+      .collect(),
+    ctx.db
+      .query("plaidAccounts")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect(),
+  ]);
+  const accountCurrency = new Map(accounts.map((a) => [a.accountId, a.currency]));
+  const matches = matchPaypalTransactions(
+    bankRows.map((t) => ({
+      id: t._id,
+      date: t.date,
+      amount: t.amount,
+      currency: t.currency ?? accountCurrency.get(t.accountId),
+      name: t.name,
+      merchantName: t.merchantName,
+    })),
+    paypalRows.map((p) => ({
+      id: p._id,
+      connectionId: p.connectionId,
+      paypalTransactionId: p.paypalTransactionId,
+      date: p.date,
+      net: p.net,
+      currency: p.currency,
+      balanceImpact: p.balanceImpact,
+      referenceTransactionId: p.referenceTransactionId,
+      type: p.type,
+    })),
+  );
+
+  let changed = 0;
+  for (const t of bankRows) {
+    if (t.date < from || t.date > to) continue;
+    const paypalMatchId = matches.get(t._id);
+    if (t.paypalMatchId === paypalMatchId) continue;
+    await ctx.db.patch(t._id, { paypalMatchId });
+    changed++;
+  }
+  return changed;
+}
+
+/**
+ * Schedule the recomputation after transactions dated `dates` changed,
+ * on either side. Nothing when no date is given.
+ */
+export async function scheduleRematch(
+  ctx: MutationCtx,
+  userId: string,
+  dates: string[],
+): Promise<void> {
+  const span = paypalRematchSpan(dates);
+  if (!span) return;
+  await ctx.scheduler.runAfter(0, internal.paypal.rematchRange, {
+    userId,
+    ...span,
+  });
+}

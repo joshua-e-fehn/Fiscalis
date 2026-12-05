@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "Fee {amount}",
       "searchPaypalOrder": "PayPal results are sorted by date.",
-      "searchPaypalHint": "To search PayPal transactions, choose a PayPal account."
+      "searchPaypalHint": "To search PayPal transactions, choose a PayPal account.",
+      "paypalTransfer": "PayPal transfer",
+      "paypalTransferHint": "Money moved between this account and PayPal. The PayPal transaction shows it, so this booking is not counted as spending."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Your consent for this bank ends in # day} other {Your consent for this bank ends in # days}}",

@@ -5,7 +5,10 @@ import {
   query,
   internalMutation,
   internalQuery,
+  type MutationCtx,
+  type QueryCtx,
 } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import {
   classifyPlaidAccount,
@@ -26,6 +29,8 @@ import {
   bankAccountWithBaseFields,
 } from "../../services/finance/currency";
 import { parseSecurityTrade } from "../../services/banking/securityTrades";
+import { isPaypalBankTransaction } from "../../services/banking/paypalMatch";
+import { scheduleRematch } from "./paypal";
 import {
   bankTransactionRow,
   paypalTransactionRow,
@@ -129,6 +134,46 @@ const EMPTY_PAGE: PaginationResult<TransactionRow> = {
   continueCursor: "",
 };
 
+/**
+ * A bank transaction as a row; the bank leg of a PayPal payment
+ * (paypalMatchId, paypal.ts rematchRange) as a transfer named by its PayPal
+ * transaction. A link to a row since deleted is ignored.
+ */
+async function bankRow(
+  ctx: QueryCtx,
+  userId: string,
+  t: Doc<"plaidTransactions">,
+): Promise<TransactionRow> {
+  const paypal = t.paypalMatchId ? await ctx.db.get(t.paypalMatchId) : null;
+  return bankTransactionRow(t, paypal?.userId === userId ? paypal : undefined);
+}
+
+/**
+ * Whether a stored bank row is, or may be, the bank leg of a PayPal
+ * payment: its link is recomputed when it is written or deleted.
+ */
+function isPaypalLeg(t: Doc<"plaidTransactions">): boolean {
+  return !!t.paypalMatchId || isPaypalBankTransaction(t);
+}
+
+/**
+ * Recompute the PayPal links of the bank legs around `dates` (paypal.ts
+ * scheduleRematch) after bank rows there were written or deleted; nothing
+ * for a user without a PayPal connection.
+ */
+async function rematchPaypalLegs(
+  ctx: MutationCtx,
+  userId: string,
+  dates: string[],
+): Promise<void> {
+  if (dates.length === 0) return;
+  const paypal = await ctx.db
+    .query("paypalConnections")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .first();
+  if (paypal) await scheduleRematch(ctx, userId, dates);
+}
+
 /** Index fields both date indexes order by once userId is fixed. */
 const DATE_ORDER = ["userId", "date", "_creationTime", "_id"];
 
@@ -215,7 +260,10 @@ export const listTransactions = query({
           return q.and(from, to);
         })
         .paginate(paginationOpts);
-      return { ...page, page: page.page.map(bankTransactionRow) };
+      return {
+        ...page,
+        page: await Promise.all(page.page.map((t) => bankRow(ctx, userId, t))),
+      };
     }
 
     if (accountId) {
@@ -228,7 +276,10 @@ export const listTransactions = query({
         })
         .order("desc")
         .paginate(paginationOpts);
-      return { ...page, page: page.page.map(bankTransactionRow) };
+      return {
+        ...page,
+        page: await Promise.all(page.page.map((t) => bankRow(ctx, userId, t))),
+      };
     }
 
     // Every account: both tables by date, merged
@@ -240,7 +291,7 @@ export const listTransactions = query({
         return endDate ? from.lte("date", endDate) : from;
       })
       .order("desc")
-      .map(async (t) => bankTransactionRow(t));
+      .map(async (t) => await bankRow(ctx, userId, t));
     const paypal = stream(ctx.db, schema)
       .query("paypalTransactions")
       .withIndex("by_user_date", (q) => {
@@ -298,6 +349,9 @@ export const deleteItemData = internalMutation({
       .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
       .first();
     if (!item || item.userId !== args.userId) return;
+    // Days of deleted PayPal bank legs: a leg of another item that competed
+    // with one of them (a re-linked bank) can be linked once it is gone
+    const paypalDates: string[] = [];
 
     // Delete associated accounts
     const accounts = await ctx.db
@@ -313,6 +367,7 @@ export const deleteItemData = internalMutation({
         .collect();
 
       for (const txn of transactions) {
+        if (isPaypalLeg(txn)) paypalDates.push(txn.date);
         await ctx.db.delete(txn._id);
       }
 
@@ -321,6 +376,7 @@ export const deleteItemData = internalMutation({
 
     // Delete the item
     await ctx.db.delete(item._id);
+    await rematchPaypalLegs(ctx, args.userId, paypalDates);
 
     // Schedule a snapshot after disconnection to capture the portfolio change
     await ctx.scheduler.runAfter(0, internal.portfolioSnapshots.takeSnapshot, {
@@ -601,6 +657,9 @@ export const applyTransactionChanges = internalMutation({
   },
   handler: async (ctx, args) => {
     const now = Date.now();
+    // Days on which a bank leg of a PayPal payment changed: its link is
+    // recomputed there (rematchPaypalLegs)
+    const paypalDates: string[] = [];
 
     for (const txn of args.upserts) {
       const existing = await ctx.db
@@ -612,9 +671,11 @@ export const applyTransactionChanges = internalMutation({
       // A depot trade settled on the account (lib/netWorth.ts depot
       // holdings); cleared when a modified text no longer reads as one
       const securityIsin = parseSecurityTrade(txn.name)?.isin;
+      if (isPaypalBankTransaction(txn)) paypalDates.push(txn.date);
 
       if (existing) {
         if (existing.userId !== args.userId) continue;
+        if (isPaypalLeg(existing)) paypalDates.push(existing.date, txn.date);
         await ctx.db.patch(existing._id, { ...txn, securityIsin, syncedAt: now });
       } else {
         await ctx.db.insert("plaidTransactions", {
@@ -634,9 +695,12 @@ export const applyTransactionChanges = internalMutation({
         )
         .first();
       if (existing && existing.userId === args.userId) {
+        if (isPaypalLeg(existing)) paypalDates.push(existing.date);
         await ctx.db.delete(existing._id);
       }
     }
+
+    await rematchPaypalLegs(ctx, args.userId, paypalDates);
   },
 });
 
@@ -664,7 +728,14 @@ export const reconcileAccountTransactions = internalMutation({
       )
       .filter((q) => q.eq(q.field("userId"), args.userId))
       .take(RECONCILE_BATCH);
-    for (const txn of stale) await ctx.db.delete(txn._id);
+    // A stale row and its re-synced twin both claim the PayPal payment
+    // until the stale one goes: rematch its days once it has
+    const paypalDates: string[] = [];
+    for (const txn of stale) {
+      if (isPaypalLeg(txn)) paypalDates.push(txn.date);
+      await ctx.db.delete(txn._id);
+    }
+    await rematchPaypalLegs(ctx, args.userId, paypalDates);
     return { deleted: stale.length, more: stale.length === RECONCILE_BATCH };
   },
 });

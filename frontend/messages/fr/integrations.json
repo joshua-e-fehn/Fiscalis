@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "Frais {amount}",
       "searchPaypalOrder": "Les résultats PayPal sont triés par date.",
-      "searchPaypalHint": "Pour chercher dans les transactions PayPal, choisis un compte PayPal."
+      "searchPaypalHint": "Pour chercher dans les transactions PayPal, choisis un compte PayPal.",
+      "paypalTransfer": "Virement PayPal",
+      "paypalTransferHint": "Argent transféré entre ce compte et PayPal. La transaction PayPal le montre, cette opération n'est donc pas comptée comme une dépense."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Ton consentement pour cette banque expire dans # jour} other {Ton consentement pour cette banque expire dans # jours}}",

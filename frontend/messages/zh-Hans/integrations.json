@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "手续费 {amount}",
       "searchPaypalOrder": "PayPal 结果按日期排序。",
-      "searchPaypalHint": "要搜索 PayPal 交易，请选择一个 PayPal 账户。"
+      "searchPaypalHint": "要搜索 PayPal 交易，请选择一个 PayPal 账户。",
+      "paypalTransfer": "PayPal 转账",
+      "paypalTransferHint": "在此账户和 PayPal 之间转移的资金。PayPal 交易中已显示，因此这笔记录不计为支出。"
     },
     "consent": {
       "expiringTitle": "{days, plural, other {你对此银行的授权将在 # 天后到期}}",

@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "Gebühr {amount}",
       "searchPaypalOrder": "PayPal-Ergebnisse sind nach Datum sortiert.",
-      "searchPaypalHint": "Um PayPal-Transaktionen zu durchsuchen, wähle ein PayPal-Konto."
+      "searchPaypalHint": "Um PayPal-Transaktionen zu durchsuchen, wähle ein PayPal-Konto.",
+      "paypalTransfer": "PayPal-Überweisung",
+      "paypalTransferHint": "Geld zwischen diesem Konto und PayPal. Die PayPal-Transaktion zeigt es, deshalb zählt diese Buchung nicht als Ausgabe."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Deine Zustimmung für diese Bank endet in # Tag} other {Deine Zustimmung für diese Bank endet in # Tagen}}",

@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "Comisión {amount}",
       "searchPaypalOrder": "Los resultados de PayPal están ordenados por fecha.",
-      "searchPaypalHint": "Para buscar transacciones de PayPal, elige una cuenta de PayPal."
+      "searchPaypalHint": "Para buscar transacciones de PayPal, elige una cuenta de PayPal.",
+      "paypalTransfer": "Transferencia PayPal",
+      "paypalTransferHint": "Dinero movido entre esta cuenta y PayPal. La transacción de PayPal lo muestra, por eso este movimiento no cuenta como gasto."
     },
     "consent": {
       "expiringTitle": "{days, plural, one {Tu consentimiento para este banco termina en # día} other {Tu consentimiento para este banco termina en # días}}",

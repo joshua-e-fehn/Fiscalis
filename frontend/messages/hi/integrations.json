@@ -131,7 +131,9 @@
       "paypalAccount": "PayPal · {name}",
       "fee": "शुल्क {amount}",
       "searchPaypalOrder": "PayPal के नतीजे तारीख़ के हिसाब से क्रम में हैं।",
-      "searchPaypalHint": "PayPal लेन-देन खोजने के लिए कोई PayPal खाता चुनो।"
+      "searchPaypalHint": "PayPal लेन-देन खोजने के लिए कोई PayPal खाता चुनो।",
+      "paypalTransfer": "PayPal ट्रांसफ़र",
+      "paypalTransferHint": "इस खाते और PayPal के बीच पैसे का लेनदेन। PayPal लेनदेन में यह दिखता है, इसलिए यह प्रविष्टि खर्च में नहीं गिनी जाती।"
     },
     "consent": {
       "expiringTitle": "{days, plural, one {इस बैंक के लिए तुम्हारी सहमति # दिन में समाप्त होगी} other {इस बैंक के लिए तुम्हारी सहमति # दिनों में समाप्त होगी}}",

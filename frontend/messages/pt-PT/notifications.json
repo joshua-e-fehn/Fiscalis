@@ -42,6 +42,10 @@
       "billing": {
         "label": "Plano e pagamentos",
         "description": "O teu plano Pro começou ou terminou, ou um pagamento falhou."
+      },
+      "contractAlert": {
+        "label": "Contract alerts",
+        "description": "Price changes, overdue charges, and upcoming cancellation deadlines."
       }
     }
   },
@@ -77,6 +81,18 @@
     "billingSubscriptionEnded": {
       "title": "O teu plano Pro terminou",
       "body": "Estás agora no plano Free. Os teus dados ficam como estão; podes voltar ao Pro em Faturação."
+    },
+    "contractPriceChange": {
+      "title": "Price change detected for {name}",
+      "body": "{name} changed from {previous} to {current}. Open Contracts to review."
+    },
+    "contractOverdue": {
+      "title": "Expected charge missed for {name}",
+      "body": "No charge for {name} was seen around {date}. Check if it was paused or cancelled."
+    },
+    "contractCancellationDeadline": {
+      "title": "Cancellation deadline approaching for {name}",
+      "body": "The cancellation notice deadline for {name} is on {deadline} ({days} days left)."
     }
   },
   "email": {

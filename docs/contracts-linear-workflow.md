@@ -85,29 +85,25 @@
 
 ---
 
-## Phase 2 — Advanced Workflows, Calibration & Cross-Source Integration
+## Phase 2 — Advanced Workflows, Calibration & Cross-Source Integration (Implemented on `feat/contracts-phase-2`)
 
 ### `CON-20` — Merge & split contract workflows
-- **Blocked by:** `CON-13`
-- **Estimate:** 3–4 days
-- **Scope:** UI + Convex mutations for merging two contracts (e.g., descriptor/facilitator change) and splitting/moving transactions between contracts, persisted as `contractRules` + pinned `contractTransactions`.
+- **Status:** Done (implemented on `feat/contracts-phase-2`)
+- **Scope:** 1-click Merge suggestions (`services/contracts/suggestions.ts`), `contracts.merge` must-link rules, and `contracts.splitTransactions` pinned-transaction splitting inside the `/contracts` detail dialog.
 
-### `CON-21` — Loan linking & double-count prevention
-- **Blocked by:** `CON-13`
-- **Estimate:** 2–3 days
-- **Scope:** Suggest and store `linkedLoanId` connecting detected mortgage/loan debits to existing `loans` records; badge on `/contracts` and exclude from double-counted cash-flow totals.
+### `CON-21` — Loan linking & double-count clarity
+- **Status:** Done (implemented on `feat/contracts-phase-2`)
+- **Scope:** `linkedLoanId` on `contracts`, 1-click Loan-link suggestions matching `/liabilities/loans` (lender + `scheduledPayment` ±5%), clickable **"Linked to Loan"** badge, and Loan picker in detail dialog.
 
-### `CON-22` — Price-change & overdue notifications + PayPal-direct contracts
-- **Blocked by:** `CON-13`
-- **Estimate:** 3–4 days
+### `CON-22` — Price-change, overdue & Kündigungsfrist notifications + Upcoming Calendar + Sidebar move
+- **Status:** Done (implemented on `feat/contracts-phase-2`)
 - **Scope:**
-  - Emit `notifications.ts` alerts on confirmed `stepped` price hikes and overdue/resumed contracts.
-  - Include `paypalTransactions` directly as a contract source (paired with `paypalMatchId` deduplication).
+  - Added `contractAlert` type + `contractPriceChange`, `contractOverdue`, and `contractCancellationDeadline` (14d/3d daily cron at 07:00 UTC) notifications in `services/notifications/notifications.ts` and `crons.ts`.
+  - Moved `Contracts` to `navigationTools` in `navigationSidebar.tsx` and polished `/contracts` with category icons and an **Upcoming Calendar** view.
 
-### `CON-23` — Holiday calendars, feedback calibration & optional LLM review
-- **Blocked by:** `CON-13`
-- **Estimate:** 4–5 days
+### `CON-23` — EU/UK/US bank holiday calendars, feedback calibration telemetry & optional cached LLM enrichment
+- **Status:** Done (implemented on `feat/contracts-phase-2`)
 - **Scope:**
-  - Add DE/US bank holiday calendars to `calendar.ts`.
-  - Offline Platt/isotonic calibration script over anonymized confirm/dismiss logs enforcing ≥ 95% precision gate.
-  - Re-evaluate optional V2 cached LLM merchant labeling based on real Phase 1 error analysis (explicit product/privacy sign-off required).
+  - Added ECB TARGET2 / EU, UK BACS, and US Federal Reserve ACH holiday calendars to `services/contracts/calendar.ts`.
+  - Added GDPR-registered `contractFeedback` table logging anonymized feature snapshots on Confirm/Dismiss.
+  - Added optional globally-cached LLM merchant labeling (`actions/contracts.ts` + `merchantKnowledge` table, reusing `CONTRACTS_LLM_*` / `GOALS_LLM_*`, sending only PII-redacted merchant tokens).

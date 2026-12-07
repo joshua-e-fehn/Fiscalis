@@ -8,17 +8,36 @@ import {
   AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
+  Briefcase,
+  Building,
   CalendarClock,
+  CalendarDays,
   Check,
+  Code2,
+  Dumbbell,
   FileText,
+  GitMerge,
+  Heart,
+  Home,
   Info,
+  Landmark,
+  Link2,
+  List,
   Plus,
+  Receipt,
   RefreshCw,
   RotateCcw,
+  Scissors,
+  Shield,
   Sparkles,
+  TrainFront,
   Trash2,
   TrendingUp,
+  Tv,
+  Wifi,
   X,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Bar,
@@ -39,6 +58,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/shadcn/card";
+import { Checkbox } from "@/components/ui/shadcn/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -64,16 +84,22 @@ import {
   useContractDetail,
   useContracts,
   useContractsSummary,
+  useContractSuggestions,
   useCreateManualContract,
   useDeleteManualContract,
   useDismissContract,
+  useLinkContractLoan,
   useMarkContractCancelled,
+  useMergeContracts,
   useRequestContractRedetect,
   useRestoreContract,
+  useSplitContractTransactions,
+  useUnlinkContractLoan,
   useUpdateContractOverrides,
 } from "@/hooks/convex/contracts";
 import { useDisplayCurrency } from "@/hooks/convex/displayCurrency";
 import { formatCurrency } from "@/lib/utils/currency";
+import { computeCancellationDeadline } from "@/../services/contracts/events";
 import {
   CONTRACT_CADENCES,
   CONTRACT_CATEGORIES,
@@ -114,10 +140,79 @@ type ReasonKey =
   | "off_cycle_noise"
   | "manual";
 
+const CATEGORY_ICON: Record<
+  ContractCategory,
+  { icon: LucideIcon; className: string }
+> = {
+  subscriptions: {
+    icon: Tv,
+    className: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+  },
+  utilities: {
+    icon: Zap,
+    className: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  insurance: {
+    icon: Shield,
+    className: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  },
+  housing: {
+    icon: Home,
+    className: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+  },
+  telecom: {
+    icon: Wifi,
+    className: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
+  },
+  software: {
+    icon: Code2,
+    className: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+  },
+  memberships: {
+    icon: Dumbbell,
+    className: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+  },
+  loans: {
+    icon: Landmark,
+    className: "bg-slate-500/10 text-slate-600 dark:text-slate-300",
+  },
+  transport: {
+    icon: TrainFront,
+    className: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
+  },
+  public_fees: {
+    icon: Building,
+    className: "bg-stone-500/10 text-stone-600 dark:text-stone-300",
+  },
+  charity: {
+    icon: Heart,
+    className: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
+  },
+  salary: {
+    icon: Briefcase,
+    className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
+  retainer: {
+    icon: Receipt,
+    className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
+  rental_income: {
+    icon: Home,
+    className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  },
+  other: {
+    icon: FileText,
+    className: "bg-muted text-muted-foreground",
+  },
+};
+
+const NO_LOAN_VALUE = "__none__";
+
 export default function ContractsPage() {
   const t = useTranslations("contracts");
   const contracts = useContracts();
   const summary = useContractsSummary();
+  const suggestions = useContractSuggestions();
   const { currency: displayCurrency, fromEur, isLoading: isRateLoading } =
     useDisplayCurrency();
 
@@ -129,7 +224,12 @@ export default function ContractsPage() {
   const createManual = useCreateManualContract();
   const deleteManual = useDeleteManualContract();
   const requestRedetect = useRequestContractRedetect();
+  const mergeContracts = useMergeContracts();
+  const splitTransactions = useSplitContractTransactions();
+  const linkLoan = useLinkContractLoan();
+  const unlinkLoan = useUnlinkContractLoan();
 
+  const [viewMode, setViewMode] = useState<"list" | "upcoming">("list");
   const [directionTab, setDirectionTab] = useState<"all" | "expense" | "income">(
     "all",
   );
@@ -142,6 +242,36 @@ export default function ContractsPage() {
   const [manualOpen, setManualOpen] = useState(false);
 
   const selectedDetail = useContractDetail(selectedId);
+
+  // Detail dialog state
+  const [editName, setEditName] = useState("");
+  const [editCategory, setEditCategory] = useState<ContractCategory>("other");
+  const [editCadence, setEditCadence] = useState<ContractCadence>("monthly");
+  const [editAmount, setEditAmount] = useState("");
+  const [editNoticeDays, setEditNoticeDays] = useState("");
+  const [editEndDate, setEditEndDate] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [mergeTargetId, setMergeTargetId] = useState<string>("");
+  const [selectedTxnIds, setSelectedTxnIds] = useState<
+    Id<"contractTransactions">[]
+  >([]);
+
+  // Manual create state
+  const [newDirection, setNewDirection] = useState<ContractDirection>("expense");
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] =
+    useState<ContractCategory>("subscriptions");
+  const [newCadence, setNewCadence] = useState<ContractCadence>("monthly");
+  const [newAmount, setNewAmount] = useState("");
+  const [newCurrency, setNewCurrency] = useState("EUR");
+  const [newNextDate, setNewNextDate] = useState("");
+  const [newNoticeDays, setNewNoticeDays] = useState("");
+  const [newEndDate, setNewEndDate] = useState("");
+  const [newNotes, setNewNotes] = useState("");
+  const [creatingManual, setCreatingManual] = useState(false);
+
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   // Automatically run initial detection once for existing users who already
   // have historic Plaid/PayPal transactions before visiting /contracts.
@@ -160,28 +290,6 @@ export default function ContractsPage() {
     }
   }, [summary, requestRedetect]);
 
-  const [editName, setEditName] = useState("");
-  const [editCategory, setEditCategory] = useState<ContractCategory>("other");
-  const [editCadence, setEditCadence] = useState<ContractCadence>("monthly");
-  const [editAmount, setEditAmount] = useState("");
-  const [editNoticeDays, setEditNoticeDays] = useState("");
-  const [editEndDate, setEditEndDate] = useState("");
-  const [editNotes, setEditNotes] = useState("");
-  const [savingEdit, setSavingEdit] = useState(false);
-
-  const [newDirection, setNewDirection] = useState<ContractDirection>("expense");
-  const [newName, setNewName] = useState("");
-  const [newCategory, setNewCategory] =
-    useState<ContractCategory>("subscriptions");
-  const [newCadence, setNewCadence] = useState<ContractCadence>("monthly");
-  const [newAmount, setNewAmount] = useState("");
-  const [newCurrency, setNewCurrency] = useState("EUR");
-  const [newNextDate, setNewNextDate] = useState("");
-  const [newNoticeDays, setNewNoticeDays] = useState("");
-  const [newEndDate, setNewEndDate] = useState("");
-  const [newNotes, setNewNotes] = useState("");
-  const [creatingManual, setCreatingManual] = useState(false);
-
   const isLoading =
     contracts === undefined || summary === undefined || isRateLoading;
 
@@ -199,6 +307,8 @@ export default function ContractsPage() {
     );
     setEditEndDate(detailContract.overrides?.contractEndDate ?? "");
     setEditNotes(detailContract.overrides?.notes ?? "");
+    setMergeTargetId("");
+    setSelectedTxnIds([]);
   }, [detailContract]);
 
   const formatReasons = (reasons: string[]) =>
@@ -230,9 +340,21 @@ export default function ContractsPage() {
     }
   };
 
-  const { reviewItems, filteredContracts } = useMemo(() => {
+  const renderCategoryIcon = (category: ContractCategory) => {
+    const cfg = CATEGORY_ICON[category] ?? CATEGORY_ICON.other;
+    const Icon = cfg.icon;
+    return (
+      <div
+        className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${cfg.className}`}
+      >
+        <Icon className="h-4 w-4" />
+      </div>
+    );
+  };
+
+  const { reviewItems, filteredContracts, upcomingEvents } = useMemo(() => {
     if (!contracts) {
-      return { reviewItems: [], filteredContracts: [] };
+      return { reviewItems: [], filteredContracts: [], upcomingEvents: [] };
     }
 
     const review = contracts.filter(
@@ -241,15 +363,11 @@ export default function ContractsPage() {
 
     const main = contracts.filter((c) => {
       if (directionTab !== "all" && c.direction !== directionTab) return false;
-
-      if (statusFilter === "dismissed") {
-        return c.userStatus === "dismissed";
-      }
+      if (statusFilter === "dismissed") return c.userStatus === "dismissed";
       if (c.userStatus === "dismissed") return false;
       if (c.userStatus === "unreviewed" && c.confidenceTier === "review") {
         return false;
       }
-
       if (statusFilter === "ended") {
         return (
           c.resolvedLifecycleState === "ended" ||
@@ -264,8 +382,75 @@ export default function ContractsPage() {
       );
     });
 
-    return { reviewItems: review, filteredContracts: main };
-  }, [contracts, directionTab, statusFilter]);
+    const events: Array<{
+      id: string;
+      contractId: Id<"contracts">;
+      date: string;
+      kind: "charge" | "deadline";
+      name: string;
+      category: ContractCategory;
+      direction: ContractDirection;
+      amount?: number;
+      currency?: string;
+      daysLeft?: number;
+    }> = [];
+
+    for (const c of contracts) {
+      if (c.userStatus === "dismissed" || c.resolvedLifecycleState === "ended") {
+        continue;
+      }
+      if (c.userStatus === "unreviewed" && c.confidenceTier === "review") {
+        continue;
+      }
+      if (c.resolvedNextExpectedDate) {
+        events.push({
+          id: `charge:${c._id}`,
+          contractId: c._id,
+          date: c.resolvedNextExpectedDate,
+          kind: "charge",
+          name: c.resolvedDisplayName,
+          category: c.resolvedCategory,
+          direction: c.direction,
+          amount: c.resolvedExpectedAmount,
+          currency: c.currency,
+        });
+      }
+      const dl = computeCancellationDeadline(
+        c.overrides?.contractEndDate,
+        c.overrides?.noticePeriodDays,
+        todayIso,
+      );
+      if (dl && dl.daysUntilDeadline >= 0) {
+        events.push({
+          id: `deadline:${c._id}`,
+          contractId: c._id,
+          date: dl.deadlineIso,
+          kind: "deadline",
+          name: c.resolvedDisplayName,
+          category: c.resolvedCategory,
+          direction: c.direction,
+          daysLeft: dl.daysUntilDeadline,
+        });
+      }
+    }
+    events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+    return { reviewItems: review, filteredContracts: main, upcomingEvents: events };
+  }, [contracts, directionTab, statusFilter, todayIso]);
+
+  const totalSuggestions =
+    (suggestions?.mergeSuggestions.length ?? 0) +
+    (suggestions?.loanLinkSuggestions.length ?? 0);
+
+  const mergeableCandidates = useMemo(() => {
+    if (!contracts || !detailContract) return [];
+    return contracts.filter(
+      (c) =>
+        c._id !== detailContract._id &&
+        c.userStatus !== "dismissed" &&
+        c.direction === detailContract.direction,
+    );
+  }, [contracts, detailContract]);
 
   const handleRescan = async () => {
     setIsScanning(true);
@@ -344,6 +529,12 @@ export default function ContractsPage() {
     }
   };
 
+  const toggleTxnSelection = (id: Id<"contractTransactions">) => {
+    setSelectedTxnIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
   const chartData = useMemo(() => {
     if (!selectedDetail) return [];
     return [...selectedDetail.transactions]
@@ -398,19 +589,21 @@ export default function ContractsPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
                 {t("kpis.monthlyOutgoing")}
               </CardTitle>
-              <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                <ArrowUpRight className="h-4 w-4" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold tracking-tight">
                 {formatCurrency(
                   fromEur(summary?.monthlyOutgoingEur ?? 0),
                   displayCurrency,
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("kpis.monthlyOutgoingSub", {
                   count: summary?.activeExpenseCount ?? 0,
                   annual: formatCurrency(
@@ -424,19 +617,21 @@ export default function ContractsPage() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
                 {t("kpis.monthlyIncome")}
               </CardTitle>
-              <ArrowDownLeft className="h-4 w-4 text-muted-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <ArrowDownLeft className="h-4 w-4" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+              <div className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
                 {formatCurrency(
                   fromEur(summary?.monthlyIncomeEur ?? 0),
                   displayCurrency,
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("kpis.monthlyIncomeSub", {
                   count: summary?.activeIncomeCount ?? 0,
                 })}
@@ -446,19 +641,21 @@ export default function ContractsPage() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
                 {t("kpis.netCashflow")}
               </CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <TrendingUp className="h-4 w-4" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold tracking-tight">
                 {formatCurrency(
                   fromEur(summary?.netMonthlyEur ?? 0),
                   displayCurrency,
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("kpis.netCashflowSub")}
               </p>
             </CardContent>
@@ -466,18 +663,20 @@ export default function ContractsPage() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
                 {t("kpis.upcomingAndReview")}
               </CardTitle>
-              <CalendarClock className="h-4 w-4 text-muted-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <CalendarClock className="h-4 w-4" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-2xl font-bold tracking-tight">
                 {t("kpis.dueIn30d", {
                   count: summary?.upcoming30DaysCount ?? 0,
                 })}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t("kpis.awaitingReview", {
                   count: summary?.reviewCount ?? 0,
                 })}
@@ -541,6 +740,81 @@ export default function ContractsPage() {
         </div>
       )}
 
+      {/* Smart 1-Click Suggestions (Merge & Loan Linking) */}
+      {!isLoading && totalSuggestions > 0 && suggestions && (
+        <Card className="border-blue-200/80 dark:border-blue-900/60">
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <GitMerge className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <CardTitle className="text-base">
+                {t("suggestions.title", { count: totalSuggestions })}
+              </CardTitle>
+            </div>
+            <CardDescription>{t("suggestions.description")}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {suggestions.mergeSuggestions.map((m) => (
+              <div
+                key={`${m.primaryId}:${m.secondaryId}`}
+                className="flex flex-col gap-2 rounded-lg border bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-center gap-2.5 text-sm">
+                  <GitMerge className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  <span>
+                    {t("suggestions.mergeLabel", {
+                      primary: m.primaryName,
+                      secondary: m.secondaryName,
+                    })}
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    mergeContracts({
+                      primaryId: m.primaryId as Id<"contracts">,
+                      secondaryId: m.secondaryId as Id<"contracts">,
+                    })
+                  }
+                >
+                  <GitMerge className="h-3.5 w-3.5 me-1.5" />
+                  {t("suggestions.mergeAction")}
+                </Button>
+              </div>
+            ))}
+            {suggestions.loanLinkSuggestions.map((l) => (
+              <div
+                key={`${l.contractId}:${l.loanId}`}
+                className="flex flex-col gap-2 rounded-lg border bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-center gap-2.5 text-sm">
+                  <Link2 className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  <span>
+                    {t("suggestions.loanLabel", {
+                      contract: l.contractName,
+                      loan: l.loanName,
+                    })}
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    linkLoan({
+                      contractId: l.contractId as Id<"contracts">,
+                      loanId: l.loanId as Id<"loans">,
+                    })
+                  }
+                >
+                  <Link2 className="h-3.5 w-3.5 me-1.5" />
+                  {t("suggestions.loanAction")}
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Needs Review Inbox */}
       {!isLoading && reviewItems.length > 0 && (
         <Card className="border-amber-200 dark:border-amber-900/60">
@@ -560,28 +834,31 @@ export default function ContractsPage() {
                 className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div
-                  className="space-y-1 cursor-pointer flex-1"
+                  className="flex items-start gap-3 cursor-pointer flex-1 min-w-0"
                   onClick={() => setSelectedId(item._id)}
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">
-                      {item.resolvedDisplayName}
-                    </span>
-                    <Badge variant="outline">
-                      {t(`category.${item.resolvedCategory}`)}
-                    </Badge>
-                    <Badge variant="secondary">
-                      {t(`cadence.${item.resolvedCadence}`)}
-                    </Badge>
-                    {item.direction === "income" && (
-                      <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
-                        {t("badges.income")}
+                  {renderCategoryIcon(item.resolvedCategory)}
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium truncate">
+                        {item.resolvedDisplayName}
+                      </span>
+                      <Badge variant="outline">
+                        {t(`category.${item.resolvedCategory}`)}
                       </Badge>
-                    )}
+                      <Badge variant="secondary">
+                        {t(`cadence.${item.resolvedCadence}`)}
+                      </Badge>
+                      {item.direction === "income" && (
+                        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                          {t("badges.income")}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {`${t("row.charges", { count: item.occurrenceCount })} · ${formatReasons(item.confidenceReasons)}`}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {`${t("row.charges", { count: item.occurrenceCount })} · ${formatReasons(item.confidenceReasons)}`}
-                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-end">
@@ -620,35 +897,62 @@ export default function ContractsPage() {
         </Card>
       )}
 
-      {/* Main Contracts List */}
+      {/* Main Card: List vs Upcoming Calendar */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Tabs
-              value={directionTab}
-              onValueChange={(v) =>
-                setDirectionTab(v as "all" | "expense" | "income")
-              }
-            >
-              <TabsList>
-                <TabsTrigger value="all">{t("tabs.all")}</TabsTrigger>
-                <TabsTrigger value="expense">{t("tabs.expense")}</TabsTrigger>
-                <TabsTrigger value="income">{t("tabs.income")}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            <div className="flex items-center gap-1.5">
-              {(["active", "ended", "dismissed"] as const).map((st) => (
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-lg border p-0.5 bg-muted/40">
                 <Button
-                  key={st}
                   size="sm"
-                  variant={statusFilter === st ? "secondary" : "ghost"}
-                  onClick={() => setStatusFilter(st)}
+                  variant={viewMode === "list" ? "secondary" : "ghost"}
+                  onClick={() => setViewMode("list")}
                 >
-                  {t(`tabs.${st}`)}
+                  <List className="h-4 w-4 me-1.5" />
+                  {t("view.list")}
                 </Button>
-              ))}
+                <Button
+                  size="sm"
+                  variant={viewMode === "upcoming" ? "secondary" : "ghost"}
+                  onClick={() => setViewMode("upcoming")}
+                >
+                  <CalendarDays className="h-4 w-4 me-1.5" />
+                  {t("view.upcoming")}
+                </Button>
+              </div>
+
+              {viewMode === "list" && (
+                <Tabs
+                  value={directionTab}
+                  onValueChange={(v) =>
+                    setDirectionTab(v as "all" | "expense" | "income")
+                  }
+                >
+                  <TabsList>
+                    <TabsTrigger value="all">{t("tabs.all")}</TabsTrigger>
+                    <TabsTrigger value="expense">
+                      {t("tabs.expense")}
+                    </TabsTrigger>
+                    <TabsTrigger value="income">{t("tabs.income")}</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              )}
             </div>
+
+            {viewMode === "list" && (
+              <div className="flex items-center gap-1.5">
+                {(["active", "ended", "dismissed"] as const).map((st) => (
+                  <Button
+                    key={st}
+                    size="sm"
+                    variant={statusFilter === st ? "secondary" : "ghost"}
+                    onClick={() => setStatusFilter(st)}
+                  >
+                    {t(`tabs.${st}`)}
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
         </CardHeader>
 
@@ -659,6 +963,58 @@ export default function ContractsPage() {
                 <Skeleton key={i} className="h-16 w-full rounded-lg" />
               ))}
             </div>
+          ) : viewMode === "upcoming" ? (
+            upcomingEvents.length === 0 ? (
+              <div className="py-10 text-center text-sm text-muted-foreground">
+                {t("upcoming.empty")}
+              </div>
+            ) : (
+              <div className="divide-y">
+                {upcomingEvents.map((ev) => (
+                  <div
+                    key={ev.id}
+                    onClick={() => setSelectedId(ev.contractId)}
+                    className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between cursor-pointer hover:bg-muted/40 rounded-md px-2 -mx-2 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-mono text-xs px-2 py-1 rounded bg-muted text-muted-foreground flex-shrink-0">
+                        {ev.date}
+                      </span>
+                      {renderCategoryIcon(ev.category)}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium truncate">
+                            {ev.name}
+                          </span>
+                          {ev.kind === "deadline" ? (
+                            <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">
+                              {t("upcoming.deadlineKind")}
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline">
+                              {t("upcoming.chargeKind")}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-end font-semibold">
+                      {ev.kind === "deadline" && ev.daysLeft !== undefined ? (
+                        <span className="text-sm text-rose-600 dark:text-rose-400">
+                          {t("upcoming.deadlineCountdown", {
+                            days: ev.daysLeft,
+                          })}
+                        </span>
+                      ) : ev.amount !== undefined && ev.currency ? (
+                        <span>
+                          {`${ev.direction === "income" ? "+" : ""}${formatCurrency(ev.amount, ev.currency)}`}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
           ) : filteredContracts.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
               {t("empty.noContractsInView")}
@@ -691,47 +1047,77 @@ export default function ContractsPage() {
                       )
                     : formatCurrency(c.resolvedMonthlyEquivalent, c.currency);
 
+                const deadline = computeCancellationDeadline(
+                  c.overrides?.contractEndDate,
+                  c.overrides?.noticePeriodDays,
+                  todayIso,
+                );
+
                 return (
                   <div
                     key={c._id}
                     onClick={() => setSelectedId(c._id)}
                     className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between cursor-pointer hover:bg-muted/40 rounded-md px-2 -mx-2 transition-colors"
                   >
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium truncate">
-                          {c.resolvedDisplayName}
-                        </span>
-                        <Badge variant="outline">
-                          {t(`category.${c.resolvedCategory}`)}
-                        </Badge>
-                        {renderLifecycleBadge(c.resolvedLifecycleState)}
-                        {c.direction === "income" && (
-                          <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
-                            {t("badges.income")}
-                          </Badge>
-                        )}
-                        {c.amountModel === "stepped" && c.previousAmount && (
-                          <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30">
-                            {t("badges.priceChanged", {
-                              previous: formatCurrency(
-                                c.previousAmount,
-                                c.currency,
-                              ),
-                            })}
-                          </Badge>
-                        )}
-                        {c.overrides?.noticePeriodDays !== undefined && (
+                    <div className="flex items-start gap-3 min-w-0">
+                      {renderCategoryIcon(c.resolvedCategory)}
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium truncate">
+                            {c.resolvedDisplayName}
+                          </span>
                           <Badge variant="outline">
-                            {t("badges.noticeDays", {
-                              days: c.overrides.noticePeriodDays,
-                            })}
+                            {t(`category.${c.resolvedCategory}`)}
                           </Badge>
-                        )}
+                          {renderLifecycleBadge(c.resolvedLifecycleState)}
+                          {c.direction === "income" && (
+                            <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                              {t("badges.income")}
+                            </Badge>
+                          )}
+                          {c.linkedLoanId && (
+                            <Link
+                              href={`/liabilities/loans/${c.linkedLoanId}`}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Badge className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/25">
+                                <Link2 className="h-3 w-3 me-1" />
+                                {t("badges.linkedLoan")}
+                              </Badge>
+                            </Link>
+                          )}
+                          {c.amountModel === "stepped" && c.previousAmount && (
+                            <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30">
+                              {t("badges.priceChanged", {
+                                previous: formatCurrency(
+                                  c.previousAmount,
+                                  c.currency,
+                                ),
+                              })}
+                            </Badge>
+                          )}
+                          {deadline &&
+                          deadline.daysUntilDeadline >= 0 &&
+                          deadline.daysUntilDeadline <= 30 ? (
+                            <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30">
+                              {t("badges.deadlineSoon", {
+                                date: deadline.deadlineIso,
+                              })}
+                            </Badge>
+                          ) : (
+                            c.overrides?.noticePeriodDays !== undefined && (
+                              <Badge variant="outline">
+                                {t("badges.noticeDays", {
+                                  days: c.overrides.noticePeriodDays,
+                                })}
+                              </Badge>
+                            )
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {metaParts.join(" · ")}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {metaParts.join(" · ")}
-                      </p>
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-4">
@@ -765,7 +1151,7 @@ export default function ContractsPage() {
         </CardContent>
       </Card>
 
-      {/* Contract Detail & Edit Dialog */}
+      {/* Contract Detail, Edit, Loan Link, Merge & Split Dialog */}
       <Dialog
         open={selectedId !== null}
         onOpenChange={(open) => !open && setSelectedId(null)}
@@ -779,7 +1165,8 @@ export default function ContractsPage() {
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
+                <DialogTitle className="flex items-center gap-2.5">
+                  {renderCategoryIcon(detailContract.resolvedCategory)}
                   <span>{detailContract.resolvedDisplayName}</span>
                   {renderLifecycleBadge(detailContract.resolvedLifecycleState)}
                 </DialogTitle>
@@ -892,6 +1279,85 @@ export default function ContractsPage() {
                     onChange={(e) => setEditEndDate(e.target.value)}
                   />
                 </div>
+
+                {/* Loan Link Picker */}
+                {detailContract.direction === "expense" &&
+                  suggestions &&
+                  suggestions.activeLoans.length > 0 && (
+                    <div className="space-y-1 sm:col-span-2">
+                      <Label>{t("detail.loanLinkLabel")}</Label>
+                      <Select
+                        value={detailContract.linkedLoanId ?? NO_LOAN_VALUE}
+                        onValueChange={async (val) => {
+                          if (val === NO_LOAN_VALUE) {
+                            await unlinkLoan({ contractId: detailContract._id });
+                          } else {
+                            await linkLoan({
+                              contractId: detailContract._id,
+                              loanId: val as Id<"loans">,
+                            });
+                          }
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NO_LOAN_VALUE}>
+                            {t("detail.noLoan")}
+                          </SelectItem>
+                          {suggestions.activeLoans.map((loan) => (
+                            <SelectItem key={loan._id} value={loan._id}>
+                              {`${loan.name}${loan.lender ? ` (${loan.lender})` : ""}`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                {/* Merge with another contract */}
+                {mergeableCandidates.length > 0 && (
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label>{t("detail.mergeWithLabel")}</Label>
+                    <div className="flex gap-2">
+                      <Select
+                        value={mergeTargetId}
+                        onValueChange={setMergeTargetId}
+                      >
+                        <SelectTrigger className="flex-1">
+                          <SelectValue
+                            placeholder={t("detail.mergeSelectPlaceholder")}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {mergeableCandidates.map((cand) => (
+                            <SelectItem key={cand._id} value={cand._id}>
+                              {`${cand.resolvedDisplayName} (${formatCurrency(cand.resolvedExpectedAmount, cand.currency)})`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={!mergeTargetId}
+                        onClick={async () => {
+                          if (!mergeTargetId) return;
+                          await mergeContracts({
+                            primaryId: detailContract._id,
+                            secondaryId: mergeTargetId as Id<"contracts">,
+                          });
+                          setMergeTargetId("");
+                        }}
+                      >
+                        <GitMerge className="h-4 w-4 me-1.5" />
+                        {t("detail.mergeButton")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-1 sm:col-span-2">
                   <Label htmlFor="edit-notes">{t("detail.notes")}</Label>
                   <Textarea
@@ -904,20 +1370,46 @@ export default function ContractsPage() {
                 </div>
               </div>
 
+              {/* Matched Transactions with Split selection */}
               {selectedDetail && selectedDetail.transactions.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <h4 className="text-sm font-medium">
-                    {t("detail.matchedTransactions", {
-                      count: selectedDetail.transactions.length,
-                    })}
-                  </h4>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-medium">
+                      {t("detail.matchedTransactions", {
+                        count: selectedDetail.transactions.length,
+                      })}
+                    </h4>
+                    {selectedTxnIds.length > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          await splitTransactions({
+                            sourceContractId: detailContract._id,
+                            txnIds: selectedTxnIds,
+                          });
+                          setSelectedTxnIds([]);
+                        }}
+                      >
+                        <Scissors className="h-3.5 w-3.5 me-1.5" />
+                        {t("detail.splitSelected", {
+                          count: selectedTxnIds.length,
+                        })}
+                      </Button>
+                    )}
+                  </div>
                   <div className="max-h-40 overflow-y-auto rounded-md border divide-y text-sm">
                     {selectedDetail.transactions.map((txn) => (
                       <div
                         key={txn._id}
                         className="flex items-center justify-between px-3 py-1.5"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <Checkbox
+                            checked={selectedTxnIds.includes(txn._id)}
+                            onCheckedChange={() => toggleTxnSelection(txn._id)}
+                          />
                           <span className="font-mono text-xs text-muted-foreground">
                             {txn.date}
                           </span>

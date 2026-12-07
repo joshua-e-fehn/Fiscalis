@@ -42,6 +42,10 @@
       "billing": {
         "label": "الخطة والمدفوعات",
         "description": "بدأت خطة Pro أو انتهت، أو فشلت عملية دفع."
+      },
+      "contractAlert": {
+        "label": "Contract alerts",
+        "description": "Price changes, overdue charges, and upcoming cancellation deadlines."
       }
     }
   },
@@ -77,6 +81,18 @@
     "billingSubscriptionEnded": {
       "title": "انتهت خطة Pro الخاصة بك",
       "body": "أنت الآن على الخطة المجانية. تبقى بياناتك كما هي؛ يمكنك الترقية مجددًا من الفوترة."
+    },
+    "contractPriceChange": {
+      "title": "Price change detected for {name}",
+      "body": "{name} changed from {previous} to {current}. Open Contracts to review."
+    },
+    "contractOverdue": {
+      "title": "Expected charge missed for {name}",
+      "body": "No charge for {name} was seen around {date}. Check if it was paused or cancelled."
+    },
+    "contractCancellationDeadline": {
+      "title": "Cancellation deadline approaching for {name}",
+      "body": "The cancellation notice deadline for {name} is on {deadline} ({days} days left)."
     }
   },
   "email": {

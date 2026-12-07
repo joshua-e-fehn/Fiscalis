@@ -56,7 +56,9 @@
   "badges": {
     "income": "Income",
     "priceChanged": "Price changed from {previous}",
-    "noticeDays": "Notice: {days}d"
+    "noticeDays": "Notice: {days}d",
+    "linkedLoan": "Linked to Loan",
+    "deadlineSoon": "Cancel by {date}"
   },
   "row": {
     "nextExpected": "Next expected {date}",
@@ -126,7 +128,13 @@
     "contractEndDate": "Contract End Date",
     "notes": "Notes",
     "notesPlaceholder": "Contract number, cancellation portal, renewal notes…",
-    "matchedTransactions": "Matched Transactions ({count})"
+    "matchedTransactions": "Matched Transactions ({count})",
+    "loanLinkLabel": "Linked Loan",
+    "noLoan": "Not linked to a loan",
+    "mergeWithLabel": "Merge another contract into this one",
+    "mergeSelectPlaceholder": "Select contract to merge…",
+    "mergeButton": "Merge",
+    "splitSelected": "Split selected ({count}) into new contract"
   },
   "manualDialog": {
     "title": "Add Manual Contract",
@@ -144,5 +152,23 @@
     "noticePeriod": "Notice Period (days)",
     "contractEndDate": "Contract End Date",
     "notes": "Notes"
+  },
+  "view": {
+    "list": "List",
+    "upcoming": "Upcoming Calendar"
+  },
+  "suggestions": {
+    "title": "Smart Suggestions ({count})",
+    "description": "One-click actions to merge duplicate descriptors or link detected loan debits.",
+    "mergeLabel": "Merge \"{secondary}\" into \"{primary}\"",
+    "mergeAction": "Merge",
+    "loanLabel": "Link \"{contract}\" to loan \"{loan}\"",
+    "loanAction": "Link Loan"
+  },
+  "upcoming": {
+    "empty": "No upcoming charges or cancellation deadlines scheduled yet.",
+    "chargeKind": "Expected charge",
+    "deadlineKind": "Cancellation deadline",
+    "deadlineCountdown": "{days}d left to cancel"
   }
 }

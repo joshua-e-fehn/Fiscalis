@@ -42,6 +42,10 @@
       "billing": {
         "label": "Tarif und Zahlungen",
         "description": "Dein Pro-Tarif hat begonnen oder geendet, oder eine Zahlung ist fehlgeschlagen."
+      },
+      "contractAlert": {
+        "label": "Vertragshinweise",
+        "description": "Preisänderungen, überfällige Abbuchungen und bevorstehende Kündigungsfristen."
       }
     }
   },
@@ -77,6 +81,18 @@
     "billingSubscriptionEnded": {
       "title": "Dein Pro-Tarif ist beendet",
       "body": "Du bist jetzt im Free-Tarif. Deine Daten bleiben erhalten; unter Abrechnung kannst du jederzeit wieder upgraden."
+    },
+    "contractPriceChange": {
+      "title": "Preisänderung bei {name} erkannt",
+      "body": "{name} hat sich von {previous} auf {current} geändert. Öffne Verträge zur Prüfung."
+    },
+    "contractOverdue": {
+      "title": "Erwartete Abbuchung für {name} ausgeblieben",
+      "body": "Für {name} wurde rund um {date} keine Abbuchung gefunden. Prüfe, ob der Vertrag pausiert oder gekündigt wurde."
+    },
+    "contractCancellationDeadline": {
+      "title": "Kündigungsfrist für {name} läuft bald ab",
+      "body": "Die Kündigungsfrist für {name} endet am {deadline} (noch {days} Tage)."
     }
   },
   "email": {

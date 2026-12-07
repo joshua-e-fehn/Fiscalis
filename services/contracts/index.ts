@@ -9,7 +9,13 @@
 
 import { analyzeAmounts } from "./amount";
 import { detectCadence } from "./cadence";
-import { addMonthsClamped, formatIsoDate, parseIsoDate, rollToBusinessDay } from "./calendar";
+import {
+  addMonthsClamped,
+  formatIsoDate,
+  holidayRegionForCurrency,
+  parseIsoDate,
+  rollToBusinessDay,
+} from "./calendar";
 import { preprocessTransactions, type CanonicalTxn } from "./preprocess";
 import {
   evaluateSingleAnnualCandidate,
@@ -31,6 +37,18 @@ import {
 } from "./types";
 
 export * from "./types";
+export * from "./suggestions";
+export * from "./events";
+export * from "./merchantEnrichment";
+export {
+  bankHolidaysForYear,
+  easterSunday,
+  holidayRegionForCurrency,
+  isBankHoliday,
+  rollToBusinessDay,
+  businessDayDistance,
+  type HolidayRegion,
+} from "./calendar";
 export { normalizeDescriptor, extractSepaIdentifiers, cleanDescriptorText } from "./normalize";
 export { detectCadence } from "./cadence";
 export { preprocessTransactions } from "./preprocess";
@@ -155,8 +173,12 @@ export function detectContracts(params: {
         continue;
       }
 
-      // Stage 3: Best-of-3 hybrid cadence detection
-      const cadenceFit = detectCadence(charges.map((c) => c.effectiveDate));
+      // Stage 3: Best-of-3 hybrid cadence detection (with EU/UK/US bank holidays)
+      const holidayRegion = holidayRegionForCurrency(currency);
+      const cadenceFit = detectCadence(
+        charges.map((c) => c.effectiveDate),
+        holidayRegion,
+      );
       if (!cadenceFit) continue;
 
       const matchedCharges = cadenceFit.matchedIndices.map((idx) => charges[idx]);

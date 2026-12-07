@@ -49,6 +49,7 @@ export const USER_DATA_TABLES = [
   { table: "contractTransactions", excludedFields: [] },
   { table: "contractRules", excludedFields: [] },
   { table: "contractDetectionState", excludedFields: [] },
+  { table: "contractFeedback", excludedFields: [] },
   { table: "loans", excludedFields: [] },
   { table: "loanPayments", excludedFields: [] },
   { table: "loanScenarios", excludedFields: [] },

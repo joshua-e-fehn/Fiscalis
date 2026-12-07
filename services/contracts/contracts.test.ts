@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  bankHolidaysForYear,
+  buildMerchantEnrichmentMessages,
+  businessDayDistance,
+  computeCancellationDeadline,
+  contractCancellationDeadlineNotification,
   detectContracts,
+  easterSunday,
   extractSepaIdentifiers,
+  holidayRegionForCurrency,
+  isBankHoliday,
   normalizeDescriptor,
+  parseMerchantEnrichmentResponse,
+  redactMerchantLabel,
+  rollToBusinessDay,
+  suggestContractMerges,
+  suggestLoanLinks,
   type ContractInputTransaction,
 } from "./index";
 import { addDays, addMonthsClamped, formatIsoDate, parseIsoDate } from "./calendar";
@@ -469,5 +482,132 @@ describe("Synthetic benchmark — precision >= 95%, recall >= 85%, speed < 200ms
     expect(precision).toBeGreaterThanOrEqual(0.95);
     expect(recall).toBeGreaterThanOrEqual(0.85);
     expect(elapsedMs).toBeLessThan(200);
+  });
+});
+
+describe("Phase 2 — EU, UK & US bank holiday calendars", () => {
+  it("computes Easter and rolls EU TARGET2, UK BACS, and US ACH holidays to next business day", () => {
+    expect(easterSunday(2026)).toEqual({ year: 2026, month: 4, day: 5 });
+
+    // EU TARGET2: Good Friday (2026-04-03) -> Easter Monday (2026-04-06) -> rolls to Tue 2026-04-07
+    const goodFriday = parseIsoDate("2026-04-03")!;
+    expect(isBankHoliday(goodFriday, "EU")).toBe(true);
+    expect(isBankHoliday(goodFriday, "UK")).toBe(true);
+    expect(formatIsoDate(rollToBusinessDay(goodFriday, "EU"))).toBe("2026-04-07");
+    expect(
+      businessDayDistance(parseIsoDate("2026-04-07")!, goodFriday, "EU"),
+    ).toBe(0);
+
+    // UK Early May Bank Holiday (1st Monday of May 2026 = 2026-05-04)
+    expect(isBankHoliday(parseIsoDate("2026-05-04")!, "UK")).toBe(true);
+    expect(holidayRegionForCurrency("GBP")).toBe("UK");
+    expect(holidayRegionForCurrency("EUR")).toBe("EU");
+    expect(holidayRegionForCurrency("USD")).toBe("US");
+
+    // US Thanksgiving (4th Thursday of Nov 2026 = 2026-11-26)
+    expect(isBankHoliday(parseIsoDate("2026-11-26")!, "US")).toBe(true);
+    expect(bankHolidaysForYear(2026, "US").size).toBe(11);
+  });
+});
+
+describe("Phase 2 — Merge & Loan-link suggestions, deadlines & LLM parser", () => {
+  it("suggests merging sequential descriptor-drifted contracts", () => {
+    const merges = suggestContractMerges([
+      {
+        id: "c1",
+        direction: "expense",
+        displayName: "Spotify",
+        merchantKey: "tok:spotify",
+        cadence: "monthly",
+        expectedAmount: 10.99,
+        currency: "EUR",
+        firstChargeDate: "2025-07-10",
+        lastChargeDate: "2025-12-10",
+        userStatus: "confirmed",
+        lifecycleState: "ended",
+      },
+      {
+        id: "c2",
+        direction: "expense",
+        displayName: "Spotify AB Stockholm",
+        merchantKey: "tok:spotify ab stockholm",
+        cadence: "monthly",
+        expectedAmount: 10.99,
+        currency: "EUR",
+        firstChargeDate: "2026-01-10",
+        lastChargeDate: "2026-06-10",
+        userStatus: "unreviewed",
+        lifecycleState: "active",
+      },
+    ]);
+    expect(merges).toHaveLength(1);
+    expect(merges[0].primaryId).toBe("c2");
+    expect(merges[0].secondaryId).toBe("c1");
+    expect(merges[0].reason).toBe("descriptor_drift");
+  });
+
+  it("suggests linking a detected mortgage debit to an active loan", () => {
+    const links = suggestLoanLinks(
+      [
+        {
+          id: "c-loan",
+          direction: "expense",
+          displayName: "ING DiBa Baufinanzierung",
+          merchantKey: "tok:ing diba baufinanzierung",
+          cadence: "monthly",
+          expectedAmount: 1250,
+          currency: "EUR",
+          firstChargeDate: "2026-01-01",
+          lastChargeDate: "2026-06-01",
+          userStatus: "confirmed",
+          lifecycleState: "active",
+        },
+      ],
+      [
+        {
+          id: "loan-1",
+          name: "Home Mortgage",
+          lender: "ING DiBa",
+          scheduledPayment: 1250,
+          currency: "EUR",
+          status: "active",
+        },
+      ],
+    );
+    expect(links).toHaveLength(1);
+    expect(links[0].loanId).toBe("loan-1");
+    expect(links[0].reason).toBe("lender_and_amount");
+  });
+
+  it("computes Kündigungsfrist deadlines and triggers 14d/3d notifications", () => {
+    const info = computeCancellationDeadline("2026-12-31", 90, "2026-09-25");
+    expect(info?.deadlineIso).toBe("2026-10-02");
+    expect(info?.daysUntilDeadline).toBe(7);
+
+    const notif = contractCancellationDeadlineNotification({
+      contractId: "c1",
+      displayName: "Telekom DSL",
+      contractEndDate: "2026-12-31",
+      noticePeriodDays: 90,
+      asOfIso: "2026-09-25",
+    });
+    expect(notif?.message).toBe("contractCancellationDeadline");
+    expect(notif?.dedupeKey).toContain("14d");
+  });
+
+  it("redacts PII from merchant labels and parses strict LLM JSON output", () => {
+    expect(
+      redactMerchantLabel("allianz user@test.de DE89370400440532013000 987654"),
+    ).toBe("allianz");
+    const msgs = buildMerchantEnrichmentMessages(["tok:hetzner"]);
+    expect(msgs).toHaveLength(2);
+
+    const parsed = parseMerchantEnrichmentResponse(
+      '```json\n[{"normalizedKey":"tok:hetzner","canonicalName":"Hetzner","category":"software","isLikelyContract":true,"typicalCadence":"monthly","confidence":0.95}]\n```',
+      new Set(["tok:hetzner"]),
+    );
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].canonicalName).toBe("Hetzner");
+    expect(parsed[0].category).toBe("software");
   });
 });

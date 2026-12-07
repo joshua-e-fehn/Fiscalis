@@ -16,6 +16,7 @@ import {
   formatIsoDate,
   rollToBusinessDay,
   type CivilDate,
+  type HolidayRegion,
 } from "./calendar";
 import {
   cadenceNominalDays,
@@ -135,6 +136,7 @@ function matchWithBoundedDp(
   dates: CivilDate[],
   anchorIdx: number,
   spec: CadenceSpec,
+  holidayRegion?: HolidayRegion,
 ): { matchedIndices: number[]; residuals: number[]; expectedCycles: number } {
   const n = dates.length;
   const anchor = dates[anchorIdx];
@@ -153,7 +155,7 @@ function matchWithBoundedDp(
     const rawFromAnchor = daysBetween(anchor, dates[i]);
     const estSlot = Math.max(1, Math.round(rawFromAnchor / nominal));
     const expectedDate = advanceSlot(anchor, spec, estSlot);
-    const res = businessDayDistance(dates[i], expectedDate);
+    const res = businessDayDistance(dates[i], expectedDate, holidayRegion);
     if (Math.abs(res) > spec.toleranceDays) continue;
 
     const lossPenalty =
@@ -207,7 +209,10 @@ function matchWithBoundedDp(
  * Infer the best cadence for a sorted array of civil dates.
  * Returns `null` if fewer than 2 dates or no cadence fits within tolerance.
  */
-export function detectCadence(dates: CivilDate[]): CadenceFit | null {
+export function detectCadence(
+  dates: CivilDate[],
+  holidayRegion?: HolidayRegion,
+): CadenceFit | null {
   if (dates.length < 2) return null;
 
   const totalSpanDays = daysBetween(dates[0], dates[dates.length - 1]);
@@ -234,7 +239,7 @@ export function detectCadence(dates: CivilDate[]): CadenceFit | null {
     } | null = null;
 
     for (const anchorIdx of candidateAnchors) {
-      const res = matchWithBoundedDp(dates, anchorIdx, spec);
+      const res = matchWithBoundedDp(dates, anchorIdx, spec, holidayRegion);
       if (
         !bestForSpec ||
         res.matchedIndices.length > bestForSpec.matchedIndices.length ||
@@ -332,7 +337,9 @@ export function detectCadence(dates: CivilDate[]): CadenceFit | null {
         matchedIndices: bestForSpec.matchedIndices,
         medianResidualDays: medRes,
         anchorDay,
-        nextExpectedDate: formatIsoDate(rollToBusinessDay(nextExpected)),
+        nextExpectedDate: formatIsoDate(
+          rollToBusinessDay(nextExpected, holidayRegion),
+        ),
         toleranceDays: spec.toleranceDays,
       };
     }

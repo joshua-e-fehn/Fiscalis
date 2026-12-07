@@ -1,8 +1,8 @@
 # Contracts Recognition & Tracking — Research, Architecture & Implementation Plan
 
-> **Status:** Phase 0 implemented on branch `neon/contracts-phase-0`. Phase 1 & Phase 2 documented here for follow-up execution.
-> **Scope:** Purely transaction-derived detection of recurring outgoing contracts (subscriptions, utilities, insurance, rent, telecom, software/SaaS, memberships, loan repayments) surfaced on a new `/contracts` page.
-> **Model policy:** 100% local, deterministic/statistical detection in Phase 1 (no external LLM calls; optional LLM enrichment deferred for explicit product review in Phase 2+).
+> **Status:** Phase 0 merged (`#208`); Phase 1 implemented on branch `feat/contracts-phase-1`. Phase 2 documented here for follow-up execution.
+> **Scope:** Purely transaction-derived detection of recurring outgoing contracts **and** recurring incoming payments (salary, retainers, rental income) from **Plaid + PayPal** (`paypalMatchId` deduplicated), surfaced on a top-level `/contracts` page with optional user-entered contract terms (`noticePeriodDays` / Kündigungsfrist, `contractEndDate`, `notes`).
+> **Model policy:** 100% local, deterministic/statistical Best-of-3 Hybrid detection (civil-calendar bounded DP + Poisson null-model LLR + circular phase $\bar{R}$; periodicity-first + SEPA `MREF` + temporal-overlap-guarded 1D log-amount sub-clustering). Zero external LLM calls.
 
 ---
 

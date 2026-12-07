@@ -26,6 +26,14 @@
     "publicMarkets": "Public Markets",
     "privateMarkets": "Private Markets"
   },
+  "subcategoryPage": {
+    "tabs": {
+      "overview": "Overview",
+      "holdings": "Holdings"
+    },
+    "emptyBroker": "Connect a broker to see these holdings here.",
+    "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation."
+  },
   "realEstate": {
     "subtitle": "Track your real estate investments - residential properties, commercial holdings, REITs, and more.",
     "categories": "Property Categories"

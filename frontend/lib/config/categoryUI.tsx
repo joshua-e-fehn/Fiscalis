@@ -334,13 +334,15 @@ const GemRingIcon = ({ className }: { className?: string }) => (
 );
 
 /**
- * Where a card for a provider-fed subcategory leads (ENG-227). There are no
- * per-subcategory pages yet, so each card opens the page that already lists
- * that data: Plaid accounts, SnapTrade/Bitpanda broker accounts, or the
- * Bitpanda crypto holdings table. Subcategories no provider fills take
- * manual assets (services/portfolio/manualAssets.ts) and open the one
- * generic subcategory page, app/(root)/assets/[category]/[subcategory]
- * (ENG-229). Liabilities lead to the liabilities and loans pages.
+ * Where a card for a provider-fed subcategory leads (ENG-227). A
+ * subcategory with its own tabbed page (lib/config/subcategoryPages.ts,
+ * ENG-346: the equities) opens it at subcategoryRoute. The others open the
+ * page that already lists that data: Plaid accounts, SnapTrade/Bitpanda
+ * broker accounts, or the Bitpanda crypto holdings table. Subcategories no
+ * provider fills take manual assets (services/portfolio/manualAssets.ts)
+ * and open the one generic subcategory page,
+ * app/(root)/assets/[category]/[subcategory] (ENG-229). Liabilities lead to
+ * the liabilities and loans pages.
  */
 const BANK_ACCOUNTS_ROUTE = "/integrations/banking";
 const BROKER_ACCOUNTS_ROUTE = "/integrations/brokers";
@@ -348,10 +350,13 @@ const CRYPTO_HOLDINGS_ROUTE = "/assets/crypto/holdings";
 const LIABILITIES_ROUTE = "/liabilities";
 const LOANS_ROUTE = "/liabilities/loans";
 
-/** The generic page of a subcategory that takes manual assets. */
-export function manualAssetRoute(category: InvestmentCategory, slug: string) {
+/** A subcategory's own page: its tabbed page or the manual-asset page. */
+export function subcategoryRoute(category: InvestmentCategory, slug: string) {
   return `/assets/${category}/${slug}`;
 }
+
+/** The generic page of a subcategory that takes manual assets. */
+export const manualAssetRoute = subcategoryRoute;
 
 // ═══════════════════════════════════════════════════════════════
 // SUBCATEGORY UI DEFINITIONS (Exhaustive Records)
@@ -412,35 +417,35 @@ export const equitiesSubcategoryUI = labelled("equities", {
   stocks: {
     icon: TrendingUp,
     color: equitiesColors.stocks,
-    href: BROKER_ACCOUNTS_ROUTE,
+    href: subcategoryRoute("equities", "stocks"),
     implemented: true,
     section: "public",
   },
   etfs: {
     icon: BarChart3,
     color: equitiesColors.etfs,
-    href: BROKER_ACCOUNTS_ROUTE,
+    href: subcategoryRoute("equities", "etfs"),
     implemented: true,
     section: "public",
   },
   funds: {
     icon: PieChart,
     color: equitiesColors.funds,
-    href: BROKER_ACCOUNTS_ROUTE,
+    href: subcategoryRoute("equities", "funds"),
     implemented: true,
     section: "public",
   },
   options: {
     icon: Activity,
     color: equitiesColors.options,
-    href: BROKER_ACCOUNTS_ROUTE,
+    href: subcategoryRoute("equities", "options"),
     implemented: true,
     section: "public",
   },
   private: {
     icon: Briefcase,
     color: equitiesColors.private,
-    href: manualAssetRoute("equities", "private"),
+    href: subcategoryRoute("equities", "private"),
     implemented: true,
     section: "private",
   },

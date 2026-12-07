@@ -26,6 +26,14 @@
     "publicMarkets": "Mercados cotizados",
     "privateMarkets": "Mercados privados"
   },
+  "subcategoryPage": {
+    "tabs": {
+      "overview": "Resumen",
+      "holdings": "Posiciones"
+    },
+    "emptyBroker": "Conecta un bróker para ver aquí estas posiciones.",
+    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración."
+  },
   "realEstate": {
     "subtitle": "Sigue tus inversiones inmobiliarias: viviendas, inmuebles comerciales, SOCIMI y más.",
     "categories": "Categorías de inmuebles"

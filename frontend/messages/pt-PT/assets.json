@@ -26,6 +26,14 @@
     "publicMarkets": "Mercados públicos",
     "privateMarkets": "Mercados privados"
   },
+  "subcategoryPage": {
+    "tabs": {
+      "overview": "Resumo",
+      "holdings": "Posições"
+    },
+    "emptyBroker": "Liga uma corretora para veres aqui estas posições.",
+    "emptyManual": "Adiciona um ativo para o acompanhares aqui. Conta para o teu património líquido pela avaliação mais recente."
+  },
   "realEstate": {
     "subtitle": "Acompanha os teus investimentos imobiliários - imóveis residenciais, imóveis comerciais, REITs e mais.",
     "categories": "Categorias de imóveis"

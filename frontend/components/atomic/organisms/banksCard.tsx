@@ -178,6 +178,7 @@ export function BanksCard({}: BanksCardProps) {
                     }
                   : undefined
               }
+              transactionsDaysRequested={item.transactionsDaysRequested}
             />
           );
         })}

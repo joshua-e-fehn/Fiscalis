@@ -14,6 +14,7 @@ import {
   PiggyBank,
   Building2,
   AlertCircle,
+  History,
 } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useDeletePlaidItem, useRefreshAccounts } from "@/hooks/convex";
@@ -33,10 +34,12 @@ import {
 import { hasUserOverride } from "@/../services/classification";
 import { useCategoryLabels } from "@/lib/config/categoryUI";
 import { PlaidUpdateButton } from "@/components/atomic/atoms/plaidUpdateButton";
+import { PlaidLinkButton } from "@/components/atomic/atoms/plaidLinkButton";
 import {
   consentNotice,
   type ConsentFields,
 } from "@/../services/banking/consentExpiry";
+import { needsHistoryRelink } from "@/../services/banking/transactionSync";
 
 // Type for Convex account data, with the stored EUR value the totals read
 interface ConvexAccount extends BankAccountTotalsLike {
@@ -66,6 +69,8 @@ interface BankAccountsCardProps {
   accounts: ConvexAccount[];
   /** End of consent and expected disconnect, for the renewal notice */
   consent?: ConsentFields;
+  /** Transaction history depth requested at link time (Phase 0 contracts) */
+  transactionsDaysRequested?: number;
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -112,6 +117,45 @@ function ConsentNotice({
         </div>
       </div>
       <PlaidUpdateButton item={{ itemId, institutionName, status: "active" }} />
+    </div>
+  );
+}
+
+/**
+ * Prompts users with legacy Plaid items (linked before 730-day history was
+ * requested) to re-link so quarterly and annual contracts can be detected.
+ */
+function HistoryRelinkNotice({
+  itemId,
+  transactionsDaysRequested,
+}: {
+  itemId: string;
+  transactionsDaysRequested?: number;
+}) {
+  const t = useTranslations("integrations.banking.historyRelink");
+  if (!needsHistoryRelink(transactionsDaysRequested)) return null;
+
+  return (
+    <div
+      role="status"
+      className="mb-3 flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-blue-900 dark:bg-blue-950/20"
+    >
+      <div className="flex items-start gap-2">
+        <History className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-600 dark:text-blue-400" />
+        <div>
+          <p className="text-sm font-medium text-blue-900 dark:text-blue-200">
+            {t("title")}
+          </p>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+      </div>
+      <PlaidLinkButton
+        replacingItemId={itemId}
+        buttonText={t("action")}
+        showIcon={false}
+        variant="outline"
+        size="sm"
+      />
     </div>
   );
 }
@@ -170,6 +214,7 @@ export function BankAccountsCard({
   institutionPrimaryColor,
   accounts,
   consent,
+  transactionsDaysRequested,
 }: BankAccountsCardProps) {
   const t = useTranslations("integrations.banking");
   const tNotices = useTranslations("integrations.connectionNotices");
@@ -253,6 +298,12 @@ export function BankAccountsCard({
           itemId={itemId}
           institutionName={institutionName}
           consent={consent}
+        />
+      )}
+      {consent && (
+        <HistoryRelinkNotice
+          itemId={itemId}
+          transactionsDaysRequested={transactionsDaysRequested}
         />
       )}
       <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">

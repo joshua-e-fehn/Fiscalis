@@ -22,12 +22,18 @@ interface PlaidLinkButtonProps {
   showIcon?: boolean;
   /** Button variant */
   variant?: "default" | "outline" | "ghost" | "secondary";
+  /** Button size */
+  size?: "default" | "sm" | "lg" | "icon";
+  /** Existing Plaid itemId to replace (history re-link flow) */
+  replacingItemId?: string;
 }
 
 export function PlaidLinkButton({
   buttonText,
   showIcon = true,
   variant = "default",
+  size = "default",
+  replacingItemId,
 }: PlaidLinkButtonProps = {}) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -49,14 +55,23 @@ export function PlaidLinkButton({
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const result = await createLinkToken.mutate();
+      const result = await createLinkToken.mutate(
+        replacingItemId ? { replacingItemId } : undefined,
+      );
       setToken(result.linkToken);
     } catch (error) {
       console.error("Failed to get link token", error);
       setErrorMessage(toErrorMessage(error));
       setIsLoading(false);
     }
-  }, [token, linkOpen, isLoading, createLinkToken, toErrorMessage]);
+  }, [
+    token,
+    linkOpen,
+    isLoading,
+    createLinkToken,
+    replacingItemId,
+    toErrorMessage,
+  ]);
 
   // Reset all states
   const resetStates = useCallback(() => {
@@ -73,6 +88,7 @@ export function PlaidLinkButton({
           publicToken: public_token,
           institutionId: metadata.institution?.institution_id,
           institutionName: metadata.institution?.name,
+          ...(replacingItemId ? { replacingItemId } : {}),
         });
 
         // Show temporary success message
@@ -85,7 +101,7 @@ export function PlaidLinkButton({
         resetStates();
       }
     },
-    [exchangeTokenHook, resetStates, toErrorMessage],
+    [exchangeTokenHook, replacingItemId, resetStates, toErrorMessage],
   );
 
   // Initialize Plaid Link
@@ -130,6 +146,7 @@ export function PlaidLinkButton({
       onClick={handleConnectBank}
       disabled={isDisabled}
       variant={variant}
+      size={size}
       className="flex items-center gap-2"
     >
       {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}

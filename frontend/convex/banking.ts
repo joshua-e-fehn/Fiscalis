@@ -77,6 +77,9 @@ export const getItems = query({
       status: item.status,
       errorCode: item.errorCode,
       transactionsSyncedAt: item.transactionsSyncedAt,
+      transactionsDaysRequested: item.transactionsDaysRequested,
+      transactionsHistoryComplete: item.transactionsHistoryComplete,
+      transactionsEarliestDate: item.transactionsEarliestDate,
       consentExpiresAt: item.consentExpiresAt,
       disconnectExpectedAt: item.disconnectExpectedAt,
       createdAt: item.createdAt,
@@ -402,6 +405,10 @@ export const saveItem = internalMutation({
     institutionName: v.optional(v.string()),
     institutionLogo: v.optional(v.string()),
     institutionPrimaryColor: v.optional(v.string()),
+    transactionsDaysRequested: v.optional(v.number()),
+    // True when replacing an existing owned item (e.g. history re-link);
+    // the caller revokes and deletes the replaced item immediately after.
+    skipConnectionSlotCheck: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -419,6 +426,9 @@ export const saveItem = internalMutation({
         errorCode: undefined,
         disconnectExpectedAt: undefined,
         updatedAt: now,
+        ...(args.transactionsDaysRequested !== undefined
+          ? { transactionsDaysRequested: args.transactionsDaysRequested }
+          : {}),
         // Update logo fields if provided (they might have changed)
         ...(args.institutionLogo && { institutionLogo: args.institutionLogo }),
         ...(args.institutionPrimaryColor && {
@@ -429,8 +439,10 @@ export const saveItem = internalMutation({
     }
 
     // Atomic with the insert, so parallel connects cannot pass the limit
-    // together (ENG-199)
-    await requireConnectionSlot(ctx, args.userId);
+    // together (ENG-199), unless replacing an existing item slot
+    if (!args.skipConnectionSlotCheck) {
+      await requireConnectionSlot(ctx, args.userId);
+    }
     await ensureSyncTarget(ctx, args.userId);
     return await ctx.db.insert("plaidItems", {
       userId: args.userId,
@@ -440,6 +452,9 @@ export const saveItem = internalMutation({
       institutionName: args.institutionName,
       institutionLogo: args.institutionLogo,
       institutionPrimaryColor: args.institutionPrimaryColor,
+      ...(args.transactionsDaysRequested !== undefined
+        ? { transactionsDaysRequested: args.transactionsDaysRequested }
+        : {}),
       status: "active",
       createdAt: now,
       updatedAt: now,
@@ -638,9 +653,19 @@ const plaidTransactionValidator = v.object({
   amount: v.number(),
   currency: v.optional(v.string()),
   date: v.string(),
+  authorizedDate: v.optional(v.string()),
+  pendingTransactionId: v.optional(v.string()),
   name: v.string(),
   merchantName: v.optional(v.string()),
+  merchantEntityId: v.optional(v.string()),
   category: v.optional(v.string()),
+  pfcPrimary: v.optional(v.string()),
+  pfcDetailed: v.optional(v.string()),
+  paymentChannel: v.optional(v.string()),
+  transactionCode: v.optional(v.string()),
+  originalDescription: v.optional(v.string()),
+  counterpartyName: v.optional(v.string()),
+  counterpartyEntityId: v.optional(v.string()),
   pending: v.boolean(),
 });
 
@@ -740,9 +765,14 @@ export const reconcileAccountTransactions = internalMutation({
   },
 });
 
-/** Store an item's /transactions/sync cursor once its changes are applied. */
+/** Store an item's /transactions/sync cursor and coverage metadata once its changes are applied. */
 export const saveTransactionsCursor = internalMutation({
-  args: { itemId: v.string(), cursor: v.string() },
+  args: {
+    itemId: v.string(),
+    cursor: v.string(),
+    historyComplete: v.optional(v.boolean()),
+    earliestDate: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
     const item = await ctx.db
       .query("plaidItems")
@@ -750,9 +780,19 @@ export const saveTransactionsCursor = internalMutation({
       .first();
     if (!item) return;
     const now = Date.now();
+    const earliest =
+      args.earliestDate && item.transactionsEarliestDate
+        ? args.earliestDate < item.transactionsEarliestDate
+          ? args.earliestDate
+          : item.transactionsEarliestDate
+        : (args.earliestDate ?? item.transactionsEarliestDate);
     await ctx.db.patch(item._id, {
       transactionsCursor: args.cursor,
       transactionsSyncedAt: now,
+      ...(args.historyComplete !== undefined
+        ? { transactionsHistoryComplete: args.historyComplete }
+        : {}),
+      ...(earliest !== undefined ? { transactionsEarliestDate: earliest } : {}),
       updatedAt: now,
     });
   },

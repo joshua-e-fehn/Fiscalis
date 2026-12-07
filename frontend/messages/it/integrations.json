@@ -257,6 +257,11 @@
           "back": "Torna al banking"
         }
       }
+    },
+    "historyRelink": {
+      "title": "Estendi la cronologia delle transazioni a 2 anni",
+      "description": "Ricollega questa banca per importare fino a 24 mesi di cronologia per il rilevamento dei contratti trimestrali e annuali. La connessione esistente verrà sostituita automaticamente.",
+      "action": "Ricollega banca"
     }
   },
   "brokers": {

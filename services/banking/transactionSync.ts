@@ -12,6 +12,20 @@
  * tells the pager when it has read far enough.
  */
 
+/** Target Plaid transaction history depth (days) for quarterly/annual contract detection. */
+export const PLAID_TRANSACTIONS_DAYS_REQUESTED = 730;
+
+/**
+ * Whether an existing Plaid item should be prompted to re-link for full
+ * 24-month transaction history (Plaid does not allow raising `days_requested`
+ * after Transactions initialization on an existing item).
+ */
+export function needsHistoryRelink(
+  daysRequested: number | undefined,
+): boolean {
+  return (daysRequested ?? 0) < PLAID_TRANSACTIONS_DAYS_REQUESTED;
+}
+
 /** A transaction as stored in plaidTransactions (without user/sync fields). */
 export interface PlaidTransactionRecord {
   itemId: string;
@@ -21,9 +35,29 @@ export interface PlaidTransactionRecord {
   /** ISO 4217 code, else Plaid's unofficial code; absent when Plaid sent neither */
   currency?: string;
   date: string;
+  /** Authorization date (YYYY-MM-DD); avoids weekend/holiday posting drift */
+  authorizedDate?: string;
+  /** Pending transaction id replaced when this posted row settled */
+  pendingTransactionId?: string;
   name: string;
   merchantName?: string;
+  /** Canonical Plaid merchant entity id when available */
+  merchantEntityId?: string;
   category?: string;
+  /** Plaid personal_finance_category.primary */
+  pfcPrimary?: string;
+  /** Plaid personal_finance_category.detailed */
+  pfcDetailed?: string;
+  /** online | in store | other */
+  paymentChannel?: string;
+  /** standing order | direct debit | bill payment | transfer | atm | ... */
+  transactionCode?: string;
+  /** Raw bank remittance text (includes EU SEPA CRED/MREF/SVWZ tokens) */
+  originalDescription?: string;
+  /** Primary Plaid counterparty name */
+  counterpartyName?: string;
+  /** Primary Plaid counterparty entity id */
+  counterpartyEntityId?: string;
   pending: boolean;
 }
 
@@ -35,10 +69,23 @@ export interface PlaidTransactionLike {
   iso_currency_code?: string | null;
   unofficial_currency_code?: string | null;
   date: string;
+  authorized_date?: string | null;
+  pending_transaction_id?: string | null;
   name?: string | null;
   merchant_name?: string | null;
+  merchant_entity_id?: string | null;
   category?: string[] | null;
-  personal_finance_category?: { primary?: string | null } | null;
+  personal_finance_category?: {
+    primary?: string | null;
+    detailed?: string | null;
+  } | null;
+  payment_channel?: string | null;
+  transaction_code?: string | null;
+  original_description?: string | null;
+  counterparties?: Array<{
+    name?: string | null;
+    entity_id?: string | null;
+  }> | null;
   pending: boolean;
 }
 
@@ -50,6 +97,7 @@ export function toPlaidTransactionRecord(
   const legacyCategory = txn.category?.length
     ? txn.category.join(", ")
     : undefined;
+  const primaryCounterparty = txn.counterparties?.[0];
   return {
     itemId,
     accountId: txn.account_id,
@@ -58,12 +106,36 @@ export function toPlaidTransactionRecord(
     currency:
       txn.iso_currency_code ?? txn.unofficial_currency_code ?? undefined,
     date: txn.date,
+    ...(txn.authorized_date ? { authorizedDate: txn.authorized_date } : {}),
+    ...(txn.pending_transaction_id
+      ? { pendingTransactionId: txn.pending_transaction_id }
+      : {}),
     name: txn.name ?? txn.merchant_name ?? "",
     merchantName: txn.merchant_name ?? undefined,
+    ...(txn.merchant_entity_id
+      ? { merchantEntityId: txn.merchant_entity_id }
+      : {}),
     // The legacy hierarchy is deprecated; newer items only carry the
     // personal finance category
     category:
       legacyCategory ?? txn.personal_finance_category?.primary ?? undefined,
+    ...(txn.personal_finance_category?.primary
+      ? { pfcPrimary: txn.personal_finance_category.primary }
+      : {}),
+    ...(txn.personal_finance_category?.detailed
+      ? { pfcDetailed: txn.personal_finance_category.detailed }
+      : {}),
+    ...(txn.payment_channel ? { paymentChannel: txn.payment_channel } : {}),
+    ...(txn.transaction_code ? { transactionCode: txn.transaction_code } : {}),
+    ...(txn.original_description
+      ? { originalDescription: txn.original_description }
+      : {}),
+    ...(primaryCounterparty?.name
+      ? { counterpartyName: primaryCounterparty.name }
+      : {}),
+    ...(primaryCounterparty?.entity_id
+      ? { counterpartyEntityId: primaryCounterparty.entity_id }
+      : {}),
     pending: txn.pending,
   };
 }
@@ -172,6 +244,17 @@ export function newestDate(dates: string[]): string | undefined {
     const time = Date.parse(iso);
     if (!Number.isFinite(time)) continue;
     if (!best || time > best.time) best = { iso, time };
+  }
+  return best?.iso;
+}
+
+/** The earliest ISO date among the records, or undefined when none parse. */
+export function earliestDate(dates: string[]): string | undefined {
+  let best: { iso: string; time: number } | undefined;
+  for (const iso of dates) {
+    const time = Date.parse(iso);
+    if (!Number.isFinite(time)) continue;
+    if (!best || time < best.time) best = { iso, time };
   }
   return best?.iso;
 }

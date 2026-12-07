@@ -12,6 +12,7 @@ import teams from "./teams.json";
 import calculators from "./calculators.json";
 import categories from "./categories.json";
 import common from "./common.json";
+import contracts from "./contracts.json";
 import dashboard from "./dashboard.json";
 import docs from "./docs.json";
 import integrations from "./integrations.json";
@@ -47,6 +48,7 @@ const ptPT = {
   billing,
   notifications,
   teams,
+  contracts,
 } satisfies Messages;
 
 export default ptPT;

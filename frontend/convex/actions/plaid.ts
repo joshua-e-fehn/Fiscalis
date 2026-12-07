@@ -862,6 +862,14 @@ export const syncItemTransactions = internalAction({
             });
           }
 
+          if (upserts.length > 0 || removed.length > 0) {
+            await ctx.scheduler.runAfter(
+              0,
+              internal.contracts.detectForUser,
+              { userId: item.userId },
+            );
+          }
+
           return { upserted: upserts.length, removed: removed.length, complete };
         } catch (error: unknown) {
           // Only a login problem flags the item: the balance sync

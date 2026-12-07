@@ -386,6 +386,11 @@ export const deleteItemData = internalMutation({
       userId: args.userId,
       source: "plaid-disconnect",
     });
+
+    // Re-evaluate contracts after item removal so stale evidence is pruned
+    await ctx.scheduler.runAfter(0, internal.contracts.detectForUser, {
+      userId: args.userId,
+    });
   },
 });
 

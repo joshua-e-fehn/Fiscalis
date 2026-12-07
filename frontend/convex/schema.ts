@@ -26,6 +26,18 @@ import {
 	PAYPAL_BALANCE_IMPACTS,
 	PAYPAL_SOURCES,
 } from "../../services/banking/paypal";
+import {
+	CONTRACT_AMOUNT_MODELS,
+	CONTRACT_CADENCES,
+	CONTRACT_CATEGORIES,
+	CONTRACT_CONFIDENCE_TIERS,
+	CONTRACT_DIRECTIONS,
+	CONTRACT_LIFECYCLE_STATES,
+	CONTRACT_RULE_KINDS,
+	CONTRACT_SOURCES,
+	CONTRACT_TXN_ROLES,
+	CONTRACT_USER_STATUSES,
+} from "../../services/contracts/types";
 
 // Loan enums are declared once in the loan engine; these validators derive
 // from the same const arrays
@@ -41,6 +53,28 @@ export const notificationTypeValidator = oneOf(NOTIFICATION_TYPES);
 export const paypalSourceValidator = oneOf(PAYPAL_SOURCES);
 export const paypalAccountTypeValidator = oneOf(PAYPAL_ACCOUNT_TYPES);
 export const paypalBalanceImpactValidator = oneOf(PAYPAL_BALANCE_IMPACTS);
+export const contractDirectionValidator = oneOf(CONTRACT_DIRECTIONS);
+export const contractCategoryValidator = oneOf(CONTRACT_CATEGORIES);
+export const contractCadenceValidator = oneOf(CONTRACT_CADENCES);
+export const contractAmountModelValidator = oneOf(CONTRACT_AMOUNT_MODELS);
+export const contractLifecycleStateValidator = oneOf(CONTRACT_LIFECYCLE_STATES);
+export const contractUserStatusValidator = oneOf(CONTRACT_USER_STATUSES);
+export const contractConfidenceTierValidator = oneOf(CONTRACT_CONFIDENCE_TIERS);
+export const contractTxnRoleValidator = oneOf(CONTRACT_TXN_ROLES);
+export const contractRuleKindValidator = oneOf(CONTRACT_RULE_KINDS);
+export const contractSourceValidator = oneOf(CONTRACT_SOURCES);
+
+export const contractOverridesValidator = v.object({
+	displayName: v.optional(v.string()),
+	category: v.optional(contractCategoryValidator),
+	cadence: v.optional(contractCadenceValidator),
+	expectedAmount: v.optional(v.number()),
+	nextExpectedDate: v.optional(v.string()),
+	endedOn: v.optional(v.string()),
+	noticePeriodDays: v.optional(v.number()),
+	contractEndDate: v.optional(v.string()),
+	notes: v.optional(v.string()),
+});
 
 /** Retirement plan: how a funding category grows (FundingTreatment in retirementService). */
 export const retirementFundingTreatmentValidator = v.union(
@@ -1542,4 +1576,85 @@ export default defineSchema({
 		.index("by_user", ["userId"])
 		.index("by_team", ["teamId"])
 		.index("by_token_hash", ["tokenHash"]),
+
+	// ═══════════════════════════════════════════════════════════════
+	// CONTRACTS (docs/contracts.md)
+	// ═══════════════════════════════════════════════════════════════
+	// Transaction-derived recurring contracts (expenses + recurring income),
+	// detected locally via services/contracts/ with 3-layer HITL override
+	// separation so user decisions survive every re-detection run.
+
+	contracts: defineTable({
+		userId: v.string(),
+		source: contractSourceValidator, // "detected" | "manual"
+		direction: contractDirectionValidator, // "expense" | "income"
+		merchantKey: v.string(),
+		displayName: v.string(),
+		category: contractCategoryValidator,
+		cadence: contractCadenceValidator,
+		anchorDay: v.optional(v.number()),
+		amountModel: contractAmountModelValidator,
+		expectedAmount: v.number(), // Positive major units in `currency`
+		amountLow: v.optional(v.number()),
+		amountHigh: v.optional(v.number()),
+		previousAmount: v.optional(v.number()),
+		priceChangedAt: v.optional(v.string()),
+		currency: v.string(), // ISO 4217
+		monthlyEquivalent: v.number(),
+		annualEquivalent: v.number(),
+		firstChargeDate: v.string(), // YYYY-MM-DD
+		lastChargeDate: v.string(), // YYYY-MM-DD
+		nextExpectedDate: v.optional(v.string()), // YYYY-MM-DD
+		occurrenceCount: v.number(),
+		lifecycleState: contractLifecycleStateValidator,
+		confidence: v.number(),
+		confidenceTier: contractConfidenceTierValidator,
+		confidenceReasons: v.array(v.string()),
+		userStatus: contractUserStatusValidator,
+		overrides: v.optional(contractOverridesValidator),
+		sourceConnectionIds: v.array(v.string()),
+		engineVersion: v.number(),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_user_status", ["userId", "userStatus"])
+		.index("by_user_state", ["userId", "lifecycleState"])
+		.index("by_user_merchant", ["userId", "merchantKey"]),
+
+	contractTransactions: defineTable({
+		userId: v.string(),
+		contractId: v.id("contracts"),
+		txnKey: v.string(), // "plaid:<id>" | "paypal:<id>"
+		date: v.string(), // YYYY-MM-DD
+		amount: v.number(), // Positive major units
+		role: contractTxnRoleValidator,
+		pinned: v.boolean(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_contract", ["contractId", "date"])
+		.index("by_user_txn", ["userId", "txnKey"]),
+
+	contractRules: defineTable({
+		userId: v.string(),
+		kind: contractRuleKindValidator,
+		merchantKeys: v.array(v.string()),
+		targetContractId: v.optional(v.id("contracts")),
+		createdAt: v.number(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_user_target", ["userId", "targetContractId"]),
+
+	contractDetectionState: defineTable({
+		userId: v.string(),
+		engineVersion: v.number(),
+		lastRunAt: v.number(),
+		status: v.union(
+			v.literal("idle"),
+			v.literal("running"),
+			v.literal("error"),
+		),
+		historyDays: v.optional(v.number()),
+		detectedCount: v.optional(v.number()),
+	}).index("by_user", ["userId"]),
 });

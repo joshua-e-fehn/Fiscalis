@@ -169,6 +169,8 @@ const OWNER_NOOP = new Set<string>([
   // The seeded classification is the automatic one already
   "classification:resetPlaidAccountClassification",
   "classification:resetBrokerPositionClassification",
+  // Schedules internal.contracts.detectForUser asynchronously
+  "contracts:requestRedetect",
 ]);
 
 /** Owner document ids by table, plus `metalCatalog` and the Plaid `plaidItemId`. */
@@ -354,6 +356,35 @@ async function seededTest(): Promise<{ t: TestConvex; ids: SeedIds }> {
     }),
   );
   const teams = await seedTeams(t);
+  const contractId = await t.run((ctx) =>
+    ctx.db.insert("contracts", {
+      userId: OWNER,
+      source: "detected",
+      direction: "expense",
+      merchantKey: "tok:netflix",
+      displayName: "Netflix",
+      category: "subscriptions",
+      cadence: "monthly",
+      amountModel: "fixed",
+      expectedAmount: 15.99,
+      currency: "EUR",
+      monthlyEquivalent: 15.99,
+      annualEquivalent: 191.88,
+      firstChargeDate: "2026-01-04",
+      lastChargeDate: "2026-10-04",
+      nextExpectedDate: "2026-11-04",
+      occurrenceCount: 10,
+      lifecycleState: "active",
+      confidence: 0.95,
+      confidenceTier: "high",
+      confidenceReasons: ["stable_cadence", "exact_amount"],
+      userStatus: "unreviewed",
+      sourceConnectionIds: [],
+      engineVersion: 1,
+      createdAt: NOW,
+      updatedAt: NOW,
+    }),
+  );
   const plaidItemId = await t.run(async (ctx) => {
     const item = await ctx.db.get(owner.plaidItems![0]);
     return item!.itemId;
@@ -362,6 +393,7 @@ async function seededTest(): Promise<{ t: TestConvex; ids: SeedIds }> {
     ...(owner as SeedIds),
     metalCatalog: [catalogId],
     plaidItemId: [plaidItemId],
+    contracts: [contractId],
     ...teams,
   };
   return { t, ids };

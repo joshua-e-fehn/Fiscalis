@@ -7,6 +7,7 @@
 import type { Messages } from "@/i18n/messages";
 
 import common from "./common.json";
+import contracts from "./contracts.json";
 import worldMap from "./worldMap.json";
 import calculators from "./calculators.json";
 import retirement from "./retirement.json";
@@ -48,4 +49,5 @@ export const ar = {
   billing,
   notifications,
   teams,
+  contracts,
 } satisfies Messages;

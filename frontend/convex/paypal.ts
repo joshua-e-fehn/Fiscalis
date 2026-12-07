@@ -238,6 +238,11 @@ export async function writePaypalData(
     }
   }
   await scheduleRematch(ctx, userId, changedDates);
+  if (changedDates.length > 0) {
+    await ctx.scheduler.runAfter(0, internal.contracts.detectForUser, {
+      userId,
+    });
+  }
 
   const storedBalances = await ctx.db
     .query("paypalBalances")

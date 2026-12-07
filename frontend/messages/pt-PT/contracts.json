@@ -1,0 +1,148 @@
+{
+  "title": "Contracts",
+  "subtitle": "Automatically recognized recurring expenses and income from your bank and PayPal transactions.",
+  "actions": {
+    "rescan": "Re-scan",
+    "scanning": "Scanning…",
+    "addContract": "Add Contract",
+    "addManually": "Add Manually",
+    "connectBanking": "Connect Banking",
+    "confirm": "Confirm",
+    "dismiss": "Dismiss",
+    "restore": "Restore",
+    "restoreActive": "Restore Active",
+    "markCancelled": "Mark Cancelled",
+    "notAContract": "Not a contract",
+    "delete": "Delete",
+    "saveChanges": "Save Changes",
+    "saving": "Saving…",
+    "adding": "Adding…",
+    "cancel": "Cancel",
+    "reconnectNow": "Reconnect now"
+  },
+  "kpis": {
+    "monthlyOutgoing": "Monthly Outgoing",
+    "monthlyOutgoingSub": "{count} active expense contracts · {annual}/yr",
+    "monthlyIncome": "Monthly Income",
+    "monthlyIncomeSub": "{count} recurring income streams",
+    "netCashflow": "Net Recurring Cashflow",
+    "netCashflowSub": "Committed contracts only (excludes Needs Review)",
+    "upcomingAndReview": "Upcoming & Review",
+    "dueIn30d": "{count} due in 30d",
+    "awaitingReview": "{count} suggested contracts awaiting review"
+  },
+  "empty": {
+    "noSourceTitle": "Connect a bank or PayPal account to detect contracts",
+    "noSourceDescription": "Fiscalis automatically identifies recurring subscriptions, utilities, insurance, rent, and salary directly from your transaction history.",
+    "noContractsInView": "No contracts in this view yet."
+  },
+  "notices": {
+    "shortHistory": "Currently analyzing {days} days of transaction history. Quarterly and annual contracts will appear as deeper history accumulates (or re-link your bank under Banking for up to 24 months).",
+    "reauthNeeded": "{count} bank connection(s) need re-authentication. Affected contracts are marked Stale so missing syncs are not mistaken for cancellations."
+  },
+  "review": {
+    "title": "Needs Review ({count})",
+    "description": "Possible contracts with limited history or variable amounts. Excluded from your monthly totals until confirmed.",
+    "perCycle": "per cycle"
+  },
+  "tabs": {
+    "all": "All",
+    "expense": "Expenses",
+    "income": "Income",
+    "active": "Active",
+    "ended": "Paused / Ended",
+    "dismissed": "Dismissed"
+  },
+  "badges": {
+    "income": "Income",
+    "priceChanged": "Price changed from {previous}",
+    "noticeDays": "Notice: {days}d"
+  },
+  "row": {
+    "nextExpected": "Next expected {date}",
+    "endsOn": "Ends {date}",
+    "charges": "{count} charges",
+    "manual": "Manual",
+    "perMonth": "{amount}/mo"
+  },
+  "lifecycle": {
+    "active": "Active",
+    "overdue": "Overdue",
+    "stale": "Stale (re-auth needed)",
+    "ended": "Ended",
+    "paused": "Paused",
+    "candidate": "Candidate"
+  },
+  "cadence": {
+    "weekly": "Weekly",
+    "biweekly": "Every 2 weeks",
+    "four_weekly": "Every 4 weeks",
+    "semi_monthly": "Twice a month",
+    "monthly": "Monthly",
+    "bi_monthly": "Every 2 months",
+    "quarterly": "Quarterly",
+    "semi_annual": "Semi-annual",
+    "annual": "Annual"
+  },
+  "category": {
+    "subscriptions": "Subscriptions",
+    "utilities": "Utilities",
+    "insurance": "Insurance",
+    "housing": "Housing & Rent",
+    "telecom": "Telecom",
+    "software": "Software & SaaS",
+    "memberships": "Memberships",
+    "loans": "Loans & Financing",
+    "transport": "Transport",
+    "public_fees": "Public Fees",
+    "charity": "Charity",
+    "salary": "Salary",
+    "retainer": "Retainer",
+    "rental_income": "Rental Income",
+    "other": "Other"
+  },
+  "reasons": {
+    "stable_cadence": "Consistent billing schedule",
+    "exact_amount": "Exact recurring amount",
+    "price_changed": "Price change detected",
+    "fx_drift": "Minor FX variation",
+    "variable_amount": "Variable bill amount",
+    "known_merchant": "Recognized biller",
+    "sepa_mandate": "SEPA direct debit mandate",
+    "only_2_charges": "Only 2 charges observed so far",
+    "possible_annual": "Possible annual contract",
+    "single_charge": "Single charge seen",
+    "p2p_rent_candidate": "Recurring standing order / P2P",
+    "off_cycle_noise": "Mixed with off-cycle purchases",
+    "manual": "Added manually"
+  },
+  "detail": {
+    "displayName": "Display Name",
+    "expectedAmount": "Expected Amount ({currency})",
+    "category": "Category",
+    "cadence": "Billing Cadence",
+    "noticePeriod": "Notice Period / Kündigungsfrist (days)",
+    "noticePlaceholder": "e.g. 30 or 90",
+    "contractEndDate": "Contract End Date",
+    "notes": "Notes",
+    "notesPlaceholder": "Contract number, cancellation portal, renewal notes…",
+    "matchedTransactions": "Matched Transactions ({count})"
+  },
+  "manualDialog": {
+    "title": "Add Manual Contract",
+    "description": "Track a recurring expense or income stream not yet seen in your bank history.",
+    "direction": "Direction",
+    "expense": "Expense",
+    "income": "Recurring Income",
+    "category": "Category",
+    "name": "Name",
+    "namePlaceholder": "e.g. Allianz KFZ Versicherung",
+    "amount": "Amount",
+    "currency": "Currency",
+    "cadence": "Cadence",
+    "nextExpectedDate": "Next Expected Date",
+    "noticePeriod": "Notice Period (days)",
+    "contractEndDate": "Contract End Date",
+    "notes": "Notes"
+  }
+}

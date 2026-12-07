@@ -10,6 +10,7 @@ import {
 	ChartLine,
 	ChartNoAxesCombined,
 	CreditCard,
+	FileText,
 	GemIcon,
 	Globe2,
 	HandCoins,
@@ -76,6 +77,12 @@ const data: Record<
 			url: "/dashboard",
 			icon: House,
 			isActive: true,
+			items: [],
+		},
+		{
+			titleKey: "contracts",
+			url: "/contracts",
+			icon: FileText,
 			items: [],
 		},
 		{

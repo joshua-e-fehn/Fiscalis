@@ -16,6 +16,21 @@ export {
   useSyncTransactions,
 } from "./banking";
 
+// Re-export all Convex contract hooks
+export {
+  useContracts,
+  useContractsSummary,
+  useContractDetail,
+  useConfirmContract,
+  useDismissContract,
+  useRestoreContract,
+  useUpdateContractOverrides,
+  useMarkContractCancelled,
+  useCreateManualContract,
+  useDeleteManualContract,
+  useRequestContractRedetect,
+} from "./contracts";
+
 // Re-export all Convex Bitpanda hooks
 export {
   useBitpandaConnections,

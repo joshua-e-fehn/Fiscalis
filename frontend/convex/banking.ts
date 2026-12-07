@@ -406,9 +406,9 @@ export const saveItem = internalMutation({
     institutionLogo: v.optional(v.string()),
     institutionPrimaryColor: v.optional(v.string()),
     transactionsDaysRequested: v.optional(v.number()),
-    // True when replacing an existing owned item (e.g. history re-link);
-    // the caller revokes and deletes the replaced item immediately after.
-    skipConnectionSlotCheck: v.optional(v.boolean()),
+    // Existing owned itemId being replaced by a history re-link; claimed
+    // atomically in this mutation so concurrent calls cannot bypass plan limits.
+    replacingItemId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -439,8 +439,27 @@ export const saveItem = internalMutation({
     }
 
     // Atomic with the insert, so parallel connects cannot pass the limit
-    // together (ENG-199), unless replacing an existing item slot
-    if (!args.skipConnectionSlotCheck) {
+    // together (ENG-199). When replacing an existing item, atomically claim
+    // its slot once (prevents concurrent calls from reusing the same item).
+    let claimedReplacement = false;
+    if (args.replacingItemId && args.replacingItemId !== args.itemId) {
+      const replaced = await ctx.db
+        .query("plaidItems")
+        .withIndex("by_item", (q) => q.eq("itemId", args.replacingItemId!))
+        .first();
+      if (
+        replaced &&
+        replaced.userId === args.userId &&
+        !replaced.replacedByItemId
+      ) {
+        await ctx.db.patch(replaced._id, {
+          replacedByItemId: args.itemId,
+          updatedAt: now,
+        });
+        claimedReplacement = true;
+      }
+    }
+    if (!claimedReplacement) {
       await requireConnectionSlot(ctx, args.userId);
     }
     await ensureSyncTarget(ctx, args.userId);

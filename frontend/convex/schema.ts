@@ -90,6 +90,8 @@ export default defineSchema({
 		transactionsHistoryComplete: v.optional(v.boolean()),
 		// Earliest observed transaction date (YYYY-MM-DD) for this item
 		transactionsEarliestDate: v.optional(v.string()),
+		// Atomically set when a history re-link claims this item's connection slot
+		replacedByItemId: v.optional(v.string()),
 		// End of the user's consent per Plaid (consent_expiration_time, ms),
 		// mirrored on each balance sync and by the PENDING_EXPIRATION webhook;
 		// absent when consent does not expire (ENG-240)

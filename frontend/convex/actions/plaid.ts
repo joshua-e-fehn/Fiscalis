@@ -110,7 +110,7 @@ export const createLinkToken = action({
     language: linkLanguageArg,
     replacingItemId: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ linkToken: string }> => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
@@ -193,12 +193,19 @@ export const exchangeToken = action({
     institutionName: v.optional(v.string()),
     replacingItemId: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ success: boolean; itemId: string }> => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Not authenticated");
 
     const userId = identity.subject;
-    let replacedItem: { itemId: string; accessToken: string } | null = null;
+    let replacedItem: {
+      itemId: string;
+      accessToken: string;
+      institutionId?: string;
+    } | null = null;
     if (args.replacingItemId) {
       const existing = await ctx.runQuery(internal.banking.getItemByIdInternal, {
         itemId: args.replacingItemId,
@@ -206,11 +213,21 @@ export const exchangeToken = action({
       if (!existing || existing.userId !== userId) {
         userError("connectionNotFound");
       }
-      replacedItem = {
-        itemId: existing.itemId,
-        accessToken: existing.accessToken,
-      };
-    } else {
+      // Only treat as a replacement when the user linked the same institution;
+      // if they picked a different bank, keep the old item and enforce plan slots.
+      const sameInstitution =
+        !!args.institutionId &&
+        !!existing.institutionId &&
+        args.institutionId === existing.institutionId;
+      if (sameInstitution) {
+        replacedItem = {
+          itemId: existing.itemId,
+          accessToken: existing.accessToken,
+          institutionId: existing.institutionId,
+        };
+      }
+    }
+    if (!replacedItem) {
       // Checked again before the access token is created (ENG-199)
       await ctx.runQuery(internal.billing.assertConnectionSlot, { userId });
     }
@@ -264,7 +281,7 @@ export const exchangeToken = action({
         institutionLogo,
         institutionPrimaryColor,
         transactionsDaysRequested: PLAID_TRANSACTIONS_DAYS_REQUESTED,
-        skipConnectionSlotCheck: replacedItem !== null,
+        ...(replacedItem ? { replacingItemId: replacedItem.itemId } : {}),
       });
     } catch (error) {
       await removeItemAtPlaid(encryptedToken);
@@ -832,10 +849,15 @@ export const syncItemTransactions = internalAction({
           }
 
           if (complete && result.nextCursor) {
+            const historyComplete =
+              result.updateStatus ===
+              TransactionsUpdateStatus.HistoricalUpdateComplete
+                ? true
+                : undefined;
             await ctx.runMutation(internal.banking.saveTransactionsCursor, {
               itemId: item.itemId,
               cursor: result.nextCursor,
-              historyComplete: true,
+              ...(historyComplete !== undefined ? { historyComplete } : {}),
               earliestDate: earliestDate(upserts.map((t) => t.date)),
             });
           }

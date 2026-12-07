@@ -257,6 +257,11 @@
           "back": "Volver a banca"
         }
       }
+    },
+    "historyRelink": {
+      "title": "Ampliar el historial de transacciones a 2 años",
+      "description": "Vuelve a vincular este banco para importar hasta 24 meses de historial y detectar contratos trimestrales y anuales. Tu conexión actual se reemplazará automáticamente.",
+      "action": "Volver a vincular"
     }
   },
   "brokers": {

@@ -257,6 +257,11 @@
           "back": "Zurück zum Banking"
         }
       }
+    },
+    "historyRelink": {
+      "title": "Transaktionsverlauf auf 2 Jahre erweitern",
+      "description": "Verknüpfe diese Bank neu, um bis zu 24 Monate Verlauf für die Erkennung quartalsweiser und jährlicher Verträge zu importieren. Deine bestehende Verbindung wird automatisch ersetzt.",
+      "action": "Bank neu verknüpfen"
     }
   },
   "brokers": {

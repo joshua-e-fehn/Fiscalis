@@ -24,20 +24,28 @@ export function useCreateLinkToken() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const mutate = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const result = await createLinkToken({ language });
-      return result;
-    } catch (err) {
-      const error = toActionError(err);
-      setError(error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [createLinkToken, language]);
+  const mutate = useCallback(
+    async (options?: { replacingItemId?: string }) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await createLinkToken({
+          language,
+          ...(options?.replacingItemId
+            ? { replacingItemId: options.replacingItemId }
+            : {}),
+        });
+        return result;
+      } catch (err) {
+        const error = toActionError(err);
+        setError(error);
+        throw error;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [createLinkToken, language],
+  );
 
   return { mutate, isLoading, error };
 }
@@ -87,6 +95,7 @@ export function useExchangeToken() {
       publicToken: string;
       institutionId?: string;
       institutionName?: string;
+      replacingItemId?: string;
     }) => {
       setIsLoading(true);
       setError(null);

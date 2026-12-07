@@ -257,6 +257,11 @@
           "back": "Back to banking"
         }
       }
+    },
+    "historyRelink": {
+      "title": "Extend transaction history to 2 years",
+      "description": "Re-link this bank to import up to 24 months of history for quarterly and annual contract detection. Your existing connection will be replaced automatically.",
+      "action": "Re-link bank"
     }
   },
   "brokers": {

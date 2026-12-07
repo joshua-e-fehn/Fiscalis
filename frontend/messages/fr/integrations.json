@@ -257,6 +257,11 @@
           "back": "Retour à la banque"
         }
       }
+    },
+    "historyRelink": {
+      "title": "Étendre l’historique des transactions à 2 ans",
+      "description": "Reconnecte cette banque pour importer jusqu’à 24 mois d’historique afin de détecter les contrats trimestriels et annuels. Ta connexion existante sera remplacée automatiquement.",
+      "action": "Reconnecter la banque"
     }
   },
   "brokers": {

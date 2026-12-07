@@ -83,6 +83,15 @@ export default defineSchema({
 		// absent until the item's first sync, which reads the full history
 		transactionsCursor: v.optional(v.string()),
 		transactionsSyncedAt: v.optional(v.number()),
+		// History depth requested at link time (e.g., 730 days for contracts
+		// Phase 0); absent or < 730 on legacy items prompts a history re-link
+		transactionsDaysRequested: v.optional(v.number()),
+		// True once Plaid reported HISTORICAL_UPDATE_COMPLETE on initial sync
+		transactionsHistoryComplete: v.optional(v.boolean()),
+		// Earliest observed transaction date (YYYY-MM-DD) for this item
+		transactionsEarliestDate: v.optional(v.string()),
+		// Atomically set when a history re-link claims this item's connection slot
+		replacedByItemId: v.optional(v.string()),
 		// End of the user's consent per Plaid (consent_expiration_time, ms),
 		// mirrored on each balance sync and by the PENDING_EXPIRATION webhook;
 		// absent when consent does not expire (ENG-240)
@@ -152,9 +161,19 @@ export default defineSchema({
 		amount: v.number(), // Plaid sign: positive = money out of the account
 		currency: v.optional(v.string()), // ISO 4217 (or Plaid's unofficial code)
 		date: v.string(), // ISO date string (YYYY-MM-DD)
+		authorizedDate: v.optional(v.string()), // Authorization date (YYYY-MM-DD)
+		pendingTransactionId: v.optional(v.string()), // Replaced pending txn id
 		name: v.string(),
 		merchantName: v.optional(v.string()),
+		merchantEntityId: v.optional(v.string()), // Canonical Plaid merchant entity id
 		category: v.optional(v.string()),
+		pfcPrimary: v.optional(v.string()), // personal_finance_category.primary
+		pfcDetailed: v.optional(v.string()), // personal_finance_category.detailed
+		paymentChannel: v.optional(v.string()), // online | in store | other
+		transactionCode: v.optional(v.string()), // direct debit | standing order | transfer | ...
+		originalDescription: v.optional(v.string()), // Raw bank remittance text (SEPA CRED/MREF/SVWZ)
+		counterpartyName: v.optional(v.string()), // Primary Plaid counterparty name
+		counterpartyEntityId: v.optional(v.string()), // Primary Plaid counterparty entity id
 		pending: v.boolean(),
 		syncedAt: v.number(),
 		// The ISIN of a securities trade settled on the account (a DKB

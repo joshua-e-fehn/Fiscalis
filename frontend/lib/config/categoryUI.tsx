@@ -80,6 +80,25 @@ import type { Messages } from "@/i18n/messages";
 // COLOR PALETTES (single source of truth)
 // ═══════════════════════════════════════════════════════════════
 
+/** Slice colours of a per-position allocation chart, in slice order. */
+const ALLOCATION_COLORS = [
+  "#F7931A",
+  "#627EEA",
+  "#14F195",
+  "#E84142",
+  "#8247E5",
+  "#00D1FF",
+  "#FF007A",
+  "#2775CA",
+  "#26A17B",
+  "#FF9500",
+] as const;
+
+/** The colour of the `index`-th slice of a per-position allocation chart. */
+export function allocationColor(index: number): string {
+  return ALLOCATION_COLORS[index % ALLOCATION_COLORS.length];
+}
+
 /**
  * Color palettes for every investment category.
  *

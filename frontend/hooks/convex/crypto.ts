@@ -27,7 +27,7 @@ import {
   makeSubcategoryBase,
 } from "@/lib/config/categoryUI";
 import {
-  groupSmallSlices,
+  positionAllocations,
   positionToHolding,
   positionValue,
   summarizeHoldings,
@@ -38,6 +38,7 @@ import {
   scaleMoney,
 } from "@/../services/finance/displayCurrency";
 import { useDisplayCurrency } from "./displayCurrency";
+import { allocationColor } from "@/lib/config/categoryUI";
 import {
   summaryProfitLoss,
   toCategorySummary,
@@ -230,18 +231,6 @@ export function useCryptoSummary(): {
 // POSITION ALLOCATION (for the allocation chart)
 // ═══════════════════════════════════════════════════════════════
 
-const positionColors = [
-  "#F7931A",
-  "#627EEA",
-  "#14F195",
-  "#E84142",
-  "#8247E5",
-  "#00D1FF",
-  "#FF007A",
-  "#2775CA",
-  "#26A17B",
-  "#FF9500",
-];
 
 /**
  * Symbol of the slice that groups the positions under 2%; its name is
@@ -278,42 +267,22 @@ export function useCryptoPositionAllocations(maxPositions: number = 8): {
       return { allocations: [] as PositionAllocation[], totalValue: 0 };
     }
 
-    const symbolMap = new Map<string, { name: string; value: number }>();
-    for (const position of positions) {
-      const symbol = position.symbol.toUpperCase();
-      const existing = symbolMap.get(symbol);
-      const value = positionValue(position);
-      if (existing) {
-        existing.value += value;
-      } else {
-        symbolMap.set(symbol, { name: position.name || symbol, value });
-      }
-    }
-
-    const sorted = Array.from(symbolMap.entries())
-      .map(([symbol, d]) => ({ symbol, ...d }))
-      .sort((a, b) => b.value - a.value);
-
-    const THRESHOLD_PERCENT = 2;
-    const { shown, otherValue, total } = groupSmallSlices(sorted, {
-      thresholdPercent: THRESHOLD_PERCENT,
-      maxSlices: maxPositions,
-    });
-    const top =
-      otherValue > 0
-        ? [
-            ...shown,
-            { symbol: OTHER_ALLOCATION_SYMBOL, name: "", value: otherValue },
-          ]
-        : shown;
+    const shares = positionAllocations(
+      positions.map((p) => {
+        const symbol = p.symbol.toUpperCase();
+        return { key: symbol, name: p.name || symbol, value: positionValue(p) };
+      }),
+      { maxSlices: maxPositions },
+    );
+    const total = shares.reduce((sum, s) => sum + s.value, 0);
 
     // Shares are scale-invariant: computed on EUR, amounts converted
-    const allocations: PositionAllocation[] = top.map((p, index) => ({
-      symbol: p.symbol,
-      name: p.name,
-      value: fromEur(p.value, unitsPerEur),
-      percentage: total > 0 ? (p.value / total) * 100 : 0,
-      color: positionColors[index % positionColors.length],
+    const allocations: PositionAllocation[] = shares.map((s, index) => ({
+      symbol: s.other ? OTHER_ALLOCATION_SYMBOL : s.key,
+      name: s.name,
+      value: fromEur(s.value, unitsPerEur),
+      percentage: s.percentage,
+      color: allocationColor(index),
     }));
 
     return { allocations, totalValue: fromEur(total, unitsPerEur) };

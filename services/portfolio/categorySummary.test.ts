@@ -18,6 +18,7 @@ import {
   brokerAccountValue,
   buildCategorySummary,
   groupSmallSlices,
+  positionAllocations,
   holdingProfitLoss,
   loanBalanceInBase,
   loanCountsAsLiability,
@@ -293,6 +294,46 @@ describe("groupSmallSlices", () => {
     });
     expect(r.shown).toEqual([]);
     expect(r.total).toBe(0);
+  });
+});
+
+describe("positionAllocations", () => {
+  const p = (key: string, value: number) => ({ key, name: key, value });
+
+  it("merges positions with the same key and sorts by value", () => {
+    const r = positionAllocations([p("AAPL", 30), p("MSFT", 50), p("AAPL", 20)], {
+      maxSlices: 8,
+    });
+    expect(r.map((s) => [s.key, s.value, s.percentage])).toEqual([
+      ["AAPL", 50, 50],
+      ["MSFT", 50, 50],
+    ]);
+    expect(r.some((s) => s.other)).toBe(false);
+  });
+
+  it("groups small and surplus slices into one unnamed other slice", () => {
+    const r = positionAllocations(
+      [p("A", 60), p("B", 30), p("C", 9), p("D", 1)],
+      { maxSlices: 3 },
+    );
+    expect(r.map((s) => s.key)).toEqual(["A", "B", "other"]);
+    expect(r[2]).toEqual({
+      key: "other",
+      name: "",
+      value: 10,
+      percentage: 10,
+      other: true,
+    });
+  });
+
+  it("does not mutate its input", () => {
+    const input = [p("X", 1), p("X", 2)];
+    positionAllocations(input, { maxSlices: 8 });
+    expect(input[0].value).toBe(1);
+  });
+
+  it("returns no slices for no positions", () => {
+    expect(positionAllocations([], { maxSlices: 8 })).toEqual([]);
   });
 });
 

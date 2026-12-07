@@ -56,7 +56,7 @@
   reverse. Do not "fix" this by duplicating the types.
 - Every price chart and performance range reads the stored **closes**, never
   the ticks: `services/finance/metalPriceFeed.ts` turns them into the slot
-  series (daily/weekly/quarterly, gaps kept as null). Close subscriptions stop
+  series (daily/weekly/monthly, gaps kept as null). Close subscriptions stop
   at the current bucket and end at the `latest` query, so the minutely write
   only re-runs that one-row query. Keep it that way when adding a range.
 - The remaining Hono router in `app/(api)/api/[[...route]]` serves only the

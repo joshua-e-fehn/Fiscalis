@@ -111,6 +111,8 @@ const timeRangeButtons: TimeRange[] = [
   "Day",
   "Week",
   "Month",
+  "3Month",
+  "6Month",
   "YTD",
   "Year",
   "ALL",
@@ -906,7 +908,7 @@ export function MetalsPage({ className }: MetalsPageProps) {
             {/* Chart Area */}
             <Card className="lg:col-span-3 flex flex-col">
               <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     {compareMode ? (
                       <>
@@ -923,9 +925,9 @@ export function MetalsPage({ className }: MetalsPageProps) {
                     )}
                   </CardTitle>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                     {/* Time Range Selector */}
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       {timeRangeButtons.map((value) => (
                         <button
                           key={value}

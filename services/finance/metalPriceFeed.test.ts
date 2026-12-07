@@ -135,6 +135,16 @@ describe("dailyChartSlots", () => {
     expect(slots).toHaveLength(31);
   });
 
+  it.each([
+    ["3Month", "2026-08-14T23:59:00.000Z", 92],
+    ["6Month", "2026-05-14T23:59:00.000Z", 184],
+  ] as const)("uses daily closes for %s back to %s", (range, start, days) => {
+    const slots = dailyChartSlots(range, NOW);
+    expect(slots).toHaveLength(days);
+    expect(slots[0]).toBe(Date.parse(start));
+    expect(slots.at(-1)).toBe(Date.parse("2026-11-13T23:59:00.000Z"));
+  });
+
   it("steps a week from 1 January for YTD", () => {
     const slots = dailyChartSlots("YTD", NOW);
     expect(new Date(slots[0]).toISOString()).toBe("2026-01-01T23:59:00.000Z");
@@ -142,11 +152,12 @@ describe("dailyChartSlots", () => {
     expect(slots.every((s) => s < bucketStart(NOW, "day"))).toBe(true);
   });
 
-  it("steps a quarter from the platform launch for ALL", () => {
+  it("steps a calendar month from the platform launch for ALL", () => {
     const slots = dailyChartSlots("ALL", NOW);
     expect(new Date(slots[0]).toISOString()).toBe("2024-01-01T23:59:00.000Z");
-    expect(new Date(slots[1]).toISOString()).toBe("2024-04-01T23:59:00.000Z");
-    expect(new Date(slots.at(-1)!).toISOString()).toBe("2026-10-01T23:59:00.000Z");
+    expect(slots).toHaveLength(35);
+    expect(new Date(slots[1]).toISOString()).toBe("2024-02-01T23:59:00.000Z");
+    expect(new Date(slots.at(-1)!).toISOString()).toBe("2026-11-01T23:59:00.000Z");
   });
 
   it("has no daily slots for the intraday ranges", () => {

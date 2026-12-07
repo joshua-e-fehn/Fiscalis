@@ -42,6 +42,10 @@
       "billing": {
         "label": "套餐与付款",
         "description": "你的 Pro 套餐已开始或结束，或有一笔付款失败。"
+      },
+      "contractAlert": {
+        "label": "Contract alerts",
+        "description": "Price changes, overdue charges, and upcoming cancellation deadlines."
       }
     }
   },
@@ -77,6 +81,18 @@
     "billingSubscriptionEnded": {
       "title": "你的 Pro 套餐已结束",
       "body": "你现在使用的是免费套餐。你的数据保持不变；可随时在“账单”中重新升级。"
+    },
+    "contractPriceChange": {
+      "title": "Price change detected for {name}",
+      "body": "{name} changed from {previous} to {current}. Open Contracts to review."
+    },
+    "contractOverdue": {
+      "title": "Expected charge missed for {name}",
+      "body": "No charge for {name} was seen around {date}. Check if it was paused or cancelled."
+    },
+    "contractCancellationDeadline": {
+      "title": "Cancellation deadline approaching for {name}",
+      "body": "The cancellation notice deadline for {name} is on {deadline} ({days} days left)."
     }
   },
   "email": {

@@ -1,8 +1,8 @@
 # Contracts Recognition & Tracking — Research, Architecture & Implementation Plan
 
-> **Status:** Phase 0 merged (`#208`); Phase 1 implemented on branch `feat/contracts-phase-1`. Phase 2 documented here for follow-up execution.
-> **Scope:** Purely transaction-derived detection of recurring outgoing contracts **and** recurring incoming payments (salary, retainers, rental income) from **Plaid + PayPal** (`paypalMatchId` deduplicated), surfaced on a top-level `/contracts` page with optional user-entered contract terms (`noticePeriodDays` / Kündigungsfrist, `contractEndDate`, `notes`).
-> **Model policy:** 100% local, deterministic/statistical Best-of-3 Hybrid detection (civil-calendar bounded DP + Poisson null-model LLR + circular phase $\bar{R}$; periodicity-first + SEPA `MREF` + temporal-overlap-guarded 1D log-amount sub-clustering). Zero external LLM calls.
+> **Status:** Phase 0 merged (`#208`); Phase 1 merged (`#211`); Phase 2 implemented on branch `feat/contracts-phase-2`.
+> **Scope:** Purely transaction-derived detection of recurring outgoing contracts **and** recurring incoming payments (salary, retainers, rental income) from **Plaid + PayPal** (`paypalMatchId` deduplicated), surfaced under **Tools → Contracts** (`/contracts`) with Merge/Split workflows, Loan linking, Upcoming Renewal Calendar, EU/UK/US bank holiday calendars, proactive in-app notifications (price hikes, overdue, Kündigungsfrist deadlines), calibration telemetry, and optional globally-cached LLM merchant labeling.
+> **Model policy:** 100% local, deterministic/statistical Best-of-3 Hybrid core (civil-calendar bounded DP with EU TARGET2 + UK BACS + US ACH holiday calendars + Poisson null-model LLR + circular phase $\bar{R}$; periodicity-first + SEPA `MREF` + temporal-overlap-guarded 1D log-amount sub-clustering), augmented optionally by anonymized, globally cached LLM merchant labeling (`merchantKnowledge`, zero PII/amounts/dates).
 
 ---
 

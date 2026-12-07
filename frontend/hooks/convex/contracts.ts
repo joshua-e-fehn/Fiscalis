@@ -50,3 +50,23 @@ export function useDeleteManualContract() {
 export function useRequestContractRedetect() {
   return useMutation(api.contracts.requestRedetect);
 }
+
+export function useContractSuggestions() {
+  return useQuery(api.contracts.suggestions);
+}
+
+export function useMergeContracts() {
+  return useMutation(api.contracts.merge);
+}
+
+export function useSplitContractTransactions() {
+  return useMutation(api.contracts.splitTransactions);
+}
+
+export function useLinkContractLoan() {
+  return useMutation(api.contracts.linkLoan);
+}
+
+export function useUnlinkContractLoan() {
+  return useMutation(api.contracts.unlinkLoan);
+}

@@ -29,6 +29,11 @@ export {
   useCreateManualContract,
   useDeleteManualContract,
   useRequestContractRedetect,
+  useContractSuggestions,
+  useMergeContracts,
+  useSplitContractTransactions,
+  useLinkContractLoan,
+  useUnlinkContractLoan,
 } from "./contracts";
 
 // Re-export all Convex Bitpanda hooks

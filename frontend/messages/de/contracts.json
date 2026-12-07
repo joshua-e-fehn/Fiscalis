@@ -56,7 +56,9 @@
   "badges": {
     "income": "Income",
     "priceChanged": "Price changed from {previous}",
-    "noticeDays": "Notice: {days}d"
+    "noticeDays": "Notice: {days}d",
+    "linkedLoan": "Mit Kredit verknüpft",
+    "deadlineSoon": "Kündigen bis {date}"
   },
   "row": {
     "nextExpected": "Next expected {date}",
@@ -126,7 +128,13 @@
     "contractEndDate": "Vertragsende",
     "notes": "Notizen",
     "notesPlaceholder": "Contract number, cancellation portal, renewal notes…",
-    "matchedTransactions": "Zugeordnete Transaktionen ({count})"
+    "matchedTransactions": "Zugeordnete Transaktionen ({count})",
+    "loanLinkLabel": "Verknüpfter Kredit",
+    "noLoan": "Mit keinem Kredit verknüpft",
+    "mergeWithLabel": "Anderen Vertrag mit diesem zusammenführen",
+    "mergeSelectPlaceholder": "Vertrag zum Zusammenführen wählen…",
+    "mergeButton": "Zusammenführen",
+    "splitSelected": "Ausgewählte ({count}) in neuen Vertrag aufteilen"
   },
   "manualDialog": {
     "title": "Add Manual Contract",
@@ -144,5 +152,23 @@
     "noticePeriod": "Notice Period (days)",
     "contractEndDate": "Contract End Date",
     "notes": "Notes"
+  },
+  "view": {
+    "list": "Liste",
+    "upcoming": "Fälligkeitskalender"
+  },
+  "suggestions": {
+    "title": "Smarte Vorschläge ({count})",
+    "description": "Mit einem Klick doppelte Verträge zusammenführen oder Kredite verknüpfen.",
+    "mergeLabel": "\"{secondary}\" mit \"{primary}\" zusammenführen",
+    "mergeAction": "Zusammenführen",
+    "loanLabel": "\"{contract}\" mit Kredit \"{loan}\" verknüpfen",
+    "loanAction": "Kredit verknüpfen"
+  },
+  "upcoming": {
+    "empty": "Noch keine bevorstehenden Abbuchungen oder Kündigungsfristen geplant.",
+    "chargeKind": "Erwartete Abbuchung",
+    "deadlineKind": "Kündigungsfrist",
+    "deadlineCountdown": "Noch {days} T. zum Kündigen"
   }
 }

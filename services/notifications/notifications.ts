@@ -22,6 +22,7 @@ export const NOTIFICATION_TYPES = [
   "consentExpiring",
   "netWorthChange",
   "billing",
+  "contractAlert",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -42,6 +43,9 @@ export const NOTIFICATION_MESSAGES = [
   "billingPaymentFailed",
   "billingSubscriptionStarted",
   "billingSubscriptionEnded",
+  "contractPriceChange",
+  "contractOverdue",
+  "contractCancellationDeadline",
 ] as const;
 export type NotificationMessage = (typeof NOTIFICATION_MESSAGES)[number];
 

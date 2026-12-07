@@ -80,12 +80,6 @@ const data: Record<
 			items: [],
 		},
 		{
-			titleKey: "contracts",
-			url: "/contracts",
-			icon: FileText,
-			items: [],
-		},
-		{
 			titleKey: "investments",
 			url: "#",
 			icon: ChartCandlestick,
@@ -175,6 +169,13 @@ const data: Record<
 		},
 	],
 	navigationTools: [
+		{
+			titleKey: "contracts",
+			url: "/contracts",
+			icon: FileText,
+			isActive: true,
+			items: [],
+		},
 		{
 			titleKey: "retirementPlanner",
 			url: "/retirement",

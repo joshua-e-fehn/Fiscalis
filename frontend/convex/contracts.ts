@@ -1,17 +1,24 @@
 import { v } from "convex/values";
 import {
   internalMutation,
+  internalQuery,
   mutation,
   query,
 } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { getOwnedDoc, getUserId } from "./lib/auth";
+import { notify } from "./lib/notifications";
 import { loadFxRates } from "./fxRates";
 import { toBase, type FxRates } from "../../services/finance/currency";
 import {
   cadenceMonthlyMultiplier,
+  contractCancellationDeadlineNotification,
+  contractOverdueNotification,
+  contractPriceChangeNotification,
   detectContracts,
+  suggestContractMerges,
+  suggestLoanLinks,
   type ContractInputTransaction,
   type ContractSourceHealth,
   type ExistingContractSnapshot,
@@ -233,6 +240,19 @@ export const confirm = mutation({
           : contract.lifecycleState,
       updatedAt: now,
     });
+
+    await ctx.db.insert("contractFeedback", {
+      userId,
+      contractId: contract._id,
+      outcome: "confirm",
+      confidence: contract.confidence,
+      confidenceTier: contract.confidenceTier,
+      occurrenceCount: contract.occurrenceCount,
+      cadence: contract.cadence,
+      amountModel: contract.amountModel,
+      reasons: contract.confidenceReasons,
+      createdAt: now,
+    });
   },
 });
 
@@ -256,6 +276,19 @@ export const dismiss = mutation({
       kind: "dismiss",
       merchantKeys: [contract.merchantKey],
       targetContractId: contract._id,
+      createdAt: now,
+    });
+
+    await ctx.db.insert("contractFeedback", {
+      userId,
+      contractId: contract._id,
+      outcome: "dismiss",
+      confidence: contract.confidence,
+      confidenceTier: contract.confidenceTier,
+      occurrenceCount: contract.occurrenceCount,
+      cadence: contract.cadence,
+      amountModel: contract.amountModel,
+      reasons: contract.confidenceReasons,
       createdAt: now,
     });
   },
@@ -453,6 +486,403 @@ export const requestRedetect = mutation({
 });
 
 /**
+ * 1-click Merge and Loan-Link suggestions for the /contracts page, plus the
+ * user's active loans for the detail dialog's loan picker.
+ */
+export const suggestions = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getUserId(ctx);
+    if (!userId) return null;
+
+    const [rows, loans, rates] = await Promise.all([
+      ctx.db
+        .query("contracts")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect(),
+      ctx.db
+        .query("loans")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect(),
+      loadFxRates(ctx),
+    ]);
+
+    const contractInputs = rows.map((raw) => {
+      const c = resolveContract(raw, rates);
+      return {
+        id: String(c._id),
+        direction: c.direction,
+        displayName: c.resolvedDisplayName,
+        merchantKey: c.merchantKey,
+        cadence: c.resolvedCadence,
+        expectedAmount: c.resolvedExpectedAmount,
+        currency: c.currency,
+        firstChargeDate: c.firstChargeDate,
+        lastChargeDate: c.lastChargeDate,
+        userStatus: c.userStatus,
+        lifecycleState: c.resolvedLifecycleState,
+        linkedLoanId: c.linkedLoanId ? String(c.linkedLoanId) : undefined,
+      };
+    });
+
+    const loanInputs = loans.map((l) => ({
+      id: String(l._id),
+      name: l.name,
+      lender: l.lender,
+      scheduledPayment: l.scheduledPayment,
+      currency: l.currency,
+      status: l.status,
+    }));
+
+    return {
+      mergeSuggestions: suggestContractMerges(contractInputs),
+      loanLinkSuggestions: suggestLoanLinks(contractInputs, loanInputs),
+      activeLoans: loans
+        .filter((l) => l.status === "active")
+        .map((l) => ({
+          _id: l._id,
+          name: l.name,
+          lender: l.lender,
+          scheduledPayment: l.scheduledPayment,
+          currency: l.currency,
+        })),
+    };
+  },
+});
+
+/**
+ * Merge two contracts into `primaryId`: moves all transaction links, saves a
+ * durable must-link `merge` rule in `contractRules`, and deletes `secondaryId`.
+ */
+export const merge = mutation({
+  args: {
+    primaryId: v.id("contracts"),
+    secondaryId: v.id("contracts"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    if (args.primaryId === args.secondaryId) {
+      throw new Error("Cannot merge a contract with itself");
+    }
+
+    const [primary, secondary] = await Promise.all([
+      getOwnedDoc(ctx, userId, args.primaryId),
+      getOwnedDoc(ctx, userId, args.secondaryId),
+    ]);
+    if (!primary || !secondary) throw new Error("Contract not found");
+    if (
+      primary.direction !== secondary.direction ||
+      primary.currency.toUpperCase() !== secondary.currency.toUpperCase()
+    ) {
+      throw new Error(
+        "Only contracts with the same direction and currency can be merged",
+      );
+    }
+
+    const now = Date.now();
+    const [primaryLinks, secondaryLinks] = await Promise.all([
+      ctx.db
+        .query("contractTransactions")
+        .withIndex("by_contract", (q) => q.eq("contractId", primary._id))
+        .collect(),
+      ctx.db
+        .query("contractTransactions")
+        .withIndex("by_contract", (q) => q.eq("contractId", secondary._id))
+        .collect(),
+    ]);
+
+    const primaryTxnKeys = new Set(primaryLinks.map((l) => l.txnKey));
+    let movedCount = 0;
+    for (const link of secondaryLinks) {
+      if (primaryTxnKeys.has(link.txnKey)) {
+        await ctx.db.delete(link._id);
+      } else {
+        await ctx.db.patch(link._id, { contractId: primary._id, pinned: true });
+        movedCount++;
+      }
+    }
+
+    const earliest =
+      secondary.firstChargeDate < primary.firstChargeDate
+        ? secondary.firstChargeDate
+        : primary.firstChargeDate;
+    const latest =
+      secondary.lastChargeDate > primary.lastChargeDate
+        ? secondary.lastChargeDate
+        : primary.lastChargeDate;
+
+    const mergedOverrides =
+      primary.overrides || secondary.overrides
+        ? {
+            ...(secondary.overrides ?? {}),
+            ...(primary.overrides ?? {}),
+            ...(primary.overrides?.notes &&
+            secondary.overrides?.notes &&
+            primary.overrides.notes !== secondary.overrides.notes
+              ? {
+                  notes: `${primary.overrides.notes}\n${secondary.overrides.notes}`,
+                }
+              : {}),
+          }
+        : undefined;
+
+    await ctx.db.patch(primary._id, {
+      firstChargeDate: earliest,
+      lastChargeDate: latest,
+      occurrenceCount: primaryLinks.length + movedCount,
+      userStatus: "confirmed",
+      linkedLoanId: primary.linkedLoanId ?? secondary.linkedLoanId,
+      ...(mergedOverrides ? { overrides: mergedOverrides } : {}),
+      updatedAt: now,
+    });
+
+    await ctx.db.insert("contractRules", {
+      userId,
+      kind: "merge",
+      merchantKeys: [
+        primary.merchantKey.split("#")[0],
+        secondary.merchantKey.split("#")[0],
+      ],
+      targetContractId: primary._id,
+      createdAt: now,
+    });
+
+    await ctx.db.delete(secondary._id);
+    return { mergedInto: primary._id };
+  },
+});
+
+/**
+ * Split selected transactions out of `sourceContractId` into a new pinned
+ * contract so misgrouped charges stay separated across re-detections.
+ */
+export const splitTransactions = mutation({
+  args: {
+    sourceContractId: v.id("contracts"),
+    txnIds: v.array(v.id("contractTransactions")),
+    newDisplayName: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    if (args.txnIds.length === 0) throw new Error("Select at least one transaction");
+
+    const source = await getOwnedDoc(ctx, userId, args.sourceContractId);
+    if (!source) throw new Error("Contract not found");
+
+    const selected: Doc<"contractTransactions">[] = [];
+    for (const id of args.txnIds) {
+      const link = await getOwnedDoc(ctx, userId, id);
+      if (link && link.contractId === source._id) {
+        selected.push(link);
+      }
+    }
+    if (selected.length === 0) throw new Error("No matching transactions found");
+
+    selected.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const avgAmount =
+      selected.reduce((s, t) => s + t.amount, 0) / selected.length;
+    const roundedAmt = Number(avgAmount.toFixed(2));
+    const monthlyEq = Number(
+      (roundedAmt * cadenceMonthlyMultiplier(source.cadence)).toFixed(2),
+    );
+    const now = Date.now();
+
+    const newContractId = await ctx.db.insert("contracts", {
+      userId,
+      source: "manual",
+      direction: source.direction,
+      merchantKey: `${source.merchantKey}#split:${now}`,
+      displayName: args.newDisplayName?.trim() || `${source.displayName} (Split)`,
+      category: source.category,
+      cadence: source.cadence,
+      amountModel: "fixed",
+      expectedAmount: roundedAmt,
+      currency: source.currency,
+      monthlyEquivalent: monthlyEq,
+      annualEquivalent: Number((monthlyEq * 12).toFixed(2)),
+      firstChargeDate: selected[0].date,
+      lastChargeDate: selected[selected.length - 1].date,
+      nextExpectedDate: source.nextExpectedDate,
+      occurrenceCount: selected.length,
+      lifecycleState: "active",
+      confidence: 1,
+      confidenceTier: "high",
+      confidenceReasons: ["manual"],
+      userStatus: "confirmed",
+      sourceConnectionIds: source.sourceConnectionIds,
+      engineVersion: ENGINE_VERSION,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    for (const link of selected) {
+      await ctx.db.patch(link._id, {
+        contractId: newContractId,
+        pinned: true,
+      });
+    }
+
+    const remaining = await ctx.db
+      .query("contractTransactions")
+      .withIndex("by_contract", (q) => q.eq("contractId", source._id))
+      .collect();
+    if (remaining.length === 0) {
+      await ctx.db.delete(source._id);
+    } else {
+      remaining.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const remAvg =
+        remaining.reduce((s, t) => s + t.amount, 0) / remaining.length;
+      const remRounded = Number(remAvg.toFixed(2));
+      const remMonthly = Number(
+        (remRounded * cadenceMonthlyMultiplier(source.cadence)).toFixed(2),
+      );
+      await ctx.db.patch(source._id, {
+        expectedAmount: remRounded,
+        monthlyEquivalent: remMonthly,
+        annualEquivalent: Number((remMonthly * 12).toFixed(2)),
+        firstChargeDate: remaining[0].date,
+        lastChargeDate: remaining[remaining.length - 1].date,
+        occurrenceCount: remaining.length,
+        updatedAt: now,
+      });
+    }
+
+    return { newContractId };
+  },
+});
+
+/** Link a contract to an existing loan in /liabilities/loans. */
+export const linkLoan = mutation({
+  args: {
+    contractId: v.id("contracts"),
+    loanId: v.id("loans"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    const [contract, loan] = await Promise.all([
+      getOwnedDoc(ctx, userId, args.contractId),
+      getOwnedDoc(ctx, userId, args.loanId),
+    ]);
+    if (!contract) throw new Error("Contract not found");
+    if (!loan) throw new Error("Loan not found");
+
+    await ctx.db.patch(contract._id, {
+      linkedLoanId: loan._id,
+      userStatus:
+        contract.userStatus === "unreviewed" ? "confirmed" : contract.userStatus,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/** Unlink a contract from its loan. */
+export const unlinkLoan = mutation({
+  args: { contractId: v.id("contracts") },
+  handler: async (ctx, args) => {
+    const userId = await getUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    const contract = await getOwnedDoc(ctx, userId, args.contractId);
+    if (!contract) throw new Error("Contract not found");
+
+    await ctx.db.patch(contract._id, {
+      linkedLoanId: undefined,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/** Internal lookup of already-cached normalized merchant keys for optional LLM enrichment. */
+export const getCachedMerchantKeysInternal = internalQuery({
+  args: { normalizedKeys: v.array(v.string()) },
+  handler: async (ctx, args): Promise<string[]> => {
+    const found: string[] = [];
+    for (const key of args.normalizedKeys) {
+      const row = await ctx.db
+        .query("merchantKnowledge")
+        .withIndex("by_key", (q) => q.eq("normalizedKey", key))
+        .first();
+      if (row) found.push(key);
+    }
+    return found;
+  },
+});
+
+/** Store anonymized LLM merchant enrichment entries in the global cache. */
+export const saveMerchantKnowledgeInternal = internalMutation({
+  args: {
+    modelVersion: v.string(),
+    entries: v.array(
+      v.object({
+        normalizedKey: v.string(),
+        canonicalName: v.string(),
+        category: contractCategoryValidator,
+        isLikelyContract: v.boolean(),
+        typicalCadence: v.optional(contractCadenceValidator),
+        confidence: v.number(),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    for (const entry of args.entries) {
+      const existing = await ctx.db
+        .query("merchantKnowledge")
+        .withIndex("by_key", (q) => q.eq("normalizedKey", entry.normalizedKey))
+        .first();
+      if (existing) {
+        await ctx.db.patch(existing._id, {
+          ...entry,
+          modelVersion: args.modelVersion,
+          updatedAt: now,
+        });
+      } else {
+        await ctx.db.insert("merchantKnowledge", {
+          ...entry,
+          modelVersion: args.modelVersion,
+          updatedAt: now,
+        });
+      }
+    }
+  },
+});
+
+/**
+ * Daily cron job (07:00 UTC): emit 14d / 3d in-app notifications for contracts
+ * with an approaching Kündigungsfrist (contractEndDate - noticePeriodDays).
+ */
+export const checkContractDeadlines = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const asOfIso = new Date().toISOString().slice(0, 10);
+    const allContracts = await ctx.db.query("contracts").collect();
+    let notified = 0;
+
+    for (const c of allContracts) {
+      if (c.userStatus === "dismissed" || c.lifecycleState === "ended") continue;
+      const endDate = c.overrides?.contractEndDate;
+      const noticeDays = c.overrides?.noticePeriodDays;
+      if (!endDate || noticeDays === undefined) continue;
+
+      const alert = contractCancellationDeadlineNotification({
+        contractId: String(c._id),
+        displayName: c.overrides?.displayName ?? c.displayName,
+        contractEndDate: endDate,
+        noticePeriodDays: noticeDays,
+        asOfIso,
+      });
+      if (alert) {
+        await notify(ctx, c.userId, alert);
+        notified++;
+      }
+    }
+    return { notified };
+  },
+});
+
+/**
  * Internal atomic detection runner.
  * Reads up to 24 months of Plaid + PayPal transactions, runs the pure
  * `services/contracts/` engine, and upserts detected contracts while
@@ -620,18 +1050,41 @@ export const detectForUser = internalMutation({
     });
 
     const existingById = new Map(existingContracts.map((c) => [String(c._id), c]));
+    const ambiguousKeysForLlm: string[] = [];
 
     for (const det of result.contracts) {
       const existing = det.existingId ? existingById.get(det.existingId) : undefined;
+
+      // Apply cached global anonymized LLM enrichment when available
+      const baseKey = det.merchantKey.split("#")[0];
+      const cachedKnowledge = await ctx.db
+        .query("merchantKnowledge")
+        .withIndex("by_key", (q) => q.eq("normalizedKey", baseKey))
+        .first();
+      const enrichedDisplayName =
+        cachedKnowledge && det.category === "other"
+          ? cachedKnowledge.canonicalName
+          : det.displayName;
+      const enrichedCategory =
+        cachedKnowledge && det.category === "other"
+          ? cachedKnowledge.category
+          : det.category;
+      if (
+        !cachedKnowledge &&
+        (det.confidenceTier === "review" || det.category === "other")
+      ) {
+        ambiguousKeysForLlm.push(baseKey);
+      }
+
       let contractId: Doc<"contracts">["_id"];
 
       if (existing) {
         contractId = existing._id;
-        // Preserve userStatus, overrides, and manual source untouched
+        // Preserve userStatus, overrides, linkedLoanId, and manual source untouched
         await ctx.db.patch(existing._id, {
           merchantKey: det.merchantKey,
-          displayName: det.displayName,
-          category: det.category,
+          displayName: enrichedDisplayName,
+          category: enrichedCategory,
           cadence: det.cadence,
           anchorDay: det.anchorDay,
           amountModel: det.amountModel,
@@ -655,14 +1108,56 @@ export const detectForUser = internalMutation({
           engineVersion: ENGINE_VERSION,
           updatedAt: now,
         });
+
+        // Emit in-app notifications for confirmed / high-confidence contracts
+        const isCommitted =
+          existing.userStatus === "confirmed" ||
+          (existing.userStatus === "unreviewed" && det.confidenceTier === "high");
+        const label = existing.overrides?.displayName ?? enrichedDisplayName;
+        if (isCommitted && !existing.overrides?.endedOn) {
+          if (
+            det.amountModel === "stepped" &&
+            det.previousAmount !== undefined &&
+            det.priceChangedAt &&
+            det.priceChangedAt !== existing.priceChangedAt
+          ) {
+            await notify(
+              ctx,
+              args.userId,
+              contractPriceChangeNotification({
+                contractId: String(existing._id),
+                displayName: label,
+                previousAmount: det.previousAmount,
+                newAmount: det.expectedAmount,
+                currency: det.currency,
+                priceChangedAt: det.priceChangedAt,
+              }),
+            );
+          }
+          if (
+            det.lifecycleState === "overdue" &&
+            existing.lifecycleState !== "overdue" &&
+            det.nextExpectedDate
+          ) {
+            await notify(
+              ctx,
+              args.userId,
+              contractOverdueNotification({
+                contractId: String(existing._id),
+                displayName: label,
+                expectedDate: det.nextExpectedDate,
+              }),
+            );
+          }
+        }
       } else {
         contractId = await ctx.db.insert("contracts", {
           userId: args.userId,
           source: "detected",
           direction: det.direction,
           merchantKey: det.merchantKey,
-          displayName: det.displayName,
-          category: det.category,
+          displayName: enrichedDisplayName,
+          category: enrichedCategory,
           cadence: det.cadence,
           anchorDay: det.anchorDay,
           amountModel: det.amountModel,
@@ -759,6 +1254,17 @@ export const detectForUser = internalMutation({
         historyDays,
         detectedCount: result.contracts.length,
       });
+    }
+
+    if (ambiguousKeysForLlm.length > 0) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.actions.contracts.enrichAmbiguousMerchants,
+        {
+          normalizedKeys: [...new Set(ambiguousKeysForLlm)].slice(0, 20),
+          userId: args.userId,
+        },
+      );
     }
 
     return { detectedCount: result.contracts.length, historyDays };

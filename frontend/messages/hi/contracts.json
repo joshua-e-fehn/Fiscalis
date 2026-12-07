@@ -1,6 +1,6 @@
 {
   "title": "Contracts",
-  "subtitle": "Automatically recognized recurring expenses and income from your bank and PayPal transactions.",
+  "subtitle": "आपके बैंक और PayPal लेनदेन से स्वतः पहचाने गए आवर्ती आउटगोइंग और इनकमिंग प्रवाह।",
   "actions": {
     "rescan": "Re-scan",
     "scanning": "Scanning…",
@@ -22,9 +22,9 @@
   },
   "kpis": {
     "monthlyOutgoing": "Monthly Outgoing",
-    "monthlyOutgoingSub": "{count} active expense contracts · {annual}/yr",
-    "monthlyIncome": "Monthly Income",
-    "monthlyIncomeSub": "{count} recurring income streams",
+    "monthlyOutgoingSub": "{count} सक्रिय आउटगोइंग अनुबंध · {annual}/वर्ष",
+    "monthlyIncome": "मासिक इनकमिंग",
+    "monthlyIncomeSub": "{count} सक्रिय इनकमिंग अनुबंध",
     "netCashflow": "Net Recurring Cashflow",
     "netCashflowSub": "Committed contracts only (excludes Needs Review)",
     "upcomingAndReview": "Upcoming & Review",
@@ -47,14 +47,14 @@
   },
   "tabs": {
     "all": "All",
-    "expense": "Expenses",
-    "income": "Income",
+    "expense": "आउटगोइंग",
+    "income": "इनकमिंग",
     "active": "Active",
     "ended": "Paused / Ended",
     "dismissed": "Dismissed"
   },
   "badges": {
-    "income": "Income",
+    "income": "इनकमिंग",
     "priceChanged": "Price changed from {previous}",
     "noticeDays": "Notice: {days}d",
     "linkedLoan": "Linked to Loan",
@@ -138,10 +138,10 @@
   },
   "manualDialog": {
     "title": "Add Manual Contract",
-    "description": "Track a recurring expense or income stream not yet seen in your bank history.",
+    "description": "अपने बैंक इतिहास में अभी तक न दिखने वाले आवर्ती आउटगोइंग या इनकमिंग भुगतान को ट्रैक करें।",
     "direction": "Direction",
-    "expense": "Expense",
-    "income": "Recurring Income",
+    "expense": "आउटगोइंग",
+    "income": "इनकमिंग",
     "category": "Category",
     "name": "Name",
     "namePlaceholder": "e.g. Allianz KFZ Versicherung",

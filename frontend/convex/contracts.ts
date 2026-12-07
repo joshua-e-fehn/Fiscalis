@@ -142,6 +142,7 @@ export const summary = query({
       const c = resolveContract(raw, rates);
       const isActiveLifecycle =
         c.resolvedLifecycleState === "active" ||
+        c.resolvedLifecycleState === "candidate" ||
         c.resolvedLifecycleState === "overdue" ||
         c.resolvedLifecycleState === "stale";
       const isCommitted =

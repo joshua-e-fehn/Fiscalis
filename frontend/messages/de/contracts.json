@@ -1,6 +1,6 @@
 {
   "title": "Verträge",
-  "subtitle": "Automatisch erkannte wiederkehrende Ausgaben und Einnahmen aus deinen Bank- und PayPal-Transaktionen.",
+  "subtitle": "Automatisch erkannte wiederkehrende Abgänge und Eingänge aus deinen Bank- und PayPal-Transaktionen.",
   "actions": {
     "rescan": "Neu scannen",
     "scanning": "Scanne…",
@@ -22,9 +22,9 @@
   },
   "kpis": {
     "monthlyOutgoing": "Monatliche Ausgaben",
-    "monthlyOutgoingSub": "{count} aktive Ausgabenverträge · {annual}/Jahr",
-    "monthlyIncome": "Monatliche Einnahmen",
-    "monthlyIncomeSub": "{count} wiederkehrende Einnahmen",
+    "monthlyOutgoingSub": "{count} aktive ausgehende Verträge · {annual}/Jahr",
+    "monthlyIncome": "Monatliche Eingänge",
+    "monthlyIncomeSub": "{count} aktive eingehende Verträge",
     "netCashflow": "Netto-Cashflow (wiederkehrend)",
     "netCashflowSub": "Nur bestätigte Verträge (ohne Prüfwarteschlange)",
     "upcomingAndReview": "Anstehend & Prüfung",
@@ -47,14 +47,14 @@
   },
   "tabs": {
     "all": "Alle",
-    "expense": "Ausgaben",
-    "income": "Einnahmen",
+    "expense": "Ausgehend",
+    "income": "Eingehend",
     "active": "Aktiv",
     "ended": "Pausiert / Beendet",
     "dismissed": "Verworfen"
   },
   "badges": {
-    "income": "Income",
+    "income": "Eingehend",
     "priceChanged": "Price changed from {previous}",
     "noticeDays": "Notice: {days}d",
     "linkedLoan": "Mit Kredit verknüpft",
@@ -138,10 +138,10 @@
   },
   "manualDialog": {
     "title": "Add Manual Contract",
-    "description": "Track a recurring expense or income stream not yet seen in your bank history.",
+    "description": "Erfasse einen wiederkehrenden Abgang oder Eingang, der noch nicht in deiner Bankhistorie erscheint.",
     "direction": "Direction",
-    "expense": "Expense",
-    "income": "Recurring Income",
+    "expense": "Ausgehend",
+    "income": "Eingehend",
     "category": "Category",
     "name": "Name",
     "namePlaceholder": "e.g. Allianz KFZ Versicherung",

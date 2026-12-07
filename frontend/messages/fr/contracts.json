@@ -1,6 +1,6 @@
 {
   "title": "Contracts",
-  "subtitle": "Automatically recognized recurring expenses and income from your bank and PayPal transactions.",
+  "subtitle": "Flux récurrents sortants et entrants reconnus automatiquement à partir de vos transactions bancaires et PayPal.",
   "actions": {
     "rescan": "Re-scan",
     "scanning": "Scanning…",
@@ -22,9 +22,9 @@
   },
   "kpis": {
     "monthlyOutgoing": "Monthly Outgoing",
-    "monthlyOutgoingSub": "{count} active expense contracts · {annual}/yr",
-    "monthlyIncome": "Monthly Income",
-    "monthlyIncomeSub": "{count} recurring income streams",
+    "monthlyOutgoingSub": "{count} contrats sortants actifs · {annual}/an",
+    "monthlyIncome": "Entrants mensuels",
+    "monthlyIncomeSub": "{count} contrats entrants actifs",
     "netCashflow": "Net Recurring Cashflow",
     "netCashflowSub": "Committed contracts only (excludes Needs Review)",
     "upcomingAndReview": "Upcoming & Review",
@@ -47,14 +47,14 @@
   },
   "tabs": {
     "all": "All",
-    "expense": "Expenses",
-    "income": "Income",
+    "expense": "Sortants",
+    "income": "Entrants",
     "active": "Active",
     "ended": "Paused / Ended",
     "dismissed": "Dismissed"
   },
   "badges": {
-    "income": "Income",
+    "income": "Entrant",
     "priceChanged": "Price changed from {previous}",
     "noticeDays": "Notice: {days}d",
     "linkedLoan": "Linked to Loan",
@@ -138,10 +138,10 @@
   },
   "manualDialog": {
     "title": "Add Manual Contract",
-    "description": "Track a recurring expense or income stream not yet seen in your bank history.",
+    "description": "Suivez un paiement récurrent sortant ou entrant qui n'apparaît pas encore dans votre historique bancaire.",
     "direction": "Direction",
-    "expense": "Expense",
-    "income": "Recurring Income",
+    "expense": "Sortant",
+    "income": "Entrant",
     "category": "Category",
     "name": "Name",
     "namePlaceholder": "e.g. Allianz KFZ Versicherung",

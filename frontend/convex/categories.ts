@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import type { InvestmentCategory } from "../lib/types/classification";
-import { getUserId } from "./lib/auth";
+import { getOwnedDoc, getUserId } from "./lib/auth";
 import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
 import {
   aggregateNetWorth,
@@ -232,6 +232,41 @@ export async function cashHoldingsView(
       : [],
   );
 
+  // A currency symbol alone cannot distinguish wallets at different brokers
+  // or under different accounts. Fetch each referenced source at most once.
+  const positions = toCategoryPositions(cash);
+  const sourceKey = (userId: string, id: string) => `${userId}:${id}`;
+  const brokerSources = new Map(
+    positions.flatMap((p) =>
+      p.provider === "snaptrade"
+        ? [[sourceKey(p.userId, p.accountId), [p.userId, p.accountId]] as const]
+        : [],
+    ),
+  );
+  const bitpandaSources = new Map(
+    positions.flatMap((p) =>
+      p.provider === "bitpanda"
+        ? [[sourceKey(p.userId, p.connectionId), [p.userId, p.connectionId]] as const]
+        : [],
+    ),
+  );
+  const [brokerLabels, bitpandaLabels] = await Promise.all([
+    Promise.all(Array.from(brokerSources, async ([key, [userId, id]]) => {
+      const account = await getOwnedDoc(ctx, userId, id);
+      return [key, { institutionName: account?.institutionName, accountName: account?.name }] as const;
+    })).then((rows) => new Map(rows)),
+    Promise.all(Array.from(bitpandaSources, async ([key, [userId, id]]) => {
+      const connection = await getOwnedDoc(ctx, userId, id);
+      return [key, { institutionName: "Bitpanda", accountName: connection?.label }] as const;
+    })).then((rows) => new Map(rows)),
+  ]);
+  const brokerCash = positions.map((position) => ({
+    ...position,
+    ...(position.provider === "snaptrade"
+      ? brokerLabels.get(sourceKey(position.userId, position.accountId))
+      : bitpandaLabels.get(sourceKey(position.userId, position.connectionId))),
+  }));
+
   // Uninvested broker account cash, each row with its EUR amount (a
   // margin debit is a liability, see getLiabilities)
   const brokerAccountCash = cash.flatMap((h) =>
@@ -259,7 +294,7 @@ export async function cashHoldingsView(
 
   return {
     bankAccounts,
-    brokerCash: toCategoryPositions(cash),
+    brokerCash,
     brokerAccountCash,
     // Manual assets recorded as cash (treasury bills) and PayPal
     // balances, in EUR

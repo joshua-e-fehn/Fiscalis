@@ -25,6 +25,7 @@ import {
   brokerAccountCash as accountCash,
   positionValue,
 } from "@/../services/portfolio/categorySummary";
+import { bankCashLabel, brokerPositionCashLabel } from "@/../services/portfolio/cashHoldingLabels";
 import { categorySummaryInCurrency } from "@/../services/finance/displayCurrency";
 import { useDisplayCurrency } from "./displayCurrency";
 import { toTopHoldingRows } from "./categorySummary";
@@ -79,7 +80,10 @@ export function useCashSummary(): {
           const value = bankAccountValue(acc);
           holdings.push({
             id: acc._id,
-            name: acc.name || acc.officialName || t("bankAccount"),
+            name: bankCashLabel(
+              acc,
+              t(subcategory === "savings-accounts" ? "savingsAccount" : "bankAccount"),
+            ),
             subcategoryId: subcategory,
             value,
             costBasis: null,
@@ -93,6 +97,14 @@ export function useCashSummary(): {
           });
         });
 
+      const positionFallback = t(
+        subcategory === "forex"
+          ? "currencyBalance"
+          : subcategory === "savings-accounts"
+            ? "savingsBalance"
+            : "cashPosition",
+      );
+
       // Add broker cash positions matching this subcategory
       brokerCash
         .filter((pos) => pos.investmentSubcategory === subcategory)
@@ -102,7 +114,16 @@ export function useCashSummary(): {
           const value = positionValue(pos);
           holdings.push({
             id: pos._id,
-            name: pos.symbol ?? pos.name ?? t("cashPosition"),
+            name: brokerPositionCashLabel(
+              {
+                name: pos.name,
+                symbol: pos.symbol,
+                accountName:
+                  pos.accountName === pos.institutionName ? undefined : pos.accountName,
+              },
+              positionFallback,
+            ),
+            institutionName: pos.institutionName,
             subcategoryId: subcategory,
             value,
             costBasis: null,

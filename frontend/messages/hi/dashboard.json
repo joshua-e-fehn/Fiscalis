@@ -131,6 +131,9 @@
   },
   "cashHoldings": {
     "bankAccount": "बैंक खाता",
+    "savingsAccount": "बचत खाता",
+    "savingsBalance": "बचत शेष",
+    "currencyBalance": "मुद्रा शेष",
     "cashPosition": "नकद पोज़िशन",
     "brokerCash": "{account} - नकद"
   },

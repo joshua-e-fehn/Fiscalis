@@ -131,6 +131,9 @@
   },
   "cashHoldings": {
     "bankAccount": "حساب مصرفي",
+    "savingsAccount": "حساب توفير",
+    "savingsBalance": "رصيد التوفير",
+    "currencyBalance": "رصيد العملة",
     "cashPosition": "مركز نقدي",
     "brokerCash": "{account} - نقد"
   },

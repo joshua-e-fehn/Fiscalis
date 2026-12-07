@@ -131,6 +131,9 @@
   },
   "cashHoldings": {
     "bankAccount": "银行账户",
+    "savingsAccount": "储蓄账户",
+    "savingsBalance": "储蓄余额",
+    "currencyBalance": "货币余额",
     "cashPosition": "现金头寸",
     "brokerCash": "{account} - 现金"
   },

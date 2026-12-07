@@ -131,6 +131,9 @@
   },
   "cashHoldings": {
     "bankAccount": "Conto bancario",
+    "savingsAccount": "Conto di risparmio",
+    "savingsBalance": "Saldo dei risparmi",
+    "currencyBalance": "Saldo in valuta",
     "cashPosition": "Posizione di liquidità",
     "brokerCash": "{account} - Liquidità"
   },

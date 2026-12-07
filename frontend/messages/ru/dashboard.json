@@ -131,6 +131,9 @@
   },
   "cashHoldings": {
     "bankAccount": "Банковский счёт",
+    "savingsAccount": "Сберегательный счёт",
+    "savingsBalance": "Остаток на сберегательном счёте",
+    "currencyBalance": "Остаток в валюте",
     "cashPosition": "Денежная позиция",
     "brokerCash": "{account} — денежные средства"
   },

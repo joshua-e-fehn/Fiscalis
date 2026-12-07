@@ -62,14 +62,19 @@
     "lowCash": "Geringe Liquiditätsreserve",
     "ofTotalPortfolio": "des gesamten Portfolios",
     "addAssets": "Füge Vermögenswerte hinzu, um die Aufteilung zu sehen",
+    "categoryShare": "Anteil an der Kategorie",
+    "ofCategory": "deiner {category}",
     "activeAccounts": "Aktive Konten",
     "accountsLinked": "{count, plural, one {Konto verknüpft} other {Konten verknüpft}}",
     "historyHint": "Der Verlauf erscheint nach dem nächsten täglichen Snapshot"
   },
   "allocationChart": {
     "title": "Aufteilung",
+    "byPosition": "Aufteilung nach Position",
+    "byProvider": "Aufteilung nach Anbieter",
     "empty": "Noch keine Bestände",
-    "other": "Sonstige (<2 %)"
+    "other": "Sonstige (<2 %)",
+    "otherShort": "Sonstige"
   },
   "performanceChart": {
     "portfolioTitle": "Wertentwicklung des Portfolios",

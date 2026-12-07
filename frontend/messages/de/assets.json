@@ -26,6 +26,14 @@
     "publicMarkets": "Börsennotiert",
     "privateMarkets": "Außerbörslich"
   },
+  "subcategoryPage": {
+    "tabs": {
+      "overview": "Übersicht",
+      "holdings": "Bestände"
+    },
+    "emptyBroker": "Verbinde einen Broker, um diese Bestände hier zu sehen.",
+    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen."
+  },
   "realEstate": {
     "subtitle": "Behalte deine Immobilienanlagen im Blick – Wohnimmobilien, Gewerbeimmobilien, REITs und mehr.",
     "categories": "Immobilienkategorien"

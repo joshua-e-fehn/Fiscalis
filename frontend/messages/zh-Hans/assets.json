@@ -26,6 +26,14 @@
     "publicMarkets": "公开市场",
     "privateMarkets": "私募市场"
   },
+  "subcategoryPage": {
+    "tabs": {
+      "overview": "概览",
+      "holdings": "持仓"
+    },
+    "emptyBroker": "连接券商即可在此查看这些持仓。",
+    "emptyManual": "添加资产即可在这里追踪。它会按最新估值计入你的净资产。"
+  },
   "realEstate": {
     "subtitle": "追踪你的房地产投资——住宅、商业地产、REIT 等。",
     "categories": "房产类别"

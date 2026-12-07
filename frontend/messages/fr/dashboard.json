@@ -62,14 +62,19 @@
     "lowCash": "Réserve de liquidités faible",
     "ofTotalPortfolio": "du portefeuille total",
     "addAssets": "Ajoute des actifs pour voir la répartition",
+    "categoryShare": "Part de la catégorie",
+    "ofCategory": "de vos {category}",
     "activeAccounts": "Comptes actifs",
     "accountsLinked": "{count, plural, one {compte relié} other {comptes reliés}}",
     "historyHint": "L’historique apparaît après le prochain instantané quotidien"
   },
   "allocationChart": {
     "title": "Répartition",
+    "byPosition": "Répartition par position",
+    "byProvider": "Répartition par fournisseur",
     "empty": "Aucun avoir pour l’instant",
-    "other": "Autres (<2 %)"
+    "other": "Autres (<2 %)",
+    "otherShort": "Autres"
   },
   "performanceChart": {
     "portfolioTitle": "Performance du portefeuille",

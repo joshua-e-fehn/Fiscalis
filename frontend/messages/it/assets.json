@@ -26,6 +26,14 @@
     "publicMarkets": "Mercati quotati",
     "privateMarkets": "Mercati privati"
   },
+  "subcategoryPage": {
+    "tabs": {
+      "overview": "Panoramica",
+      "holdings": "Posizioni"
+    },
+    "emptyBroker": "Collega un broker per vedere qui queste posizioni.",
+    "emptyManual": "Aggiungi un bene per seguirlo qui. Conta nel tuo patrimonio netto alla sua ultima valutazione."
+  },
   "realEstate": {
     "subtitle": "Segui i tuoi investimenti immobiliari: immobili residenziali, commerciali, REIT e altro ancora.",
     "categories": "Categorie di immobili"

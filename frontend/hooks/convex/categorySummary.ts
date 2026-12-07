@@ -167,6 +167,7 @@ export function useCategorySummary(
           ),
           holdingsCount: sub.count,
           implemented: sub.count > 0 || base.implemented,
+          profitLossCoverage: sub.coverage,
         };
       }),
     );

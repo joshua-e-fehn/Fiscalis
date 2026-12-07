@@ -62,14 +62,19 @@
     "lowCash": "Низкий денежный резерв",
     "ofTotalPortfolio": "от всего портфеля",
     "addAssets": "Добавь активы, чтобы увидеть распределение",
+    "categoryShare": "Доля в категории",
+    "ofCategory": "от категории «{category}»",
     "activeAccounts": "Активные счета",
     "accountsLinked": "{count, plural, one {счёт подключён} few {счёта подключено} many {счетов подключено} other {счёта подключено}}",
     "historyHint": "История появится после следующего ежедневного снимка"
   },
   "allocationChart": {
     "title": "Распределение",
+    "byPosition": "Распределение по позициям",
+    "byProvider": "Распределение по провайдерам",
     "empty": "Позиций пока нет",
-    "other": "Прочее (<2%)"
+    "other": "Прочее (<2%)",
+    "otherShort": "Прочее"
   },
   "performanceChart": {
     "portfolioTitle": "Доходность портфеля",

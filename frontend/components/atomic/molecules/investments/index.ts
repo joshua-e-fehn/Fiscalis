@@ -1,6 +1,11 @@
 // Investment Category Dashboard Components
 export { CategoryAllocationChart } from "./CategoryAllocationChart";
 export { CategoryPerformanceChart } from "./CategoryPerformanceChart";
+export {
+  HoldingsAllocationChart,
+  type AllocationSlice,
+} from "./HoldingsAllocationChart";
+export { PositionsAllocationChart } from "./PositionsAllocationChart";
 export type { ChartViewMode } from "./CategoryPerformanceChart";
 export { TopHoldingsList } from "./TopHoldingsList";
 export {

@@ -26,6 +26,14 @@
     "publicMarkets": "Marchés cotés",
     "privateMarkets": "Marchés non cotés"
   },
+  "subcategoryPage": {
+    "tabs": {
+      "overview": "Aperçu",
+      "holdings": "Avoirs"
+    },
+    "emptyBroker": "Connectez un courtier pour voir ces positions ici.",
+    "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation."
+  },
   "realEstate": {
     "subtitle": "Suis tes investissements immobiliers : biens résidentiels, biens commerciaux, SCPI/REIT et plus encore.",
     "categories": "Catégories de biens"

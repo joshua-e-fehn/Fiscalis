@@ -606,6 +606,55 @@ export function groupSmallSlices<T extends { value: number }>(
   return { shown, otherValue, total };
 }
 
+/** One slice of positionAllocations: `other` groups the small ones. */
+export interface AllocationShare {
+  key: string;
+  name: string;
+  value: number;
+  /** Share of the total, 0..100 */
+  percentage: number;
+  /** The slice that groups everything under the threshold (no name) */
+  other: boolean;
+}
+
+/**
+ * Allocation slices of a set of positions: positions with the same key
+ * (a symbol held at two brokers) are merged, the largest come first and
+ * the small ones are grouped into one `other` slice (groupSmallSlices).
+ */
+export function positionAllocations(
+  positions: { key: string; name: string; value: number }[],
+  options: { thresholdPercent?: number; maxSlices: number },
+): AllocationShare[] {
+  const merged = new Map<string, { key: string; name: string; value: number }>();
+  for (const p of positions) {
+    const existing = merged.get(p.key);
+    if (existing) existing.value += p.value;
+    else merged.set(p.key, { ...p });
+  }
+  const sorted = [...merged.values()].sort((a, b) => b.value - a.value);
+  const { shown, otherValue, total } = groupSmallSlices(sorted, {
+    thresholdPercent: options.thresholdPercent ?? 2,
+    maxSlices: options.maxSlices,
+  });
+  const share = (value: number) => (total > 0 ? (value / total) * 100 : 0);
+  const slices: AllocationShare[] = shown.map((s) => ({
+    ...s,
+    percentage: share(s.value),
+    other: false,
+  }));
+  if (otherValue > 0) {
+    slices.push({
+      key: "other",
+      name: "",
+      value: otherValue,
+      percentage: share(otherValue),
+      other: true,
+    });
+  }
+  return slices;
+}
+
 // ═══════════════════════════════════════════════════════════════
 // P/L shown on a category page
 // ═══════════════════════════════════════════════════════════════

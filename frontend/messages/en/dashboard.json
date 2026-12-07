@@ -62,14 +62,19 @@
     "lowCash": "Low cash reserve",
     "ofTotalPortfolio": "of total portfolio",
     "addAssets": "Add assets to see allocation",
+    "categoryShare": "Share of category",
+    "ofCategory": "of your {category}",
     "activeAccounts": "Active Accounts",
     "accountsLinked": "{count, plural, one {account linked} other {accounts linked}}",
     "historyHint": "History appears after the next daily snapshot"
   },
   "allocationChart": {
     "title": "Allocation",
+    "byPosition": "Allocation by position",
+    "byProvider": "Allocation by provider",
     "empty": "No holdings yet",
-    "other": "Other (<2%)"
+    "other": "Other (<2%)",
+    "otherShort": "Other"
   },
   "performanceChart": {
     "portfolioTitle": "Portfolio Performance",

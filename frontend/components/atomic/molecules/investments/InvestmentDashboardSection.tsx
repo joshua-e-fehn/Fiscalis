@@ -85,6 +85,7 @@ export type KPICardType =
   | "ytd-performance"
   | "portfolio-allocation"
   | "accounts-count"
+  | "category-share"
   | "custom";
 
 export interface KPICardConfig {
@@ -132,6 +133,13 @@ export interface InvestmentDashboardSectionProps {
   kpiCards?: [KPICardConfig, KPICardConfig, KPICardConfig];
   /** Total portfolio assets (for allocation percentage calculations) */
   totalPortfolioAssets?: number;
+  /**
+   * When the summary covers one subcategory of `category` (a subcategory
+   * page): its share of the category for the "category-share" card. The
+   * category's history (YTD, chart, P/L since tracking) would pass for the
+   * subcategory's, so none of it is loaded or shown.
+   */
+  subcategoryScope?: { categoryValue: number };
   /** Custom KPI cards row (replaces the entire KPI cards section) */
   customKPICards?: ReactNode;
   /** Custom allocation chart component (replaces default CategoryAllocationChart) */
@@ -451,54 +459,54 @@ function YTDPerformanceCard({
   );
 }
 
-interface PortfolioAllocationCardProps {
-  cashValue: number;
-  totalPortfolioAssets: number;
+interface ShareCardProps {
+  title: string;
+  /** The part and the whole it is a share of; no share without a whole */
+  value: number;
+  total: number;
+  /** Under the share, given the share in percent */
+  caption: (percent: number) => string;
+  /** In place of the share when there is no whole */
+  emptyLabel: string;
   isLoading: boolean;
 }
 
-function PortfolioAllocationCard({
-  cashValue,
-  totalPortfolioAssets,
+/** A share of a whole: cash of the portfolio, a subcategory of its category. */
+function ShareCard({
+  title,
+  value,
+  total,
+  caption,
+  emptyLabel,
   isLoading,
-}: PortfolioAllocationCardProps) {
-  const t = useTranslations("dashboard.section");
+}: ShareCardProps) {
   if (isLoading) {
-    return <KPICardSkeleton title={t("portfolioAllocation")} />;
+    return <KPICardSkeleton title={title} />;
   }
-
-  const hasData = totalPortfolioAssets > 0;
-  const percentage = hasData ? (cashValue / totalPortfolioAssets) * 100 : 0;
-
-  const formattedPercent = formatPercent(percentage, false, 1, 1);
-
-  const isHighAllocation = percentage > 25;
-  const isLowAllocation = percentage < 5;
+  // A share of a whole is only meaningful for a positive part (a net
+  // short options book has none)
+  const percent = total > 0 && value >= 0 ? (value / total) * 100 : null;
 
   return (
     <Card className="h-full">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <PieChart className="h-4 w-4" />
-          {t("portfolioAllocation")}
+          {title}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {hasData ? (
+        {percent !== null ? (
           <>
-            <span className="text-3xl font-bold">{formattedPercent}</span>
+            <span className="text-3xl font-bold">
+              {formatPercent(percent, false, 1, 1)}
+            </span>
             <p className="text-xs text-muted-foreground mt-1">
-              {isHighAllocation
-                ? t("highCash")
-                : isLowAllocation
-                  ? t("lowCash")
-                  : t("ofTotalPortfolio")}
+              {caption(percent)}
             </p>
           </>
         ) : (
-          <div className="text-muted-foreground text-sm">
-            {t("addAssets")}
-          </div>
+          <div className="text-muted-foreground text-sm">{emptyLabel}</div>
         )}
       </CardContent>
     </Card>
@@ -550,6 +558,7 @@ export function InvestmentDashboardSection({
   maxHoldingsPerSubcategory = 3,
   kpiCards = STANDARD_KPI_CARDS,
   totalPortfolioAssets = 0,
+  subcategoryScope,
   customKPICards,
   customAllocationChart,
   customPerformanceChart,
@@ -560,6 +569,7 @@ export function InvestmentDashboardSection({
   className,
 }: InvestmentDashboardSectionProps) {
   const t = useTranslations("dashboard.section");
+  const tCategories = useTranslations("categories");
   const format = useFormatter();
   // The summary hooks return their figures in the display currency
   const displayCurrency = useDisplayCurrency().currency;
@@ -571,7 +581,10 @@ export function InvestmentDashboardSection({
   // YTD of the category from the one performance entry point: the resolver
   // values sources with a price feed (vault metals) continuously and the
   // rest from snapshots (hybrid), so no preset picks a strategy
-  const needsYTD = kpiCards.some((c) => c.type === "ytd-performance");
+  // The category's history only describes the whole category
+  const usesCategoryHistory = subcategoryScope === undefined;
+  const needsYTD =
+    usesCategoryHistory && kpiCards.some((c) => c.type === "ytd-performance");
   const categoryYTD = useCategoryYTD(category, {
     enabled: needsYTD && !isLoading,
   });
@@ -593,7 +606,8 @@ export function InvestmentDashboardSection({
     category,
     currentValue: summary?.totalValue ?? 0,
     holdings: holdingsPL,
-    enabled: !isLoading && (summary?.totalValue ?? 0) > 0,
+    enabled:
+      usesCategoryHistory && !isLoading && (summary?.totalValue ?? 0) > 0,
   });
   const { profitLoss, profitLossPercent, costBasis } = plData;
 
@@ -627,7 +641,8 @@ export function InvestmentDashboardSection({
   // range (snapshot categoryBreakdown, the vault at spot), with its cost line.
   // Loaded exactly when that default chart renders: no custom chart given
   // (null or undefined)
-  const showsDefaultChart = customPerformanceChart == null;
+  const showsDefaultChart =
+    customPerformanceChart == null && usesCategoryHistory;
   const [chartRange, setChartRange] = useState<ChartTimeRange>("3M");
   const chart = useCategoryChartData(
     category,
@@ -723,10 +738,34 @@ export function InvestmentDashboardSection({
 
       case "portfolio-allocation":
         return (
-          <PortfolioAllocationCard
+          <ShareCard
             key={key}
-            cashValue={summary?.totalValue ?? 0}
-            totalPortfolioAssets={totalPortfolioAssets}
+            title={t("portfolioAllocation")}
+            value={summary?.totalValue ?? 0}
+            total={totalPortfolioAssets}
+            caption={(percent) =>
+              percent > 25
+                ? t("highCash")
+                : percent < 5
+                  ? t("lowCash")
+                  : t("ofTotalPortfolio")
+            }
+            emptyLabel={t("addAssets")}
+            isLoading={isLoading}
+          />
+        );
+
+      case "category-share":
+        return (
+          <ShareCard
+            key={key}
+            title={t("categoryShare")}
+            value={summary?.totalValue ?? 0}
+            total={subcategoryScope?.categoryValue ?? 0}
+            caption={() =>
+              t("ofCategory", { category: tCategories(`${category}.name`) })
+            }
+            emptyLabel={t("noHoldings")}
             isLoading={isLoading}
           />
         );
@@ -778,8 +817,14 @@ export function InvestmentDashboardSection({
         </div>
       )}
 
-      {/* Row 2: Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Row 2: Charts (one spans the row when there is no history chart) */}
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-4",
+          (showsDefaultChart || customPerformanceChart != null) &&
+            "md:grid-cols-2",
+        )}
+      >
         {customAllocationChart ?? (
           <CategoryAllocationChart
             subcategories={summary?.subcategories ?? []}

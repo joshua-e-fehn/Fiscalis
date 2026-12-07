@@ -48,6 +48,8 @@ export interface SubcategoryData {
   topHoldings: Holding[];
   holdingsCount: number;
   implemented: boolean;
+  /** Share of totalValue (0..1) costBasis and profitLoss cover; see CategorySummary */
+  profitLossCoverage?: number | null;
 }
 
 /**

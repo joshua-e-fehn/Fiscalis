@@ -62,14 +62,19 @@
     "lowCash": "Reserva de liquidez baixa",
     "ofTotalPortfolio": "da carteira total",
     "addAssets": "Adiciona ativos para veres a alocação",
+    "categoryShare": "Peso na categoria",
+    "ofCategory": "da tua carteira de {category}",
     "activeAccounts": "Contas ativas",
     "accountsLinked": "{count, plural, one {conta ligada} other {contas ligadas}}",
     "historyHint": "O histórico aparece após o próximo snapshot diário"
   },
   "allocationChart": {
     "title": "Alocação",
+    "byPosition": "Distribuição por posição",
+    "byProvider": "Distribuição por fornecedor",
     "empty": "Ainda sem posições",
-    "other": "Outros (<2%)"
+    "other": "Outros (<2%)",
+    "otherShort": "Outros"
   },
   "performanceChart": {
     "portfolioTitle": "Desempenho da carteira",

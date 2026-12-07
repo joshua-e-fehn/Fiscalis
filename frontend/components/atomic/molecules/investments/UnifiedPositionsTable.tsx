@@ -239,6 +239,8 @@ export function UnifiedPositionsTable({
   const t = useTranslations("dashboard.positions");
   const tTeams = useTranslations("teams");
   const labels = useCategoryLabels();
+  // One subcategory: its category and subcategory are the page's own
+  const showCategory = !compact && !onlySubcategory;
 
   /** A stored subcategory slug's name; an unknown slug as stored */
   const subcategoryName = (category: string, slug: string) => {
@@ -447,19 +449,21 @@ export function UnifiedPositionsTable({
                 ))}
               </SelectContent>
             </Select>
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className={cn("w-[130px]", compact && "h-8")}>
-                <SelectValue placeholder={t("category")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("allCategories")}</SelectItem>
-                {categories.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {labels.categoryNameOf(cat)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {!onlyCategory && (
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger className={cn("w-[130px]", compact && "h-8")}>
+                  <SelectValue placeholder={t("category")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("allCategories")}</SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {labels.categoryNameOf(cat)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         )}
 
@@ -482,7 +486,9 @@ export function UnifiedPositionsTable({
                     <ArrowUpDown className="ms-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                {!compact && <TableHead>{t("columns.category")}</TableHead>}
+                {showCategory && (
+                  <TableHead>{t("columns.category")}</TableHead>
+                )}
                 <TableHead className="text-end">
                   <Button
                     variant="ghost"
@@ -573,7 +579,7 @@ export function UnifiedPositionsTable({
                           )}
                         >
                           {position.name}
-                          {compact && position.classification?.isManual && (
+                          {!showCategory && position.classification?.isManual && (
                             <ManualCategoryBadge className="ms-1" />
                           )}
                         </span>
@@ -604,7 +610,7 @@ export function UnifiedPositionsTable({
                     </TableCell>
 
                     {/* Category */}
-                    {!compact && (
+                    {showCategory && (
                       <TableCell>
                         <Badge variant="secondary" className="text-xs">
                           {labels.categoryNameOf(position.category)}

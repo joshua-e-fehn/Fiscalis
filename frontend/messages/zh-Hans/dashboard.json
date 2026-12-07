@@ -62,14 +62,19 @@
     "lowCash": "现金储备较低",
     "ofTotalPortfolio": "占投资组合总额",
     "addAssets": "添加资产即可查看配置",
+    "categoryShare": "占类别比例",
+    "ofCategory": "占你的{category}",
     "activeAccounts": "活跃账户",
     "accountsLinked": "{count, plural, other {个账户已关联}}",
     "historyHint": "历史数据将在下一次每日快照后显示"
   },
   "allocationChart": {
     "title": "配置",
+    "byPosition": "按头寸配置",
+    "byProvider": "按提供方配置",
     "empty": "暂无持仓",
-    "other": "其他（<2%）"
+    "other": "其他（<2%）",
+    "otherShort": "其他"
   },
   "performanceChart": {
     "portfolioTitle": "投资组合表现",

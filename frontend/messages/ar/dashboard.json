@@ -62,14 +62,19 @@
     "lowCash": "احتياطي نقدي منخفض",
     "ofTotalPortfolio": "من إجمالي المحفظة",
     "addAssets": "أضف أصولًا لترى التوزيع",
+    "categoryShare": "الحصة من الفئة",
+    "ofCategory": "من {category} لديك",
     "activeAccounts": "الحسابات النشطة",
     "accountsLinked": "{count, plural, zero {حساب مرتبط} one {حساب مرتبط} two {حسابان مرتبطان} few {حسابات مرتبطة} many {حسابًا مرتبطًا} other {حساب مرتبط}}",
     "historyHint": "يظهر السجل بعد اللقطة اليومية القادمة"
   },
   "allocationChart": {
     "title": "التوزيع",
+    "byPosition": "التوزيع حسب المركز",
+    "byProvider": "التوزيع حسب المزوّد",
     "empty": "لا توجد مقتنيات بعد",
-    "other": "أخرى (<2%)"
+    "other": "أخرى (<2%)",
+    "otherShort": "أخرى"
   },
   "performanceChart": {
     "portfolioTitle": "أداء المحفظة",

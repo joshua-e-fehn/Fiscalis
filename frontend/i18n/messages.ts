@@ -48,6 +48,8 @@ import billingDe from "@/messages/de/billing.json";
 import notificationsDe from "@/messages/de/notifications.json";
 import teamsEn from "@/messages/en/teams.json";
 import teamsDe from "@/messages/de/teams.json";
+import contractsEn from "@/messages/en/contracts.json";
+import contractsDe from "@/messages/de/contracts.json";
 import commonEs from "@/messages/es/common.json";
 import worldMapEs from "@/messages/es/worldMap.json";
 import calculatorsEs from "@/messages/es/calculators.json";
@@ -68,6 +70,7 @@ import docsEs from "@/messages/es/docs.json";
 import billingEs from "@/messages/es/billing.json";
 import notificationsEs from "@/messages/es/notifications.json";
 import teamsEs from "@/messages/es/teams.json";
+import contractsEs from "@/messages/es/contracts.json";
 import commonFr from "@/messages/fr/common.json";
 import worldMapFr from "@/messages/fr/worldMap.json";
 import calculatorsFr from "@/messages/fr/calculators.json";
@@ -88,6 +91,7 @@ import docsFr from "@/messages/fr/docs.json";
 import billingFr from "@/messages/fr/billing.json";
 import notificationsFr from "@/messages/fr/notifications.json";
 import teamsFr from "@/messages/fr/teams.json";
+import contractsFr from "@/messages/fr/contracts.json";
 import commonIt from "@/messages/it/common.json";
 import worldMapIt from "@/messages/it/worldMap.json";
 import calculatorsIt from "@/messages/it/calculators.json";
@@ -108,6 +112,7 @@ import docsIt from "@/messages/it/docs.json";
 import billingIt from "@/messages/it/billing.json";
 import notificationsIt from "@/messages/it/notifications.json";
 import teamsIt from "@/messages/it/teams.json";
+import contractsIt from "@/messages/it/contracts.json";
 
 import ptPT from "@/messages/pt-PT";
 import { ru } from "@/messages/ru";
@@ -137,6 +142,7 @@ const en = {
   billing: billingEn,
   notifications: notificationsEn,
   teams: teamsEn,
+  contracts: contractsEn,
 };
 
 export type Messages = typeof en;
@@ -162,6 +168,7 @@ const de = {
   billing: billingDe,
   notifications: notificationsDe,
   teams: teamsDe,
+  contracts: contractsDe,
 } satisfies Messages;
 
 const es = {
@@ -185,6 +192,7 @@ const es = {
   billing: billingEs,
   notifications: notificationsEs,
   teams: teamsEs,
+  contracts: contractsEs,
 } satisfies Messages;
 
 const fr = {
@@ -208,6 +216,7 @@ const fr = {
   billing: billingFr,
   notifications: notificationsFr,
   teams: teamsFr,
+  contracts: contractsFr,
 } satisfies Messages;
 
 const it = {
@@ -231,6 +240,7 @@ const it = {
   billing: billingIt,
   notifications: notificationsIt,
   teams: teamsIt,
+  contracts: contractsIt,
 } satisfies Messages;
 
 const MESSAGES: Record<Language, Messages> = {

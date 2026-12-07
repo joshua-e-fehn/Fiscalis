@@ -159,6 +159,15 @@ const ARG_OVERRIDES: Record<string, (ids: SeedIds) => Args> = {
   "retirement:getFundingBase": (ids) => ({ primaryResidenceLoanId: ids.loans[0] }),
   // The owner of a team cannot leave it: leave the partner's team instead
   "teams:leaveTeam": (ids) => ({ teamId: ids.teams[1] }),
+  "contracts:merge": (ids) => ({
+    primaryId: ids.contracts[0],
+    secondaryId: ids.contracts[1],
+  }),
+  "contracts:splitTransactions": (ids) => ({
+    sourceContractId: ids.contracts[0],
+    txnIds: [ids.contractTransactions[0]],
+    newDisplayName: "Split Contract",
+  }),
 };
 
 /**
@@ -356,34 +365,73 @@ async function seededTest(): Promise<{ t: TestConvex; ids: SeedIds }> {
     }),
   );
   const teams = await seedTeams(t);
-  const contractId = await t.run((ctx) =>
-    ctx.db.insert("contracts", {
-      userId: OWNER,
-      source: "detected",
-      direction: "expense",
-      merchantKey: "tok:netflix",
-      displayName: "Netflix",
-      category: "subscriptions",
-      cadence: "monthly",
-      amountModel: "fixed",
-      expectedAmount: 15.99,
-      currency: "EUR",
-      monthlyEquivalent: 15.99,
-      annualEquivalent: 191.88,
-      firstChargeDate: "2026-01-04",
-      lastChargeDate: "2026-10-04",
-      nextExpectedDate: "2026-11-04",
-      occurrenceCount: 10,
-      lifecycleState: "active",
-      confidence: 0.95,
-      confidenceTier: "high",
-      confidenceReasons: ["stable_cadence", "exact_amount"],
-      userStatus: "unreviewed",
-      sourceConnectionIds: [],
-      engineVersion: 1,
-      createdAt: NOW,
-      updatedAt: NOW,
-    }),
+  const { contractId, secondContractId, contractTxnId } = await t.run(
+    async (ctx) => {
+      const c1 = await ctx.db.insert("contracts", {
+        userId: OWNER,
+        source: "detected",
+        direction: "expense",
+        merchantKey: "tok:netflix",
+        displayName: "Netflix",
+        category: "subscriptions",
+        cadence: "monthly",
+        amountModel: "fixed",
+        expectedAmount: 15.99,
+        currency: "EUR",
+        monthlyEquivalent: 15.99,
+        annualEquivalent: 191.88,
+        firstChargeDate: "2026-01-04",
+        lastChargeDate: "2026-10-04",
+        nextExpectedDate: "2026-11-04",
+        occurrenceCount: 10,
+        lifecycleState: "active",
+        confidence: 0.95,
+        confidenceTier: "high",
+        confidenceReasons: ["stable_cadence", "exact_amount"],
+        userStatus: "unreviewed",
+        sourceConnectionIds: [],
+        engineVersion: 1,
+        createdAt: NOW,
+        updatedAt: NOW,
+      });
+      const c2 = await ctx.db.insert("contracts", {
+        userId: OWNER,
+        source: "detected",
+        direction: "expense",
+        merchantKey: "tok:spotify",
+        displayName: "Spotify",
+        category: "subscriptions",
+        cadence: "monthly",
+        amountModel: "fixed",
+        expectedAmount: 10.99,
+        currency: "EUR",
+        monthlyEquivalent: 10.99,
+        annualEquivalent: 131.88,
+        firstChargeDate: "2026-01-10",
+        lastChargeDate: "2026-10-10",
+        nextExpectedDate: "2026-11-10",
+        occurrenceCount: 10,
+        lifecycleState: "active",
+        confidence: 0.94,
+        confidenceTier: "high",
+        confidenceReasons: ["stable_cadence", "exact_amount"],
+        userStatus: "unreviewed",
+        sourceConnectionIds: [],
+        engineVersion: 1,
+        createdAt: NOW,
+        updatedAt: NOW,
+      });
+      const ct = await ctx.db.insert("contractTransactions", {
+        userId: OWNER,
+        contractId: c1,
+        txnKey: "plaid:seed-nf-1",
+        date: "2026-10-04",
+        amount: 15.99,
+        role: "charge",
+        pinned: false,
+      });
+      return { contractId: c1, secondContractId: c2, contractTxnId: ct };
+    },
   );
   const plaidItemId = await t.run(async (ctx) => {
     const item = await ctx.db.get(owner.plaidItems![0]);
@@ -393,7 +441,8 @@ async function seededTest(): Promise<{ t: TestConvex; ids: SeedIds }> {
     ...(owner as SeedIds),
     metalCatalog: [catalogId],
     plaidItemId: [plaidItemId],
-    contracts: [contractId],
+    contracts: [contractId, secondContractId],
+    contractTransactions: [contractTxnId],
     ...teams,
   };
   return { t, ids };

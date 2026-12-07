@@ -1612,6 +1612,7 @@ export default defineSchema({
 		confidenceReasons: v.array(v.string()),
 		userStatus: contractUserStatusValidator,
 		overrides: v.optional(contractOverridesValidator),
+		linkedLoanId: v.optional(v.id("loans")),
 		sourceConnectionIds: v.array(v.string()),
 		engineVersion: v.number(),
 		createdAt: v.number(),
@@ -1657,4 +1658,30 @@ export default defineSchema({
 		historyDays: v.optional(v.number()),
 		detectedCount: v.optional(v.number()),
 	}).index("by_user", ["userId"]),
+
+	// Calibration telemetry logged on Confirm / Dismiss (no raw descriptors or amounts)
+	contractFeedback: defineTable({
+		userId: v.string(),
+		contractId: v.id("contracts"),
+		outcome: v.union(v.literal("confirm"), v.literal("dismiss")),
+		confidence: v.number(),
+		confidenceTier: contractConfidenceTierValidator,
+		occurrenceCount: v.number(),
+		cadence: contractCadenceValidator,
+		amountModel: contractAmountModelValidator,
+		reasons: v.array(v.string()),
+		createdAt: v.number(),
+	}).index("by_user", ["userId"]),
+
+	// Global anonymized LLM merchant cache (zero userId, zero PII, zero amounts)
+	merchantKnowledge: defineTable({
+		normalizedKey: v.string(),
+		canonicalName: v.string(),
+		category: contractCategoryValidator,
+		isLikelyContract: v.boolean(),
+		typicalCadence: v.optional(contractCadenceValidator),
+		confidence: v.number(),
+		modelVersion: v.string(),
+		updatedAt: v.number(),
+	}).index("by_key", ["normalizedKey"]),
 });

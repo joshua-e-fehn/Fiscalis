@@ -144,4 +144,14 @@ crons.daily(
   internal.notifications.pruneNotifications,
 );
 
+// ═══════════════════════════════════════════════════════════════
+// Contract Cancellation Deadlines (Kündigungsfrist alerts)
+// Daily at 07:00 UTC: emit 14d / 3d in-app alerts for approaching deadlines
+// ═══════════════════════════════════════════════════════════════
+crons.daily(
+  "check-contract-deadlines",
+  { hourUTC: 7, minuteUTC: 0 },
+  internal.contracts.checkContractDeadlines,
+);
+
 export default crons;

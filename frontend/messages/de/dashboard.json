@@ -131,6 +131,9 @@
   },
   "cashHoldings": {
     "bankAccount": "Bankkonto",
+    "savingsAccount": "Sparkonto",
+    "savingsBalance": "Sparguthaben",
+    "currencyBalance": "Währungsguthaben",
     "cashPosition": "Liquiditätsposition",
     "brokerCash": "{account} – Verrechnungskonto"
   },

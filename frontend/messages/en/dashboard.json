@@ -131,6 +131,9 @@
   },
   "cashHoldings": {
     "bankAccount": "Bank Account",
+    "savingsAccount": "Savings account",
+    "savingsBalance": "Savings balance",
+    "currencyBalance": "Currency balance",
     "cashPosition": "Cash Position",
     "brokerCash": "{account} - Cash"
   },

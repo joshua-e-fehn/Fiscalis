@@ -448,7 +448,8 @@ export default function ContractsPage() {
       (c) =>
         c._id !== detailContract._id &&
         c.userStatus !== "dismissed" &&
-        c.direction === detailContract.direction,
+        c.direction === detailContract.direction &&
+        c.currency.toUpperCase() === detailContract.currency.toUpperCase(),
     );
   }, [contracts, detailContract]);
 

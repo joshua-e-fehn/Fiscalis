@@ -571,6 +571,14 @@ export const merge = mutation({
       getOwnedDoc(ctx, userId, args.secondaryId),
     ]);
     if (!primary || !secondary) throw new Error("Contract not found");
+    if (
+      primary.direction !== secondary.direction ||
+      primary.currency.toUpperCase() !== secondary.currency.toUpperCase()
+    ) {
+      throw new Error(
+        "Only contracts with the same direction and currency can be merged",
+      );
+    }
 
     const now = Date.now();
     const [primaryLinks, secondaryLinks] = await Promise.all([

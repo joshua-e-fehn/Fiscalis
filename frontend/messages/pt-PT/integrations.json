@@ -257,6 +257,11 @@
           "back": "Voltar à banca"
         }
       }
+    },
+    "historyRelink": {
+      "title": "Alargar o histórico de transações para 2 anos",
+      "description": "Volta a associar este banco para importar até 24 meses de histórico e detetar contratos trimestrais e anuais. A tua ligação atual será substituída automaticamente.",
+      "action": "Voltar a associar"
     }
   },
   "brokers": {

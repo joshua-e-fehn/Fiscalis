@@ -3,9 +3,12 @@ import {
   bitpandaSyncCutoff,
   chunk,
   collectSyncPages,
+  earliestDate,
   mergeSyncPages,
   isInSyncWindow,
+  needsHistoryRelink,
   newestDate,
+  PLAID_TRANSACTIONS_DAYS_REQUESTED,
   syncWindowIndexLowerBound,
   pageReachesCutoff,
   toPlaidTransactionRecord,
@@ -76,6 +79,61 @@ describe("toPlaidTransactionRecord", () => {
       pending: false,
     });
     expect(record.currency).toBeUndefined();
+  });
+
+  it("maps enriched contract-detection fields when present", () => {
+    const record = toPlaidTransactionRecord("item-1", {
+      transaction_id: "t2",
+      account_id: "a1",
+      amount: 14.99,
+      iso_currency_code: "EUR",
+      date: "2026-11-03",
+      authorized_date: "2026-11-01",
+      pending_transaction_id: "p2",
+      name: "Netflix",
+      merchant_name: "Netflix",
+      merchant_entity_id: "me_netflix",
+      personal_finance_category: {
+        primary: "ENTERTAINMENT",
+        detailed: "ENTERTAINMENT_TV_AND_MOVIES",
+      },
+      payment_channel: "online",
+      transaction_code: "direct debit",
+      original_description: "SEPA BASISLASTSCHRIFT CRED DE98ZZZ MREF NF-123 NETFLIX",
+      counterparties: [{ name: "Netflix International", entity_id: "cp_nf" }],
+      pending: false,
+    });
+    expect(record).toMatchObject({
+      authorizedDate: "2026-11-01",
+      pendingTransactionId: "p2",
+      merchantEntityId: "me_netflix",
+      pfcPrimary: "ENTERTAINMENT",
+      pfcDetailed: "ENTERTAINMENT_TV_AND_MOVIES",
+      paymentChannel: "online",
+      transactionCode: "direct debit",
+      originalDescription:
+        "SEPA BASISLASTSCHRIFT CRED DE98ZZZ MREF NF-123 NETFLIX",
+      counterpartyName: "Netflix International",
+      counterpartyEntityId: "cp_nf",
+    });
+  });
+});
+
+describe("earliestDate & needsHistoryRelink", () => {
+  it("picks the earliest parseable ISO date", () => {
+    expect(earliestDate(["2026-05-01", "not-a-date", "2024-12-15", "2025-01-01"])).toBe(
+      "2024-12-15",
+    );
+    expect(earliestDate([])).toBeUndefined();
+    expect(earliestDate(["invalid"])).toBeUndefined();
+  });
+
+  it("flags items below the 730-day history target for re-linking", () => {
+    expect(needsHistoryRelink(undefined)).toBe(true);
+    expect(needsHistoryRelink(90)).toBe(true);
+    expect(needsHistoryRelink(PLAID_TRANSACTIONS_DAYS_REQUESTED - 1)).toBe(true);
+    expect(needsHistoryRelink(PLAID_TRANSACTIONS_DAYS_REQUESTED)).toBe(false);
+    expect(needsHistoryRelink(730)).toBe(false);
   });
 });
 

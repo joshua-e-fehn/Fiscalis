@@ -930,11 +930,11 @@ export default function ContractsPage() {
                   }
                 >
                   <TabsList>
-                    <TabsTrigger value="all">{t("tabs.all")}</TabsTrigger>
                     <TabsTrigger value="expense">
                       {t("tabs.expense")}
                     </TabsTrigger>
                     <TabsTrigger value="income">{t("tabs.income")}</TabsTrigger>
+                    <TabsTrigger value="all">{t("tabs.all")}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               )}

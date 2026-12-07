@@ -1,6 +1,6 @@
 {
   "title": "Contracts",
-  "subtitle": "Automatically recognized recurring expenses and income from your bank and PayPal transactions.",
+  "subtitle": "自动从您的银行和 PayPal 交易中识别定期支出与收入现金流。",
   "actions": {
     "rescan": "Re-scan",
     "scanning": "Scanning…",
@@ -22,9 +22,9 @@
   },
   "kpis": {
     "monthlyOutgoing": "Monthly Outgoing",
-    "monthlyOutgoingSub": "{count} active expense contracts · {annual}/yr",
-    "monthlyIncome": "Monthly Income",
-    "monthlyIncomeSub": "{count} recurring income streams",
+    "monthlyOutgoingSub": "{count} 份活跃支出合同 · {annual}/年",
+    "monthlyIncome": "每月入账",
+    "monthlyIncomeSub": "{count} 份活跃入账合同",
     "netCashflow": "Net Recurring Cashflow",
     "netCashflowSub": "Committed contracts only (excludes Needs Review)",
     "upcomingAndReview": "Upcoming & Review",
@@ -47,14 +47,14 @@
   },
   "tabs": {
     "all": "All",
-    "expense": "Expenses",
-    "income": "Income",
+    "expense": "支出",
+    "income": "入账",
     "active": "Active",
     "ended": "Paused / Ended",
     "dismissed": "Dismissed"
   },
   "badges": {
-    "income": "Income",
+    "income": "入账",
     "priceChanged": "Price changed from {previous}",
     "noticeDays": "Notice: {days}d",
     "linkedLoan": "Linked to Loan",
@@ -138,10 +138,10 @@
   },
   "manualDialog": {
     "title": "Add Manual Contract",
-    "description": "Track a recurring expense or income stream not yet seen in your bank history.",
+    "description": "手动跟踪银行记录中尚未出现的定期支出或入账款项。",
     "direction": "Direction",
-    "expense": "Expense",
-    "income": "Recurring Income",
+    "expense": "支出",
+    "income": "入账",
     "category": "Category",
     "name": "Name",
     "namePlaceholder": "e.g. Allianz KFZ Versicherung",

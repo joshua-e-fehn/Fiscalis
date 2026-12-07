@@ -307,10 +307,9 @@ export function addUtcMonths(ms: number, months: number): number {
 /**
  * The daily slots (each a day's 23:59 UTC) a price chart shows for a range,
  * up to yesterday; the caller appends the latest price as today's point.
- * Mirrors the old SQL `/historical` route: Week, Month and 3/6 Month step a
- * day, Year, YTD and 3/5 Year step a week, ALL steps a quarter from the
- * platform launch. `Hour` and `Day` are served from hourly closes instead
- * and return no daily slots.
+ * Week, Month and 3/6 Month step a day, Year, YTD and 3/5 Year step a
+ * week, and ALL steps a calendar month from the platform launch. `Hour`
+ * and `Day` use hourly closes instead and return no daily slots.
  */
 export function dailyChartSlots(range: TimeRange, now: number): number[] {
   const today = bucketStart(now, "day");
@@ -318,7 +317,7 @@ export function dailyChartSlots(range: TimeRange, now: number): number[] {
   const year = new Date(now).getUTCFullYear();
 
   let start: number;
-  let step: "day" | "week" | "quarter";
+  let step: "day" | "week" | "month";
   switch (range) {
     case "Hour":
     case "Day":
@@ -357,16 +356,12 @@ export function dailyChartSlots(range: TimeRange, now: number): number[] {
       break;
     case "ALL":
       start = PLATFORM_LAUNCH_TIMESTAMP;
-      step = "quarter";
+      step = "month";
       break;
   }
 
   const slots: number[] = [];
   let day = bucketStart(start, "day");
-  if (step === "quarter") {
-    const d = new Date(day);
-    day = Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3, 1);
-  }
   while (dayCloseLabel(day) <= yesterdayLabel) {
     slots.push(dayCloseLabel(day));
     day =
@@ -374,7 +369,7 @@ export function dailyChartSlots(range: TimeRange, now: number): number[] {
         ? day + MS_PER_DAY
         : step === "week"
           ? day + 7 * MS_PER_DAY
-          : addUtcMonths(day, 3);
+          : addUtcMonths(day, 1);
   }
   return slots;
 }

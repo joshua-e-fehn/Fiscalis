@@ -64,7 +64,10 @@ export const enrichAmbiguousMerchants = internalAction({
       return { enriched: 0, skipped: false };
     }
 
-    const messages = buildMerchantEnrichmentMessages(missing);
+    const { messages, keyById } = buildMerchantEnrichmentMessages(missing);
+    if (Object.keys(keyById).length === 0) {
+      return { enriched: 0, skipped: false };
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
@@ -92,7 +95,7 @@ export const enrichAmbiguousMerchants = internalAction({
       const raw = body.choices?.[0]?.message?.content;
       if (typeof raw !== "string") return { enriched: 0, skipped: false };
 
-      const entries = parseMerchantEnrichmentResponse(raw, new Set(missing));
+      const entries = parseMerchantEnrichmentResponse(raw, keyById);
       if (entries.length > 0) {
         await ctx.runMutation(
           internal.contracts.saveMerchantKnowledgeInternal,

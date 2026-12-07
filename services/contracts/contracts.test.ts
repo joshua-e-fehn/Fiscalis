@@ -595,18 +595,24 @@ describe("Phase 2 — Merge & Loan-link suggestions, deadlines & LLM parser", ()
     expect(notif?.dedupeKey).toContain("14d");
   });
 
-  it("redacts PII from merchant labels and parses strict LLM JSON output", () => {
+  it("redacts PII from merchant labels, uses opaque IDs, and parses strict LLM JSON output", () => {
     expect(
       redactMerchantLabel("allianz user@test.de DE89370400440532013000 987654"),
     ).toBe("allianz");
-    const msgs = buildMerchantEnrichmentMessages(["tok:hetzner"]);
-    expect(msgs).toHaveLength(2);
+    const rawKey = "tok:hetzner user@test.de DE89370400440532013000";
+    const { messages, keyById } = buildMerchantEnrichmentMessages([rawKey]);
+    expect(messages).toHaveLength(2);
+    // Raw key / PII must never appear in the outbound LLM payload
+    expect(messages[1].content).not.toContain("user@test.de");
+    expect(messages[1].content).not.toContain("DE89370400440532013000");
+    expect(keyById).toEqual({ m0: rawKey });
 
     const parsed = parseMerchantEnrichmentResponse(
-      '```json\n[{"normalizedKey":"tok:hetzner","canonicalName":"Hetzner","category":"software","isLikelyContract":true,"typicalCadence":"monthly","confidence":0.95}]\n```',
-      new Set(["tok:hetzner"]),
+      '```json\n[{"id":"m0","canonicalName":"Hetzner","category":"software","isLikelyContract":true,"typicalCadence":"monthly","confidence":0.95}]\n```',
+      keyById,
     );
     expect(parsed).toHaveLength(1);
+    expect(parsed[0].normalizedKey).toBe(rawKey);
     expect(parsed[0].canonicalName).toBe("Hetzner");
     expect(parsed[0].category).toBe("software");
   });

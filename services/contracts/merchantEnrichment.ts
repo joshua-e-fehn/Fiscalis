@@ -40,37 +40,50 @@ export function redactMerchantLabel(raw: string): string {
     .slice(0, 80);
 }
 
-/** Build a minimal JSON-only classification prompt for a batch of anonymized keys. */
-export function buildMerchantEnrichmentMessages(
-  keys: string[],
-): EnrichmentMessage[] {
-  const sanitized = keys
-    .map((k) => ({ key: k, label: redactMerchantLabel(k) }))
-    .filter((item) => item.label.length >= 2);
+/** Build a minimal JSON-only classification prompt for a batch of anonymized keys.
+ * Uses opaque request IDs (`m0`, `m1`, ...) so raw merchant keys are never sent
+ * to an external LLM even if a key still contains an email, IBAN, or reference.
+ */
+export function buildMerchantEnrichmentMessages(keys: string[]): {
+  messages: EnrichmentMessage[];
+  keyById: Record<string, string>;
+} {
+  const keyById: Record<string, string> = {};
+  const sanitized: Array<{ id: string; label: string }> = [];
+  for (const k of keys) {
+    const label = redactMerchantLabel(k);
+    if (label.length < 2) continue;
+    const id = `m${sanitized.length}`;
+    keyById[id] = k;
+    sanitized.push({ id, label });
+  }
 
-  return [
-    {
-      role: "system",
-      content:
-        "You classify anonymized merchant names for a personal finance app. " +
-        "Return ONLY a JSON array of objects with keys: " +
-        "normalizedKey (exact input key), canonicalName (clean brand name), " +
-        `category (one of: ${CONTRACT_CATEGORIES.join(", ")}), ` +
-        "isLikelyContract (boolean: true for subscriptions, utilities, insurance, telecom, rent, SaaS, memberships; false for supermarkets, cafes, one-off retail), " +
-        `typicalCadence (optional, one of: ${CONTRACT_CADENCES.join(", ")}), ` +
-        "confidence (number 0..1). No markdown, no extra text.",
-    },
-    {
-      role: "user",
-      content: JSON.stringify(sanitized),
-    },
-  ];
+  return {
+    keyById,
+    messages: [
+      {
+        role: "system",
+        content:
+          "You classify anonymized merchant names for a personal finance app. " +
+          "Return ONLY a JSON array of objects with keys: " +
+          "id (exact input id), canonicalName (clean brand name), " +
+          `category (one of: ${CONTRACT_CATEGORIES.join(", ")}), ` +
+          "isLikelyContract (boolean: true for subscriptions, utilities, insurance, telecom, rent, SaaS, memberships; false for supermarkets, cafes, one-off retail), " +
+          `typicalCadence (optional, one of: ${CONTRACT_CADENCES.join(", ")}), ` +
+          "confidence (number 0..1). No markdown, no extra text.",
+      },
+      {
+        role: "user",
+        content: JSON.stringify(sanitized),
+      },
+    ],
+  };
 }
 
-/** Strictly parse and validate LLM JSON output; drops invalid entries safely. */
+/** Strictly parse and validate LLM JSON output; maps opaque IDs back to keys locally. */
 export function parseMerchantEnrichmentResponse(
   raw: string,
-  allowedKeys: ReadonlySet<string>,
+  keyById: Readonly<Record<string, string>>,
 ): MerchantKnowledgeEntry[] {
   const trimmed = raw
     .trim()
@@ -89,9 +102,9 @@ export function parseMerchantEnrichmentResponse(
   for (const item of parsed) {
     if (!item || typeof item !== "object") continue;
     const obj = item as Record<string, unknown>;
-    const normalizedKey =
-      typeof obj.normalizedKey === "string" ? obj.normalizedKey : "";
-    if (!allowedKeys.has(normalizedKey)) continue;
+    const id = typeof obj.id === "string" ? obj.id : "";
+    const normalizedKey = keyById[id];
+    if (!normalizedKey) continue;
 
     const canonicalName =
       typeof obj.canonicalName === "string" && obj.canonicalName.trim().length > 0

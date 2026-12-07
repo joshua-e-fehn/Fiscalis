@@ -604,12 +604,28 @@ export const merge = mutation({
         ? secondary.lastChargeDate
         : primary.lastChargeDate;
 
+    const mergedOverrides =
+      primary.overrides || secondary.overrides
+        ? {
+            ...(secondary.overrides ?? {}),
+            ...(primary.overrides ?? {}),
+            ...(primary.overrides?.notes &&
+            secondary.overrides?.notes &&
+            primary.overrides.notes !== secondary.overrides.notes
+              ? {
+                  notes: `${primary.overrides.notes}\n${secondary.overrides.notes}`,
+                }
+              : {}),
+          }
+        : undefined;
+
     await ctx.db.patch(primary._id, {
       firstChargeDate: earliest,
       lastChargeDate: latest,
       occurrenceCount: primaryLinks.length + movedCount,
       userStatus: "confirmed",
       linkedLoanId: primary.linkedLoanId ?? secondary.linkedLoanId,
+      ...(mergedOverrides ? { overrides: mergedOverrides } : {}),
       updatedAt: now,
     });
 
@@ -704,10 +720,26 @@ export const splitTransactions = mutation({
       .query("contractTransactions")
       .withIndex("by_contract", (q) => q.eq("contractId", source._id))
       .collect();
-    await ctx.db.patch(source._id, {
-      occurrenceCount: remaining.length,
-      updatedAt: now,
-    });
+    if (remaining.length === 0) {
+      await ctx.db.delete(source._id);
+    } else {
+      remaining.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const remAvg =
+        remaining.reduce((s, t) => s + t.amount, 0) / remaining.length;
+      const remRounded = Number(remAvg.toFixed(2));
+      const remMonthly = Number(
+        (remRounded * cadenceMonthlyMultiplier(source.cadence)).toFixed(2),
+      );
+      await ctx.db.patch(source._id, {
+        expectedAmount: remRounded,
+        monthlyEquivalent: remMonthly,
+        annualEquivalent: Number((remMonthly * 12).toFixed(2)),
+        firstChargeDate: remaining[0].date,
+        lastChargeDate: remaining[remaining.length - 1].date,
+        occurrenceCount: remaining.length,
+        updatedAt: now,
+      });
+    }
 
     return { newContractId };
   },

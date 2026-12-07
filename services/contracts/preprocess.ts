@@ -238,7 +238,7 @@ export function preprocessTransactions(
         const tj = preNormalized[j];
         if (
           ti.direction !== tj.direction &&
-          ti.accountId !== tj.accountId &&
+          ti.raw.accountId !== tj.raw.accountId &&
           Math.abs(daysBetween(ti.date, tj.date)) <= 3
         ) {
           ownTransferIndices.add(i);

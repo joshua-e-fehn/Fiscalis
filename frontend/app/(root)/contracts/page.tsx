@@ -137,10 +137,28 @@ export default function ContractsPage() {
     "active" | "ended" | "dismissed"
   >("active");
   const [isScanning, setIsScanning] = useState(false);
+  const autoScanTriggered = React.useRef(false);
   const [selectedId, setSelectedId] = useState<Id<"contracts"> | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
 
   const selectedDetail = useContractDetail(selectedId);
+
+  // Automatically run initial detection once for existing users who already
+  // have historic Plaid/PayPal transactions before visiting /contracts.
+  React.useEffect(() => {
+    if (
+      summary &&
+      summary.hasBankOrPaypal &&
+      summary.lastRunAt === null &&
+      !autoScanTriggered.current
+    ) {
+      autoScanTriggered.current = true;
+      setIsScanning(true);
+      void requestRedetect({}).finally(() => {
+        setTimeout(() => setIsScanning(false), 800);
+      });
+    }
+  }, [summary, requestRedetect]);
 
   const [editName, setEditName] = useState("");
   const [editCategory, setEditCategory] = useState<ContractCategory>("other");

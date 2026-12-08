@@ -10,6 +10,7 @@
 import { useMemo } from "react";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import { fromEur } from "@/../services/finance/displayCurrency";
+import { normalizeCurrency } from "@/../services/finance/currency";
 import type {
   ActivityRow,
   ActivitySubcategory,
@@ -39,23 +40,42 @@ export interface ActivityResult<T> {
 const nullableFromEur = (amount: number | null | undefined, rate: number) =>
   amount == null ? null : fromEur(amount, rate);
 
+/**
+ * Whether an amount stored in `currency` is in the display currency
+ * already: then the native amount is shown as it is, never round-tripped
+ * through EUR at the rate of its date and back at the latest rate (which
+ * would show 100 USD as another USD figure), as the metals ledger does
+ * (services/finance/metalsLedger.ts).
+ */
+function inDisplayCurrency(currency: string, displayCode: string): boolean {
+  const normalized = normalizeCurrency(currency);
+  return normalized !== null && normalized.divisor === 1 && normalized.code === displayCode;
+}
+
 /** The equities activity of a subcategory (all equities when absent). */
 export function useEquitiesActivity(
   subcategory?: ActivitySubcategory,
 ): ActivityResult<DisplayActivityRow> {
   const result = useEquitiesTransactionsQuery(subcategory ? { subcategory } : {});
   const display = useDisplayCurrency();
-  const { unitsPerEur } = display;
+  const { unitsPerEur, code } = display;
   const rows = useMemo(
     () =>
       display.isLoading || !result
         ? []
-        : result.map((row) => ({
-            ...row,
-            amountDisplay: nullableFromEur(row.amountBase, unitsPerEur),
-            feeDisplay: nullableFromEur(row.feeBase, unitsPerEur),
-          })),
-    [result, display.isLoading, unitsPerEur],
+        : result.map((row) => {
+            const native = inDisplayCurrency(row.currency, code);
+            return {
+              ...row,
+              amountDisplay: native
+                ? row.amount
+                : nullableFromEur(row.amountBase, unitsPerEur),
+              feeDisplay: native
+                ? (row.fee ?? null)
+                : nullableFromEur(row.feeBase, unitsPerEur),
+            };
+          }),
+    [result, display.isLoading, unitsPerEur, code],
   );
   return {
     rows,
@@ -92,12 +112,13 @@ export function useManualValuationActivity(
     enabled ? { category, subcategory } : "skip",
   );
   const display = useDisplayCurrency();
-  const { unitsPerEur } = display;
+  const { unitsPerEur, code } = display;
   const rows = useMemo(() => {
     if (display.isLoading || !result) return [];
     return result
-      .flatMap((asset, i) =>
-        asset.valuations.map((v): DisplayValuationRow => ({
+      .flatMap((asset, i) => {
+        const native = inDisplayCurrency(asset.currency, code);
+        return asset.valuations.map((v): DisplayValuationRow => ({
           id: `${i}:${v.date}`,
           type: "valuation",
           assetName: asset.name,
@@ -105,14 +126,14 @@ export function useManualValuationActivity(
           value: v.value,
           change: v.change,
           currency: asset.currency,
-          valueDisplay: nullableFromEur(v.valueBase, unitsPerEur),
-          changeDisplay: nullableFromEur(v.changeBase, unitsPerEur),
+          valueDisplay: native ? v.value : nullableFromEur(v.valueBase, unitsPerEur),
+          changeDisplay: native ? v.change : nullableFromEur(v.changeBase, unitsPerEur),
           // Set on a team's rows only (teamViews.getManualValuationHistory)
           owner: (asset as { owner?: RowOwner }).owner,
-        })),
-      )
+        }));
+      })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  }, [result, display.isLoading, unitsPerEur]);
+  }, [result, display.isLoading, unitsPerEur, code]);
   return {
     rows,
     currency: display.currency,

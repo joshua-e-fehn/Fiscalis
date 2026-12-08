@@ -29,7 +29,8 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Panoramica",
-      "holdings": "Posizioni"
+      "holdings": "Posizioni",
+      "activity": "Attività"
     },
     "emptyBroker": "Collega un broker per vedere qui queste posizioni.",
     "emptyManual": "Aggiungi un bene per seguirlo qui. Conta nel tuo patrimonio netto alla sua ultima valutazione.",
@@ -80,6 +81,38 @@
       "put": "Put",
       "long": "Lunga",
       "short": "Corta"
+    },
+    "activity": {
+      "summary": {
+        "bought": "Acquistato",
+        "sold": "Venduto",
+        "dividends": "Dividendi",
+        "fees": "Commissioni",
+        "count": "{count, plural, one {# transazione} other {# transazioni}}",
+        "countWithLeftOut": "{count, plural, one {# transazione} other {# transazioni}} · {leftOut} senza tasso di cambio",
+        "feesNote": "Addebiti di commissioni e commissioni sulle operazioni"
+      },
+      "types": {
+        "buy": "Acquisto",
+        "sell": "Vendita",
+        "dividend": "Dividendo",
+        "fee": "Commissione",
+        "interest": "Interessi",
+        "transfer": "Trasferimento",
+        "other": "Altro"
+      },
+      "allTypes": "Tutti i tipi",
+      "noMatch": "Nessuna attività corrisponde alla tua ricerca.",
+      "dateUnknown": "Data sconosciuta",
+      "searchTransactions": "Cerca per nome, simbolo o ISIN",
+      "searchValuations": "Cerca per nome del bene",
+      "emptyTransactions": "Ancora nessuna transazione. Acquisti, dividendi e commissioni dei broker collegati, di Bitpanda e dei depositi bancari importati appariranno qui dopo la sincronizzazione.",
+      "emptyValuations": "Ancora nessuna valutazione. Aggiungi un bene o registra una nuova valutazione per costruirne qui lo storico.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Nessun tasso di cambio per questa data",
+      "fee": "Commissione {amount}",
+      "valuation": "Valutazione",
+      "firstValuation": "Prima valutazione"
     }
   },
   "realEstate": {

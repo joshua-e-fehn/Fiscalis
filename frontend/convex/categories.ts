@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import type { InvestmentCategory } from "../lib/types/classification";
 import { getOwnedDoc, getUserId } from "./lib/auth";
 import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
+import { equitiesActivityView } from "./lib/equityActivity";
 import {
   aggregateNetWorth,
   CREDIT_BALANCE_SUBCATEGORY,
@@ -549,5 +550,55 @@ export const getCryptoTransactions = query({
     // row is a transaction of its own. Most recent first.
     unified.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     return unified.slice(0, limit);
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// EQUITIES TRANSACTIONS (unified: SnapTrade + Bitpanda + bank depot)
+// ═══════════════════════════════════════════════════════════════
+
+/** Most activity rows one read returns. */
+export const MAX_ACTIVITY_ROWS = 2_000;
+const DEFAULT_ACTIVITY_ROWS = 500;
+
+/** The arguments of getEquitiesTransactions and its team view. */
+export const equitiesTransactionsArgs = {
+  /** One subcategory's rows ("unknown": those no holding places); all when absent */
+  subcategory: v.optional(
+    v.union(
+      v.literal("stocks"),
+      v.literal("etfs"),
+      v.literal("funds"),
+      v.literal("options"),
+      v.literal("private"),
+      v.literal("unknown"),
+    ),
+  ),
+  limit: v.optional(v.number()),
+};
+
+/** The row limit of a read: the default, capped at MAX_ACTIVITY_ROWS. */
+export function activityLimit(limit: number | undefined): number {
+  const n = limit ?? DEFAULT_ACTIVITY_ROWS;
+  return Math.max(0, Math.min(MAX_ACTIVITY_ROWS, Math.floor(n)));
+}
+
+/**
+ * The user's equities activity (ENG-349), newest first: SnapTrade
+ * activities, Bitpanda stock/ETF trades and bank depot trades, each with
+ * its native amount and that amount in EUR at the rate of its date
+ * (lib/equityActivity.ts). Optionally one subcategory's. Empty when
+ * signed out.
+ */
+export const getEquitiesTransactions = query({
+  args: equitiesTransactionsArgs,
+  handler: async (ctx, args) => {
+    const userId = await getUserId(ctx);
+    if (!userId) return [];
+    const holdings = await loadHoldings(ctx, userId);
+    return await equitiesActivityView(ctx, userId, holdings, {
+      subcategory: args.subcategory,
+      limit: activityLimit(args.limit),
+    });
   },
 });

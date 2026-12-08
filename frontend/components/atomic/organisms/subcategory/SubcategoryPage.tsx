@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   CalendarClock,
+  History,
   LayoutDashboard,
   Link2,
   PieChart,
@@ -45,6 +46,7 @@ import {
   SubcategoryOverviewTab,
   type SubcategoryTabProps,
 } from "./SubcategoryTabs";
+import { SubcategoryActivityTab } from "./SubcategoryActivityTab";
 import {
   SubcategoryConcentrationTab,
   SubcategoryExpiryTab,
@@ -58,6 +60,7 @@ interface TabView {
 const TABS: Record<Exclude<SubcategoryTabId, "analysis">, TabView> = {
   overview: { icon: LayoutDashboard, Body: SubcategoryOverviewTab },
   holdings: { icon: Wallet, Body: SubcategoryHoldingsTab },
+  activity: { icon: History, Body: SubcategoryActivityTab },
 };
 
 /**

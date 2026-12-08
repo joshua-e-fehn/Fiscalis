@@ -12,8 +12,17 @@ import {
   unifiedPositionsView,
   type UnifiedPosition,
 } from "./portfolio";
-import { cashHoldingsView, categoryPositionsView, liabilitiesView } from "./categories";
+import {
+  activityLimit,
+  cashHoldingsView,
+  categoryPositionsView,
+  equitiesTransactionsArgs,
+  liabilitiesView,
+} from "./categories";
+import { equitiesActivityView } from "./lib/equityActivity";
+import { compareActivityByDateDesc } from "../../services/portfolio/activity";
 import { snapshotsOf } from "./portfolioSnapshots";
+import { valuationHistoryView } from "./manualAssets";
 
 /**
  * Team workspace reads (ENG-197, docs/adr/0002-teams.md): the dashboard,
@@ -198,5 +207,48 @@ export const getCategoryPositions = query({
       positions: byUserId(team, view.positions),
       manualHoldings: byHoldingId(team, view.manualHoldings, (h) => h.id),
     };
+  },
+});
+
+/**
+ * categories.getEquitiesTransactions for the team: each sharing member's
+ * equities activity, classified by their own holdings, merged newest
+ * first, every row with its owner.
+ */
+export const getEquitiesTransactions = query({
+  args: { ...teamArgs, ...equitiesTransactionsArgs },
+  handler: async (ctx, { teamId, subcategory, limit }) => {
+    const team = await loadTeam(ctx, teamId);
+    if (!team) return [];
+    const max = activityLimit(limit);
+    const perMember = await Promise.all(
+      team.perMember.map(async (m) =>
+        (
+          await equitiesActivityView(ctx, m.userId, m.holdings, { subcategory, limit: max })
+        ).map((row) => ({ ...row, owner: m.owner })),
+      ),
+    );
+    return perMember.flat().sort(compareActivityByDateDesc).slice(0, max);
+  },
+});
+
+/**
+ * manualAssets.valuationHistory for the team: every sharing member's
+ * assets in the subcategory, each with its owner (read-only: the
+ * mutations keep their owner checks).
+ */
+export const getManualValuationHistory = query({
+  args: { ...teamArgs, category: v.string(), subcategory: v.string() },
+  handler: async (ctx, { teamId, category, subcategory }) => {
+    const team = await loadTeam(ctx, teamId);
+    if (!team) return [];
+    const perMember = await Promise.all(
+      team.perMember.map(async (m) =>
+        (await valuationHistoryView(ctx, m.userId, category, subcategory)).map(
+          (asset) => ({ ...asset, owner: m.owner }),
+        ),
+      ),
+    );
+    return perMember.flat();
   },
 });

@@ -8,6 +8,8 @@
  * says nothing about is its own "unknown" slice). With more than one
  * dimension the card offers a switch. The positions come in the display
  * currency; shares are scale-invariant, so no conversion is needed.
+ * A short position (negative value, a written option) has no share of a
+ * donut: it is left out, and a note under the donut names it (ENG-404).
  */
 
 import { useMemo, useState } from "react";
@@ -104,6 +106,14 @@ export function PositionsAllocationChart({
     }));
   }, [positions, dimension, byHoldingId, t, tPositions, sectorName, countryLabel]);
 
+  const shorts = useMemo(
+    () =>
+      positions
+        .filter((p) => p.valueInBaseCurrency < 0)
+        .map((p) => p.symbol || p.name),
+    [positions],
+  );
+
   return (
     <HoldingsAllocationChart
       title={t(TITLE_KEYS[dimension])}
@@ -111,6 +121,11 @@ export function PositionsAllocationChart({
       slices={slices}
       isLoading={isLoading || (usesMetadata && metadataLoading)}
       className={className}
+      note={
+        shorts.length > 0
+          ? t("excludedShorts", { count: shorts.length, names: shorts.join(", ") })
+          : undefined
+      }
       headerAction={
         by.length > 1 && (
           <div className="flex gap-1" role="group" aria-label={t("splitBy")}>

@@ -73,6 +73,7 @@
     "byPosition": "Allocation by position",
     "byProvider": "Allocation by provider",
     "empty": "No holdings yet",
+    "excludedShorts": "{count, plural, one {# short position} other {# short positions}} not shown: {names}",
     "other": "Other (<2%)",
     "otherShort": "Other",
     "bySector": "Allocation by sector",

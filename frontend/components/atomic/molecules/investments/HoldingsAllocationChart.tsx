@@ -39,6 +39,8 @@ interface HoldingsAllocationChartProps {
   className?: string;
   /** Beside the title, e.g. a switch of what the slices are */
   headerAction?: React.ReactNode;
+  /** Below the donut, e.g. what it leaves out */
+  note?: React.ReactNode;
 }
 
 function ChartCard({
@@ -74,7 +76,11 @@ export function HoldingsAllocationChart({
   isLoading = false,
   className,
   headerAction,
+  note,
 }: HoldingsAllocationChartProps) {
+  const noteLine = note ? (
+    <p className="mt-3 text-center text-xs text-muted-foreground">{note}</p>
+  ) : null;
   if (isLoading) {
     return (
       <ChartCard
@@ -104,6 +110,7 @@ export function HoldingsAllocationChart({
         <span className="text-sm text-muted-foreground mt-4">
           {emptyLabel}
         </span>
+        {noteLine}
       </ChartCard>
     );
   }
@@ -154,6 +161,7 @@ export function HoldingsAllocationChart({
           </div>
         ))}
       </div>
+      {noteLine}
     </ChartCard>
   );
 }

@@ -17,8 +17,12 @@ import type {
   SubcategoryByCategory,
 } from "@/lib/types/classification";
 
-/** A tab of a subcategory page, in display order. */
-export type SubcategoryTabId = "overview" | "holdings";
+/**
+ * A tab of a subcategory page, in display order. "capital" is private
+ * equity's capital account (ENG-352): paid-in, distributions, TVPI/DPI/
+ * RVPI, IRR and the J-curve of the manual assets that record one.
+ */
+export type SubcategoryTabId = "overview" | "holdings" | "capital";
 
 /** What the allocation chart on the Overview tab splits the value by. */
 export type AllocationDimension = "position" | "provider";
@@ -95,7 +99,7 @@ export const equitiesSubcategoryPages: {
   private: {
     category: "equities",
     slug: "private",
-    tabs: SYNCED_TABS,
+    tabs: ["overview", "holdings", "capital"],
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "manual",

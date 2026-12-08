@@ -29,10 +29,93 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Resumen",
-      "holdings": "Posiciones"
+      "holdings": "Posiciones",
+      "capital": "Capital"
     },
     "emptyBroker": "Conecta un bróker para ver aquí estas posiciones.",
-    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración."
+    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración.",
+    "capital": {
+      "empty": "Añade una inversión de capital privado para ver aquí su cuenta de capital: desembolsos, distribuciones, TVPI, DPI, TIR y curva J.",
+      "investment": "Inversión",
+      "allInvestments": "Todas las inversiones",
+      "addFlow": "Añadir desembolso o distribución",
+      "costBasisFallback": "No hay desembolsos registrados: lo desembolsado es el precio de compra, fechado en la primera valoración. Añade los desembolsos para obtener múltiplos y TIR exactos.",
+      "costBasisFallbackTotal": "Algunas inversiones no tienen desembolsos registrados: su precio de compra cuenta como desembolsado.",
+      "unpricedLeftOut": "Las inversiones en una divisa sin tipo de cambio no se incluyen en el total.",
+      "unconvertedFlows": "{count, plural, one {# flujo no tiene tipo de cambio para su fecha y queda excluido.} other {# flujos no tienen tipo de cambio para su fecha y quedan excluidos.}}",
+      "stale": "Valoración desactualizada",
+      "staleHint": "La última valoración es del {date}, hace más de 12 meses.",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "TIR neta",
+        "paidIn": "Desembolsado",
+        "tvpiCaption": "Valor total {value}",
+        "dpiCaption": "Distribuido {value}",
+        "rvpiCaption": "Valor liquidativo {value}",
+        "irrCaption": "Anual, con la última valoración",
+        "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} pendientes",
+        "noCommitment": "Sin compromiso registrado",
+        "noPaidIn": "Aún sin capital desembolsado"
+      },
+      "investments": "Inversiones",
+      "columns": {
+        "name": "Nombre",
+        "paidIn": "Desembolsado",
+        "distributed": "Distribuido",
+        "nav": "Valor liquidativo"
+      },
+      "fromCostBasis": "Del precio de compra",
+      "flows": "Desembolsos y distribuciones",
+      "noFlows": "Aún no hay desembolsos ni distribuciones.",
+      "flowsHint": "Los desembolsos son lo que aportaste al fondo; las distribuciones, lo que te devolvió. El valor liquidativo sale de las valoraciones.",
+      "flowActions": "Acciones del flujo",
+      "flowDeleted": "Flujo eliminado",
+      "noRate": "Sin tipo de cambio",
+      "deleteFlow": {
+        "title": "¿Eliminar este flujo?",
+        "description": "Dejará de contar en lo desembolsado, las distribuciones, los múltiplos y la TIR. No se puede deshacer."
+      },
+      "flowTypes": {
+        "call": "Desembolso",
+        "distribution": "Distribución"
+      },
+      "commitment": "Compromiso",
+      "commitmentHint": "Lo que te comprometiste a aportar. Registra desembolsos y distribuciones en la pestaña Capital.",
+      "flowDialog": {
+        "addTitle": "Añadir un flujo a {name}",
+        "editTitle": "Editar flujo de {name}",
+        "description": "Un desembolso que aportaste o una distribución que recibiste, como en el extracto del fondo.",
+        "type": "Tipo",
+        "callHint": "Dinero que aportaste al fondo.",
+        "distributionHint": "Dinero que el fondo te devolvió.",
+        "date": "Fecha",
+        "currency": "Divisa",
+        "amount": "Importe",
+        "saved": "Flujo de {name} guardado"
+      },
+      "chart": {
+        "title": "Capital en el tiempo",
+        "views": {
+          "jCurve": "Curva J",
+          "valuations": "Valoraciones"
+        },
+        "empty": "Aún no hay flujos ni valoraciones.",
+        "tooltipRow": "{series}: {amount}",
+        "series": {
+          "netCashFlow": "Flujo neto",
+          "netValue": "Flujo neto + valor liquidativo",
+          "nav": "Valor liquidativo",
+          "paidIn": "Desembolsado"
+        },
+        "hints": {
+          "jCurve": "Distribuciones menos desembolsos: baja mientras se aporta capital y sube a medida que vuelve.",
+          "valuations": "El valor liquidativo de cada valoración frente al capital desembolsado."
+        }
+      }
+    }
   },
   "realEstate": {
     "subtitle": "Sigue tus inversiones inmobiliarias: viviendas, inmuebles comerciales, SOCIMI y más.",

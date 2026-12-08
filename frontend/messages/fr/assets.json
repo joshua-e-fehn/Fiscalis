@@ -29,10 +29,93 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Aperçu",
-      "holdings": "Avoirs"
+      "holdings": "Avoirs",
+      "capital": "Capital"
     },
     "emptyBroker": "Connectez un courtier pour voir ces positions ici.",
-    "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation."
+    "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation.",
+    "capital": {
+      "empty": "Ajoutez un investissement en capital-investissement pour voir ici son compte de capital : appels, distributions, TVPI, DPI, TRI et courbe en J.",
+      "investment": "Investissement",
+      "allInvestments": "Tous les investissements",
+      "addFlow": "Ajouter un appel ou une distribution",
+      "costBasisFallback": "Aucun appel de fonds enregistré : le montant appelé est le prix d’achat, daté de la première valorisation. Ajoutez les appels pour des multiples et un TRI exacts.",
+      "costBasisFallbackTotal": "Certains investissements n’ont aucun appel de fonds enregistré : leur prix d’achat compte comme montant appelé.",
+      "unpricedLeftOut": "Les investissements dans une devise sans taux de change sont exclus du total.",
+      "unconvertedFlows": "{count, plural, one {# flux n’a pas de taux de change à sa date et est exclu.} other {# flux n’ont pas de taux de change à leur date et sont exclus.}}",
+      "stale": "Valorisation périmée",
+      "staleHint": "La dernière valorisation date du {date}, il y a plus de 12 mois.",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "TRI net",
+        "paidIn": "Appelé",
+        "tvpiCaption": "Valeur totale {value}",
+        "dpiCaption": "Distribué {value}",
+        "rvpiCaption": "Valeur liquidative {value}",
+        "irrCaption": "Par an, avec la dernière valorisation",
+        "paidInOfCommitment": "sur {commitment} engagés, {unfunded} non appelés",
+        "noCommitment": "Aucun engagement enregistré",
+        "noPaidIn": "Pas encore de capital appelé"
+      },
+      "investments": "Investissements",
+      "columns": {
+        "name": "Nom",
+        "paidIn": "Appelé",
+        "distributed": "Distribué",
+        "nav": "VL"
+      },
+      "fromCostBasis": "Du prix d’achat",
+      "flows": "Appels et distributions",
+      "noFlows": "Aucun appel ni distribution enregistré.",
+      "flowsHint": "Les appels sont vos versements au fonds, les distributions ce qu’il vous a reversé. La valeur liquidative vient des valorisations.",
+      "flowActions": "Actions sur le flux",
+      "flowDeleted": "Flux supprimé",
+      "noRate": "Pas de taux de change",
+      "deleteFlow": {
+        "title": "Supprimer ce flux ?",
+        "description": "Il ne comptera plus dans les appels, les distributions, les multiples ni le TRI. Action irréversible."
+      },
+      "flowTypes": {
+        "call": "Appel de fonds",
+        "distribution": "Distribution"
+      },
+      "commitment": "Engagement",
+      "commitmentHint": "Ce que vous vous êtes engagé à verser. Enregistrez appels et distributions dans l’onglet Capital.",
+      "flowDialog": {
+        "addTitle": "Ajouter un flux à {name}",
+        "editTitle": "Modifier un flux de {name}",
+        "description": "Un appel de fonds que vous avez versé ou une distribution reçue, comme sur le relevé du fonds.",
+        "type": "Type",
+        "callHint": "Argent versé au fonds.",
+        "distributionHint": "Argent que le fonds vous a reversé.",
+        "date": "Date",
+        "currency": "Devise",
+        "amount": "Montant",
+        "saved": "Flux de {name} enregistré"
+      },
+      "chart": {
+        "title": "Capital dans le temps",
+        "views": {
+          "jCurve": "Courbe en J",
+          "valuations": "Valorisations"
+        },
+        "empty": "Pas encore de flux ni de valorisations.",
+        "tooltipRow": "{series} : {amount}",
+        "series": {
+          "netCashFlow": "Flux net",
+          "netValue": "Flux net + VL",
+          "nav": "Valeur liquidative",
+          "paidIn": "Appelé"
+        },
+        "hints": {
+          "jCurve": "Distributions moins appels : la courbe baisse pendant les appels et remonte avec les retours.",
+          "valuations": "La valeur liquidative à chaque valorisation face au capital appelé."
+        }
+      }
+    }
   },
   "realEstate": {
     "subtitle": "Suis tes investissements immobiliers : biens résidentiels, biens commerciaux, SCPI/REIT et plus encore.",

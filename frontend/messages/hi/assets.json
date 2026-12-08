@@ -29,10 +29,43 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "अवलोकन",
-      "holdings": "होल्डिंग्स"
+      "holdings": "होल्डिंग्स",
+      "activity": "गतिविधि"
     },
     "emptyBroker": "ये होल्डिंग्स यहाँ देखने के लिए कोई ब्रोकर जोड़ें।",
     "emptyManual": "इसे यहाँ ट्रैक करने के लिए एक परिसंपत्ति जोड़ो। यह अपने नवीनतम मूल्यांकन पर तुम्हारी निवल संपत्ति में गिनी जाती है।",
+    "activity": {
+      "summary": {
+        "bought": "खरीदा",
+        "sold": "बेचा",
+        "dividends": "लाभांश",
+        "fees": "शुल्क",
+        "count": "{count, plural, one {# लेन-देन} other {# लेन-देन}}",
+        "countWithLeftOut": "{count, plural, one {# लेन-देन} other {# लेन-देन}} · {leftOut} बिना विनिमय दर",
+        "feesNote": "शुल्क प्रविष्टियाँ और ट्रेड पर लगे शुल्क"
+      },
+      "types": {
+        "buy": "खरीद",
+        "sell": "बिक्री",
+        "dividend": "लाभांश",
+        "fee": "शुल्क",
+        "interest": "ब्याज",
+        "transfer": "ट्रांसफ़र",
+        "other": "अन्य"
+      },
+      "allTypes": "सभी प्रकार",
+      "noMatch": "आपकी खोज से कोई गतिविधि मेल नहीं खाती।",
+      "dateUnknown": "तारीख अज्ञात",
+      "searchTransactions": "नाम, सिंबल या ISIN से खोजें",
+      "searchValuations": "एसेट के नाम से खोजें",
+      "emptyTransactions": "अभी कोई लेन-देन नहीं। आपके जुड़े ब्रोकर, Bitpanda और आयात किए गए बैंक डिपो की खरीद, लाभांश और शुल्क सिंक होने के बाद यहाँ दिखेंगे।",
+      "emptyValuations": "अभी कोई मूल्यांकन नहीं। उसका इतिहास यहाँ बनाने के लिए एसेट जोड़ें या नया मूल्यांकन दर्ज करें।",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "इस तारीख की कोई विनिमय दर नहीं",
+      "fee": "शुल्क {amount}",
+      "valuation": "मूल्यांकन",
+      "firstValuation": "पहला मूल्यांकन"
+    },
     "concentration": {
       "tab": "संकेंद्रण",
       "warningTitle": "संकेंद्रित पोज़िशन",

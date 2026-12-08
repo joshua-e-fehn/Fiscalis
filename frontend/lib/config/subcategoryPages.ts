@@ -21,7 +21,11 @@ import type {
  * A tab of a subcategory page, in display order. "analysis" is the
  * per-type tab: what it shows is the page's `typeTab`.
  */
-export type SubcategoryTabId = "overview" | "holdings" | "analysis";
+export type SubcategoryTabId =
+  | "overview"
+  | "holdings"
+  | "activity"
+  | "analysis";
 
 /**
  * What a type's own "analysis" tab shows (ENG-350): the concentration of
@@ -41,6 +45,14 @@ export type AllocationDimension = "position" | "provider";
  */
 export type SubcategoryEntry = "broker" | "manual";
 
+/**
+ * What the Activity tab lists (ENG-349): the providers' transactions of
+ * the subcategory's securities (categories.getEquitiesTransactions), or
+ * the valuation history of its manual assets (manualAssets.valuationHistory),
+ * for a subcategory that has no transactions of its own.
+ */
+export type SubcategoryActivitySource = "transactions" | "valuations";
+
 export interface SubcategoryPageConfig<
   C extends PositionCategory = PositionCategory,
 > {
@@ -54,6 +66,7 @@ export interface SubcategoryPageConfig<
   kpis: readonly KPICardConfig[];
   allocationBy: AllocationDimension;
   entry: SubcategoryEntry;
+  activity: SubcategoryActivitySource;
 }
 
 /**
@@ -67,9 +80,14 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
   { type: "category-share" },
 ];
 
-const SYNCED_TABS = ["overview", "holdings"] as const;
+const SYNCED_TABS = ["overview", "holdings", "activity"] as const;
 /** Synced, with the type's own analysis tab (`typeTab`) */
-const SYNCED_TABS_WITH_ANALYSIS = ["overview", "holdings", "analysis"] as const;
+const SYNCED_TABS_WITH_ANALYSIS = [
+  "overview",
+  "holdings",
+  "activity",
+  "analysis",
+] as const;
 
 /** The equities subcategory pages, one per slug. */
 export const equitiesSubcategoryPages: {
@@ -85,6 +103,7 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   etfs: {
     category: "equities",
@@ -93,6 +112,7 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   funds: {
     category: "equities",
@@ -101,6 +121,7 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   options: {
     category: "equities",
@@ -110,6 +131,7 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   private: {
     category: "equities",
@@ -118,6 +140,7 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "manual",
+    activity: "valuations",
   },
 };
 

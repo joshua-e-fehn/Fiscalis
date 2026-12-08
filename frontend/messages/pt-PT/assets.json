@@ -29,10 +29,43 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Resumo",
-      "holdings": "Posições"
+      "holdings": "Posições",
+      "activity": "Atividade"
     },
     "emptyBroker": "Liga uma corretora para veres aqui estas posições.",
     "emptyManual": "Adiciona um ativo para o acompanhares aqui. Conta para o teu património líquido pela avaliação mais recente.",
+    "activity": {
+      "summary": {
+        "bought": "Comprado",
+        "sold": "Vendido",
+        "dividends": "Dividendos",
+        "fees": "Comissões",
+        "count": "{count, plural, one {# transação} other {# transações}}",
+        "countWithLeftOut": "{count, plural, one {# transação} other {# transações}} · {leftOut} sem taxa de câmbio",
+        "feesNote": "Lançamentos de comissões e comissões sobre operações"
+      },
+      "types": {
+        "buy": "Compra",
+        "sell": "Venda",
+        "dividend": "Dividendo",
+        "fee": "Comissão",
+        "interest": "Juros",
+        "transfer": "Transferência",
+        "other": "Outro"
+      },
+      "allTypes": "Todos os tipos",
+      "noMatch": "Nenhuma atividade corresponde à sua pesquisa.",
+      "dateUnknown": "Data desconhecida",
+      "searchTransactions": "Pesquisar por nome, símbolo ou ISIN",
+      "searchValuations": "Pesquisar por nome do ativo",
+      "emptyTransactions": "Ainda não há transações. As compras, dividendos e comissões das suas corretoras ligadas, da Bitpanda e dos depósitos bancários importados aparecem aqui após a sincronização.",
+      "emptyValuations": "Ainda não há avaliações. Adicione um ativo ou registe uma nova avaliação para construir aqui o seu histórico.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Sem taxa de câmbio para esta data",
+      "fee": "Comissão {amount}",
+      "valuation": "Avaliação",
+      "firstValuation": "Primeira avaliação"
+    },
     "concentration": {
       "tab": "Concentração",
       "warningTitle": "Posição concentrada",

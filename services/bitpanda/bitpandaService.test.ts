@@ -53,7 +53,7 @@ describe("normalizeHoldings", () => {
       BTC: { EUR: "72000", USD: "80000" },
     };
 
-    expect(normalizeHoldings(assetWallets, [], ticker)).toEqual([
+    expect(normalizeHoldings(assetWallets, [], ticker, {})).toEqual([
       {
         assetType: "fiat",
         symbol: "EUR",
@@ -75,6 +75,27 @@ describe("normalizeHoldings", () => {
     ]);
   });
 
+  it("values a fiat wallet off the ticker at the stored rate, not the 2025 table (ENG-380)", () => {
+    const wallets = {
+      data: {
+        attributes: {
+          fiat_earn: {
+            attributes: {
+              wallets: [{ attributes: { cryptocoin_symbol: "BCPUSD", balance: "100" } }],
+            },
+          },
+        },
+      },
+    };
+    const [usd] = normalizeHoldings(wallets, [], {}, {
+      USD: { eurPerUnit: 0.8, date: "2026-11-10", source: "market" },
+    });
+    expect(usd).toMatchObject({ symbol: "USD", currentPrice: 0.8, marketValue: 80 });
+    // No live and no stored rate: unvalued, never 0.92 or 1:1
+    const [unvalued] = normalizeHoldings(wallets, [], {}, {});
+    expect(unvalued.marketValue).toBeUndefined();
+  });
+
   it("deduplicates a wallet returned in more than one collection", () => {
     const wallet = {
       id: "same-wallet-id",
@@ -94,9 +115,7 @@ describe("normalizeHoldings", () => {
     };
 
     expect(
-      normalizeHoldings(assetWallets, [], {
-        BTC: { EUR: "60000" },
-      }),
+      normalizeHoldings(assetWallets, [], { BTC: { EUR: "60000" } }, {}),
     ).toHaveLength(1);
   });
 
@@ -120,9 +139,12 @@ describe("normalizeHoldings", () => {
         },
       },
     };
-    const [okta] = normalizeHoldings(assetWallets, [], {
-      OKTA: { EUR: "162.63" },
-    });
+    const [okta] = normalizeHoldings(
+      assetWallets,
+      [],
+      { OKTA: { EUR: "162.63" } },
+      {},
+    );
     expect(okta.assetType).toBe("stock");
     expect(okta.currentPrice).toBe(162.63);
     expect(
@@ -150,7 +172,7 @@ describe("normalizeHoldings", () => {
       },
     };
     for (const key of [...path].reverse()) node = { attributes: { [key]: node } };
-    const [etf] = normalizeHoldings({ data: node }, [], { SXR8: { EUR: "600" } });
+    const [etf] = normalizeHoldings({ data: node }, [], { SXR8: { EUR: "600" } }, {});
     expect(etf.assetType).toBe("etf");
     expect(
       classifyBitpandaPosition({ assetType: etf.assetType, symbol: etf.symbol, name: null }),

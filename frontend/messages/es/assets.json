@@ -166,6 +166,8 @@
       "costBasisFallbackTotal": "Algunas inversiones no tienen desembolsos registrados: su precio de compra cuenta como desembolsado.",
       "unpricedLeftOut": "Las inversiones en una divisa sin tipo de cambio no se incluyen en el total.",
       "unconvertedFlows": "{count, plural, one {# flujo no tiene tipo de cambio para su fecha y queda excluido.} other {# flujos no tienen tipo de cambio para su fecha y quedan excluidos.}}",
+      "distributionsWithoutPaidIn": "Hay distribuciones registradas, pero ningún desembolso ni precio de compra: sin capital desembolsado no hay con qué compararlas. Añade los desembolsos para ver los múltiplos y la TIR.",
+      "distributionsWithoutPaidInTotal": "Algunas inversiones tienen distribuciones pero ningún desembolso ni precio de compra: quedan fuera de los múltiplos y la TIR.",
       "stale": "Valoración desactualizada",
       "staleHint": "La última valoración es del {date}, hace más de 12 meses.",
       "multiple": "{value}×",
@@ -173,7 +175,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "TIR neta",
+        "irr": "TIR",
         "paidIn": "Desembolsado",
         "tvpiCaption": "Valor total {value}",
         "dpiCaption": "Distribuido {value}",
@@ -181,7 +183,8 @@
         "irrCaption": "Anual, con la última valoración",
         "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} pendientes",
         "noCommitment": "Sin compromiso registrado",
-        "noPaidIn": "Aún sin capital desembolsado"
+        "noPaidIn": "Aún sin capital desembolsado",
+        "noPaidInWithDistributions": "Añade desembolsos para medir"
       },
       "investments": "Inversiones",
       "columns": {

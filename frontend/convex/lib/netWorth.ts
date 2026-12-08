@@ -13,6 +13,11 @@ import {
 } from "../../../services/finance/currency";
 import { vaultItemValuation } from "../../../services/finance/metals";
 import { manualAssetInBase } from "../../../services/portfolio/manualAssets";
+import {
+  capitalAccountInBase,
+  netContributedCapital,
+  supportsCapitalAccount,
+} from "../../../services/portfolio/privateEquity";
 import type { ToBaseAmount } from "../../../services/finance/metalsLedger";
 import {
   averageCostPerUnit,
@@ -457,11 +462,25 @@ export async function loadHoldings(
     .query("manualAssets")
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
+  // Private equity: its net contributed capital, each flow at the rate of
+  // its date, so a call or distribution is a flow, never a gain or loss
+  const capitalAccounts = manualAssets.filter((a) =>
+    supportsCapitalAccount(a.category, a.subcategory),
+  );
+  const capitalToBaseOn =
+    capitalAccounts.length > 0
+      ? await loadCapitalAccountToBaseOn(ctx, capitalAccounts)
+      : null;
   for (const doc of manualAssets) {
     const { valueBase, costBase, costNative } = manualAssetInBase(
       doc,
       toBaseAmount,
     );
+    const account =
+      capitalToBaseOn && supportsCapitalAccount(doc.category, doc.subcategory)
+        ? capitalAccountInBase(doc, capitalToBaseOn, toBaseAmount)
+        : null;
+    const contributedBase = account ? netContributedCapital(account) : null;
     holdings.push({
       id: doc._id,
       provider: "manual",
@@ -472,6 +491,7 @@ export async function loadHoldings(
       valueBase,
       costBase,
       ...(costNative ? { costNative } : {}),
+      ...(contributedBase !== null ? { contributedBase } : {}),
       pricedAt: null,
       doc,
     });
@@ -684,6 +704,37 @@ export async function loadToBaseOn(
     );
     return converted.ok ? converted.value : null;
   };
+}
+
+/**
+ * Conversion at the rates a capital account needs (services/portfolio/
+ * privateEquity.ts capitalAccountInBase): every flow's currency and the
+ * asset's own on the flow's date (so a foreign flow can also be expressed
+ * in the asset's currency), and the asset's currency on the first
+ * valuation's date, where a cost basis standing in for paid-in is dated.
+ * Read by the net worth loader (the snapshot flows, ENG-406) and the
+ * Capital tab (manualAssets.ts capitalAccountsView).
+ */
+export async function loadCapitalAccountToBaseOn(
+  ctx: QueryCtx,
+  assets: readonly Doc<"manualAssets">[],
+): Promise<ToBaseOn> {
+  return await loadToBaseOn(
+    ctx,
+    assets.flatMap((a) => {
+      const first =
+        a.costBasis != null && a.valuations.length > 0
+          ? a.valuations.reduce((d, v) => (v.date < d ? v.date : d), a.valuations[0].date)
+          : null;
+      return [
+        ...(a.capitalFlows ?? []).flatMap((f) => [
+          { date: f.date, currency: f.currency ?? a.currency },
+          { date: f.date, currency: a.currency },
+        ]),
+        ...(first ? [{ date: first, currency: a.currency }] : []),
+      ];
+    }),
+  );
 }
 
 /**

@@ -5,8 +5,9 @@
  * config's `activity` (lib/config/subcategoryPages.ts): the providers'
  * transactions of the subcategory's securities, or, for a subcategory
  * entered by hand, the valuation history of its manual assets. Both go
- * through the generic ActivityList; amounts are in the display currency
- * (hooks/convex/activity.ts), with the native amount beside a foreign one.
+ * through the generic ActivityList; amounts are in the display currency at
+ * the rates of their date (hooks/convex/activity.ts), with the native
+ * amount beside a foreign one.
  */
 
 import { useCallback } from "react";
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatNumber } from "@/lib/utils/currency";
+import { inMajorUnits } from "@/../services/finance/currency";
 import {
   ActivityList,
   type ActivitySummaryItem,
@@ -50,6 +52,11 @@ export function SubcategoryActivityTab({ config }: SubcategoryTabProps) {
 }
 
 // ─── Transactions ──────────────────────────────────────────────
+
+/** Whether an amount stored in `stored` is in another currency than `display` (GBp is GBP). */
+function isForeign(stored: string, display: InvestmentCurrency): boolean {
+  return inMajorUnits(0, stored).currency !== display.toUpperCase();
+}
 
 /** Money in (+) or out (−) of the account, by type; none for a transfer or other. */
 const CASH_SIGN: Record<ActivityType, 1 | -1 | 0> = {
@@ -170,7 +177,7 @@ function TransactionRow({
   const tProvider = useTranslations("dashboard.positions.providers");
   const dayLabel = useDayLabel();
   const sign = CASH_SIGN[row.type];
-  const foreign = row.currency.toUpperCase() !== currency.toUpperCase();
+  const foreign = isForeign(row.currency, currency);
   const signed = (amount: number) => (sign === 0 ? amount : sign * amount);
 
   return (
@@ -281,7 +288,7 @@ function ValuationRow({
 }) {
   const t = useTranslations("assets.subcategoryPage.activity");
   const dayLabel = useDayLabel();
-  const foreign = row.currency.toUpperCase() !== currency.toUpperCase();
+  const foreign = isForeign(row.currency, currency);
   const change = row.changeDisplay ?? row.change;
   const changeCurrency = row.changeDisplay !== null ? currency : row.currency;
 

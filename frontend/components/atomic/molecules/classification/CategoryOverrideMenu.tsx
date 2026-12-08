@@ -7,22 +7,36 @@
  * under ("Change category", and "Reset to automatic" for a manual one), and
  * the marker shown next to a manual category. For a priced broker position
  * or Bitpanda holding it also sets the holding's own price ("Set price",
- * and "Use provider price" for an overridden one, ENG-239).
+ * and "Use provider price" for an overridden one, ENG-239). On a
+ * subcategory page it also moves the row to a sibling subcategory in one
+ * step ("Move to ETFs", ENG-381), saved as a manual category like the
+ * dialog's.
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { CircleDollarSign, MoreHorizontal, RotateCcw, Tags } from "lucide-react";
+import {
+  ArrowRightLeft,
+  CircleDollarSign,
+  MoreHorizontal,
+  RotateCcw,
+  Tags,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/shadcn/dropdown-menu";
 import { Badge } from "@/components/ui/shadcn/badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/utils";
+import type {
+  InvestmentCategory,
+  InvestmentSubcategory,
+} from "@/lib/types/classification";
 import {
   useCategoryOverride,
   type CategoryOverrideItem,
@@ -45,6 +59,13 @@ export interface ValuationMenuItem {
   override?: ValuationOverride;
 }
 
+/** A subcategory the row can be moved to in one step, with its name. */
+export interface MoveTarget {
+  category: InvestmentCategory;
+  subcategory: InvestmentSubcategory;
+  label: string;
+}
+
 interface CategoryOverrideMenuProps {
   item: CategoryOverrideItem;
   name: string;
@@ -53,6 +74,8 @@ interface CategoryOverrideMenuProps {
   isManual: boolean;
   /** Offers "Set price" when given */
   valuation?: ValuationMenuItem;
+  /** Offers "Move to <label>" for each, above "Change category" */
+  moveTargets?: readonly MoveTarget[];
   className?: string;
 }
 
@@ -63,6 +86,7 @@ export function CategoryOverrideMenu({
   subcategory,
   isManual,
   valuation,
+  moveTargets = [],
   className,
 }: CategoryOverrideMenuProps) {
   const t = useTranslations("categories.override");
@@ -70,7 +94,7 @@ export function CategoryOverrideMenu({
   const errorMessage = useErrorMessage();
   const [open, setOpen] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
-  const { reset, isPending } = useCategoryOverride();
+  const { save, reset, isPending } = useCategoryOverride();
   const clearValuation = useClearValuationOverride();
 
   const handleClearValuation = async () => {
@@ -80,6 +104,15 @@ export function CategoryOverrideMenu({
       toast.success(tValuation("toast.reset", { name }));
     } catch (e) {
       toast.error(errorMessage(e));
+    }
+  };
+
+  const handleMove = async (target: MoveTarget) => {
+    try {
+      await save(item, target.category, target.subcategory);
+      toast.success(t("moved", { name, type: target.label }));
+    } catch {
+      toast.error(t("dialog.saveFailed"));
     }
   };
 
@@ -108,6 +141,17 @@ export function CategoryOverrideMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {moveTargets.map((target) => (
+            <DropdownMenuItem
+              key={`${target.category}/${target.subcategory}`}
+              onSelect={() => handleMove(target)}
+              disabled={isPending}
+            >
+              <ArrowRightLeft className="me-2 h-4 w-4" />
+              {t("moveTo", { type: target.label })}
+            </DropdownMenuItem>
+          ))}
+          {moveTargets.length > 0 && <DropdownMenuSeparator />}
           <DropdownMenuItem onSelect={() => setOpen(true)}>
             <Tags className="me-2 h-4 w-4" />
             {t("action")}

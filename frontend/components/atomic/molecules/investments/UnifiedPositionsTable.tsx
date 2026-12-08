@@ -52,9 +52,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { InvestmentCurrency } from "@/lib/types/investments";
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
 import { isolateLtr } from "@/../services/i18n/bidi";
+import { inMajorUnits } from "@/../services/finance/currency";
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -63,10 +63,14 @@ import {
   useCategoryLabels,
 } from "@/lib/config/categoryUI";
 import type { FinancialProvider } from "@/lib/types/portfolio";
-import type { ClassificationTarget } from "@/lib/types/classification";
+import {
+  moveTargetSubcategories,
+  type ClassificationTarget,
+} from "@/lib/types/classification";
 import {
   CategoryOverrideMenu,
   ManualCategoryBadge,
+  type MoveTarget,
 } from "@/components/atomic/molecules/classification";
 import { ManualAssetRowMenu } from "@/components/atomic/molecules/manualAssets";
 import { ValuationBadge } from "@/components/atomic/molecules/valuation";
@@ -135,6 +139,8 @@ interface UnifiedPositionData {
   valuation?: PositionValuation;
   /** Whose position it is, in a team workspace (convex/teamViews.ts) */
   owner?: { displayName: string | null; isMe: boolean } | null;
+  /** A bank account known only by its balance (a Plaid investment account) */
+  accountLevel?: boolean;
 }
 
 type SortField = "name" | "value" | "quantity" | "profitLoss";
@@ -248,6 +254,26 @@ export function UnifiedPositionsTable({
       ? subcategoryLabel(category, slug)
       : null;
     return label ? labels.name(label) : slug;
+  };
+
+  /**
+   * On a subcategory page, the sibling subcategories a row can be moved
+   * to in one step (ENG-381); none elsewhere, or for a row whose category
+   * cannot change (classification is absent on another member's row)
+   */
+  const moveTargets = (position: UnifiedPositionData): MoveTarget[] => {
+    if (!onlySubcategory || !position.classification) return [];
+    const { category } = position;
+    if (!isInvestmentCategory(category)) return [];
+    return moveTargetSubcategories(
+      position.classification.target,
+      category,
+      position.subcategory,
+    ).map((subcategory) => ({
+      category,
+      subcategory,
+      label: subcategoryName(category, subcategory),
+    }));
   };
 
   // Valued on the server (vault metals at spot included), with the
@@ -584,7 +610,9 @@ export function UnifiedPositionsTable({
                           )}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {position.symbol}
+                          {position.accountLevel
+                            ? t("accountLevel")
+                            : position.symbol}
                           {position.metadata?.institutionName && (
                             <> • {position.metadata.institutionName}</>
                           )}
@@ -634,6 +662,7 @@ export function UnifiedPositionsTable({
                     <TableCell className="text-end font-mono text-sm">
                       {(position.provider === "plaid" &&
                         position.category === "cash") ||
+                      position.accountLevel ||
                       position.category === "liabilities"
                         ? "—"
                         : formatQuantity(position.quantity)}
@@ -653,12 +682,11 @@ export function UnifiedPositionsTable({
                           className="ms-1"
                         />
                       )}
-                      {position.currency !== currency.toUpperCase() && (
+                      {inMajorUnits(0, position.currency).currency !==
+                        currency.toUpperCase() && (
                         <div className="text-xs text-muted-foreground">
-                          {formatCurrency(
-                            position.marketValue,
-                            position.currency.toLowerCase() as InvestmentCurrency,
-                          )}
+                          {/* As stored: "GBp" pence are shown in pounds */}
+                          {formatCurrency(position.marketValue, position.currency)}
                         </div>
                       )}
                     </TableCell>
@@ -722,6 +750,7 @@ export function UnifiedPositionsTable({
                           subcategory={position.subcategory}
                           isManual={position.classification.isManual}
                           valuation={valuationMenuItem(position)}
+                          moveTargets={moveTargets(position)}
                         />
                       )}
                     </TableCell>

@@ -2,20 +2,20 @@
  * The Activity tab of a subcategory page (ENG-349), in the display
  * currency. The server returns each row's native amount and that amount
  * in EUR at the rate of its date (categories.getEquitiesTransactions,
- * manualAssets.valuationHistory); these hooks convert the EUR figures
- * once at the latest display rate, like every other point-in-time figure
- * (displayCurrency.ts), and keep the native amounts as they are.
+ * manualAssets.valuationHistory); these hooks take the EUR figure into the
+ * display currency at the display rate of that same date, so a row is at
+ * one day's rates throughout (displayCurrency.ts datedAmountInDisplay),
+ * and keep the native amounts as they are.
  */
 
 import { useMemo } from "react";
 import type { InvestmentCurrency } from "@/lib/types/investments";
-import { fromEur } from "@/../services/finance/displayCurrency";
-import { normalizeCurrency } from "@/../services/finance/currency";
+import { datedAmountInDisplay } from "@/../services/finance/displayCurrency";
 import type {
   ActivityRow,
   ActivitySubcategory,
 } from "@/../services/portfolio/activity";
-import { useDisplayCurrency } from "./displayCurrency";
+import { useDisplayCurrency, useDisplayRateHistory } from "./displayCurrency";
 import {
   ACTIVITY_PAGE_SIZE,
   useEquitiesTransactionsQuery,
@@ -25,7 +25,7 @@ import type { RowOwner } from "@/convex/teamViews";
 
 /** An activity row with its EUR amounts in the display currency. */
 export interface DisplayActivityRow extends ActivityRow {
-  /** `amountBase` in the display currency; null without a rate */
+  /** The amount in the display currency at its date's rates; null without a rate */
   amountDisplay: number | null;
   feeDisplay: number | null;
   /** Whose row it is, in a team workspace */
@@ -42,19 +42,14 @@ export interface ActivityResult<T> {
   isLoadingMore?: boolean;
 }
 
-const nullableFromEur = (amount: number | null | undefined, rate: number) =>
-  amount == null ? null : fromEur(amount, rate);
-
-/**
- * Whether an amount stored in `currency` is in the display currency
- * already: then the native amount is shown as it is, never round-tripped
- * through EUR at the rate of its date and back at the latest rate (which
- * would show 100 USD as another USD figure), as the metals ledger does
- * (services/finance/metalsLedger.ts).
- */
-function inDisplayCurrency(currency: string, displayCode: string): boolean {
-  const normalized = normalizeCurrency(currency);
-  return normalized !== null && normalized.divisor === 1 && normalized.code === displayCode;
+/** The earliest readable date of some rows (ms), for the rate history. */
+function earliest(dates: readonly (string | null)[]): number | undefined {
+  let min: number | undefined;
+  for (const date of dates) {
+    const time = date ? Date.parse(date) : NaN;
+    if (Number.isFinite(time) && (min === undefined || time < min)) min = time;
+  }
+  return min;
 }
 
 /**
@@ -67,33 +62,46 @@ export function useEquitiesActivity(
 ): ActivityResult<DisplayActivityRow> {
   const result = useEquitiesTransactionsQuery(subcategory ? { subcategory } : {});
   const display = useDisplayCurrency();
+  const history = useDisplayRateHistory(
+    useMemo(
+      () => earliest((result?.results ?? []).map((row) => row.date)),
+      [result?.results],
+    ),
+  );
   const { unitsPerEur, code } = display;
+  const { rateOn } = history;
   const loaded = result?.results;
   const firstPageLoading = !result || result.status === "LoadingFirstPage";
+  const isLoading = firstPageLoading || display.isLoading || history.isLoading;
   const rows = useMemo(
     () =>
-      display.isLoading || !loaded
+      isLoading || !loaded
         ? []
-        : loaded.map((row) => {
-            const native = inDisplayCurrency(row.currency, code);
-            return {
-              ...row,
-              amountDisplay: native
-                ? row.amount
-                : nullableFromEur(row.amountBase, unitsPerEur),
-              feeDisplay: native
-                ? (row.fee ?? null)
-                : nullableFromEur(row.feeBase, unitsPerEur),
-            };
-          }),
-    [loaded, display.isLoading, unitsPerEur, code],
+        : loaded.map((row) => ({
+            ...row,
+            amountDisplay: datedAmountInDisplay(
+              { native: row.amount, currency: row.currency, base: row.amountBase },
+              row.date,
+              code,
+              rateOn,
+              unitsPerEur,
+            ),
+            feeDisplay: datedAmountInDisplay(
+              { native: row.fee, currency: row.currency, base: row.feeBase },
+              row.date,
+              code,
+              rateOn,
+              unitsPerEur,
+            ),
+          })),
+    [loaded, isLoading, rateOn, unitsPerEur, code],
   );
   const loadMore = result?.loadMore;
   const canLoadMore = result?.status === "CanLoadMore";
   return {
     rows,
     currency: display.currency,
-    isLoading: firstPageLoading || display.isLoading,
+    isLoading,
     loadMore: canLoadMore && loadMore ? () => loadMore(ACTIVITY_PAGE_SIZE) : undefined,
     isLoadingMore: result?.status === "LoadingMore",
   };
@@ -127,13 +135,20 @@ export function useManualValuationActivity(
     enabled ? { category, subcategory } : "skip",
   );
   const display = useDisplayCurrency();
+  const history = useDisplayRateHistory(
+    useMemo(
+      () => earliest((result ?? []).flatMap((a) => a.valuations.map((v) => v.date))),
+      [result],
+    ),
+  );
   const { unitsPerEur, code } = display;
+  const { rateOn } = history;
+  const loading = result === undefined || display.isLoading || history.isLoading;
   const rows = useMemo(() => {
-    if (display.isLoading || !result) return [];
+    if (loading || !result) return [];
     return result
-      .flatMap((asset, i) => {
-        const native = inDisplayCurrency(asset.currency, code);
-        return asset.valuations.map((v): DisplayValuationRow => ({
+      .flatMap((asset, i) =>
+        asset.valuations.map((v): DisplayValuationRow => ({
           id: `${i}:${v.date}`,
           type: "valuation",
           assetName: asset.name,
@@ -141,17 +156,29 @@ export function useManualValuationActivity(
           value: v.value,
           change: v.change,
           currency: asset.currency,
-          valueDisplay: native ? v.value : nullableFromEur(v.valueBase, unitsPerEur),
-          changeDisplay: native ? v.change : nullableFromEur(v.changeBase, unitsPerEur),
+          valueDisplay: datedAmountInDisplay(
+            { native: v.value, currency: asset.currency, base: v.valueBase },
+            v.date,
+            code,
+            rateOn,
+            unitsPerEur,
+          ),
+          changeDisplay: datedAmountInDisplay(
+            { native: v.change, currency: asset.currency, base: v.changeBase },
+            v.date,
+            code,
+            rateOn,
+            unitsPerEur,
+          ),
           // Set on a team's rows only (teamViews.getManualValuationHistory)
           owner: (asset as { owner?: RowOwner }).owner,
-        }));
-      })
+        })),
+      )
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  }, [result, display.isLoading, unitsPerEur, code]);
+  }, [result, loading, rateOn, unitsPerEur, code]);
   return {
     rows,
     currency: display.currency,
-    isLoading: enabled && (result === undefined || display.isLoading),
+    isLoading: enabled && loading,
   };
 }

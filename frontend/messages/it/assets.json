@@ -166,6 +166,8 @@
       "costBasisFallbackTotal": "Alcuni investimenti non hanno richiami registrati: il loro prezzo di acquisto conta come versato.",
       "unpricedLeftOut": "Gli investimenti in una valuta senza tasso di cambio sono esclusi dal totale.",
       "unconvertedFlows": "{count, plural, one {# flusso non ha un tasso di cambio per la sua data ed è escluso.} other {# flussi non hanno un tasso di cambio per la loro data e sono esclusi.}}",
+      "distributionsWithoutPaidIn": "Ci sono distribuzioni registrate, ma nessun richiamo né prezzo di acquisto: senza capitale versato non c’è nulla con cui confrontarle. Aggiungi i richiami per vedere i multipli e l’IRR.",
+      "distributionsWithoutPaidInTotal": "Alcuni investimenti hanno distribuzioni ma nessun richiamo né prezzo di acquisto: sono esclusi dai multipli e dall’IRR.",
       "stale": "Valutazione obsoleta",
       "staleHint": "L’ultima valutazione è del {date}, oltre 12 mesi fa.",
       "multiple": "{value}×",
@@ -173,7 +175,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "IRR netto",
+        "irr": "IRR",
         "paidIn": "Versato",
         "tvpiCaption": "Valore totale {value}",
         "dpiCaption": "Distribuito {value}",
@@ -181,7 +183,8 @@
         "irrCaption": "Annuo, con l’ultima valutazione",
         "paidInOfCommitment": "su {commitment} impegnati, {unfunded} da richiamare",
         "noCommitment": "Nessun impegno registrato",
-        "noPaidIn": "Ancora nessun capitale versato"
+        "noPaidIn": "Ancora nessun capitale versato",
+        "noPaidInWithDistributions": "Aggiungi i richiami per misurare"
       },
       "investments": "Investimenti",
       "columns": {

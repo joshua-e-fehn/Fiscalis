@@ -166,6 +166,8 @@
       "costBasisFallbackTotal": "Certains investissements n’ont aucun appel de fonds enregistré : leur prix d’achat compte comme montant appelé.",
       "unpricedLeftOut": "Les investissements dans une devise sans taux de change sont exclus du total.",
       "unconvertedFlows": "{count, plural, one {# flux n’a pas de taux de change à sa date et est exclu.} other {# flux n’ont pas de taux de change à leur date et sont exclus.}}",
+      "distributionsWithoutPaidIn": "Des distributions sont enregistrées, mais aucun appel de fonds ni prix d’achat : sans capital appelé, rien ne permet de les mesurer. Ajoutez les appels de fonds pour voir les multiples et le TRI.",
+      "distributionsWithoutPaidInTotal": "Certains investissements ont des distributions mais aucun appel de fonds ni prix d’achat : ils sont exclus des multiples et du TRI.",
       "stale": "Valorisation périmée",
       "staleHint": "La dernière valorisation date du {date}, il y a plus de 12 mois.",
       "multiple": "{value}×",
@@ -173,7 +175,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "TRI net",
+        "irr": "TRI",
         "paidIn": "Appelé",
         "tvpiCaption": "Valeur totale {value}",
         "dpiCaption": "Distribué {value}",
@@ -181,7 +183,8 @@
         "irrCaption": "Par an, avec la dernière valorisation",
         "paidInOfCommitment": "sur {commitment} engagés, {unfunded} non appelés",
         "noCommitment": "Aucun engagement enregistré",
-        "noPaidIn": "Pas encore de capital appelé"
+        "noPaidIn": "Pas encore de capital appelé",
+        "noPaidInWithDistributions": "Ajoutez des appels de fonds pour mesurer"
       },
       "investments": "Investissements",
       "columns": {

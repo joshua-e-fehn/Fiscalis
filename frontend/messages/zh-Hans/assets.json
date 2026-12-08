@@ -166,6 +166,8 @@
       "costBasisFallbackTotal": "部分投资未记录出资：其买入价计为实缴。",
       "unpricedLeftOut": "没有汇率的货币计价的投资未计入合计。",
       "unconvertedFlows": "{count} 笔现金流在其日期没有汇率，未计入。",
+      "distributionsWithoutPaidIn": "已记录分配，但没有任何出资或买入价：没有实缴资本，就无从衡量这些分配。添加出资记录即可查看倍数和 IRR。",
+      "distributionsWithoutPaidInTotal": "部分投资有分配记录，但没有出资或买入价：它们不计入倍数和 IRR。",
       "stale": "估值过时",
       "staleHint": "最新估值日期为 {date}，已超过 12 个月。",
       "multiple": "{value}×",
@@ -173,7 +175,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "净 IRR",
+        "irr": "IRR",
         "paidIn": "实缴",
         "tvpiCaption": "总价值 {value}",
         "dpiCaption": "已分配 {value}",
@@ -181,7 +183,8 @@
         "irrCaption": "年化，含最新估值",
         "paidInOfCommitment": "承诺 {commitment}，未出资 {unfunded}",
         "noCommitment": "未记录承诺额",
-        "noPaidIn": "尚无实缴资本"
+        "noPaidIn": "尚无实缴资本",
+        "noPaidInWithDistributions": "添加出资记录以计算"
       },
       "investments": "投资",
       "columns": {

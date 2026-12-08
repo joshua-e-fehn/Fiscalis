@@ -132,7 +132,8 @@
     "shown": "{count, plural, one {# position shown} other {# positions shown}}",
     "total": "Total: {amount}",
     "costFxEstimated": "(est.)",
-    "costFxEstimatedHint": "Cost converted at today's exchange rate: the purchase dates are unknown"
+    "costFxEstimatedHint": "Cost converted at today's exchange rate: the purchase dates are unknown",
+    "accountLevel": "Account balance — no position detail"
   },
   "cashHoldings": {
     "bankAccount": "Bank Account",

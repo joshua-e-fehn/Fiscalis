@@ -123,7 +123,7 @@ describe("needsListing", () => {
 
 describe("withListing", () => {
   it("files IS3N as a priced, named ETF in equities/etfs", () => {
-    const [raw] = normalizeHoldings(is3nWallets, [], { OKTA: { EUR: "209.95" } });
+    const [raw] = normalizeHoldings(is3nWallets, [], { OKTA: { EUR: "209.95" } }, {});
     expect(raw).toMatchObject({ assetType: "stock", symbol: "IS3N", name: undefined });
     expect(raw.currentPrice).toBeUndefined();
     expect(needsListing(raw)).toBe(true);
@@ -145,7 +145,7 @@ describe("withListing", () => {
   });
 
   it("changes only type and name without a price", () => {
-    const [raw] = normalizeHoldings(is3nWallets, [], {});
+    const [raw] = normalizeHoldings(is3nWallets, [], {}, {});
     const etf = withListing(raw, { name: "iShares Core MSCI EM IMI" });
     expect(etf.assetType).toBe("etf");
     expect(etf.name).toBe("iShares Core MSCI EM IMI");
@@ -173,10 +173,10 @@ describe("applyBitpandaListings", () => {
     marketValue: 8_000,
     currency: "EUR",
   };
-  const is3nOffTicker = () => normalizeHoldings(is3nWallets, [], {})[0];
+  const is3nOffTicker = () => normalizeHoldings(is3nWallets, [], {}, {})[0];
   /** IS3N once Bitpanda's ticker prices it, still under a stock key */
   const is3nOnTicker = () =>
-    normalizeHoldings(is3nWallets, [], { IS3N: { EUR: "44.90" } })[0];
+    normalizeHoldings(is3nWallets, [], { IS3N: { EUR: "44.90" } }, {})[0];
 
   /** Injected reads and writes, recording each call */
   function io(options: {

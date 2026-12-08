@@ -73,6 +73,7 @@
     "byPosition": "Aufteilung nach Position",
     "byProvider": "Aufteilung nach Anbieter",
     "empty": "Noch keine Bestände",
+    "excludedShorts": "{count, plural, one {# Short-Position} other {# Short-Positionen}} nicht dargestellt: {names}",
     "other": "Sonstige (<2 %)",
     "otherShort": "Sonstige",
     "bySector": "Aufteilung nach Sektor",

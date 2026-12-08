@@ -324,3 +324,37 @@ describe("equities activity", () => {
     expect(await t.query(internal.brokers.getNewestTransactionDate, { accountId })).not.toBeNull();
   });
 });
+
+describe("team equities activity, a depot shared by two members (ENG-404)", () => {
+  it("lists each member's copy of a depot trade once, under a distinct id", async () => {
+    const PARTNER = "user_partner";
+    const t = newTest();
+    // The demo data gives both the same depot trade (depot 0123456789)
+    await seedUser(t, OWNER);
+    await seedUser(t, PARTNER);
+    await t.run((ctx) =>
+      ctx.db.insert("planGrants", { userId: OWNER, plan: "pro", reason: "complimentary", grantedAt: NOW }),
+    );
+    const owner = t.withIdentity({ subject: OWNER, name: "Olivia" });
+    const partner = t.withIdentity({ subject: PARTNER, name: "Pat" });
+    const teamId = await owner.mutation(api.teams.createTeam, { name: "Household" });
+    const { token } = await owner.action(api.teams.createInvite, { teamId, role: "member" });
+    await partner.mutation(api.teams.acceptInvite, { token });
+    await owner.mutation(api.teams.setSharing, { teamId, sharing: true });
+    await partner.mutation(api.teams.setSharing, { teamId, sharing: true });
+
+    const { page: rows } = await owner.query(api.teamViews.getEquitiesTransactions, {
+      teamId,
+      paginationOpts: FIRST,
+    });
+    // Every id unique: one React key per row
+    expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+    const depot = rows.filter((r) => r.id.includes("depot:"));
+    expect(depot.length).toBeGreaterThan(0);
+    // One copy per owner, as the team holdings count it
+    const mine = depot.filter((r) => r.owner.isMe);
+    const theirs = depot.filter((r) => !r.owner.isMe);
+    expect(mine.length).toBe(theirs.length);
+    expect(mine.map((r) => r.isin).sort()).toEqual(theirs.map((r) => r.isin).sort());
+  });
+});

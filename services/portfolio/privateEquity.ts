@@ -178,7 +178,10 @@ function daysSinceEpoch(date: string): number {
 /**
  * The annual rate at which the flows' net present value is 0 (Excel's
  * XIRR, years of 365 days from the first flow), or null when there is
- * none: no flow both ways, an unreadable date, or no root in range.
+ * none: no flow both ways, an unreadable date, flows that all fall on one
+ * day (no time passes, so there is no rate per year: a cost basis dated
+ * at the only valuation, with the NAV that day, ENG-404), or no root in
+ * range.
  *
  * Newton's method from 10 % converges in a few steps for ordinary flows;
  * when it leaves the domain (≤ −100 %), stalls or diverges, a bisection
@@ -191,6 +194,7 @@ export function xirr(flows: readonly DatedAmount[]): number | null {
   const days = valid.map((f) => daysSinceEpoch(f.date));
   if (days.some((d) => !Number.isFinite(d))) return null;
   const start = Math.min(...days);
+  if (Math.max(...days) === start) return null;
   const years = days.map((d) => (d - start) / 365);
   const amounts = valid.map((f) => f.amount);
 
@@ -630,6 +634,24 @@ export function netContributedCapital(input: CapitalAccountInput): number | null
   let net = 0;
   for (const f of flows) net += f.type === "call" ? f.amount : -f.amount;
   return net;
+}
+
+/**
+ * The cost a private-equity holding's P/L is measured against (ENG-404):
+ * its cost basis when it has one, else, when capital calls are recorded,
+ * its net contributed capital (paid-in less distributed,
+ * netContributedCapital). Value less that cost is NAV + distributions −
+ * calls: the account's whole gain, realised and unrealised, the same
+ * money the Capital tab's TVPI measures ((TVPI − 1) × paid-in). Gross
+ * paid-in would count a distribution as a loss. Null without either, so
+ * the P/L stays unknown rather than 0. Net contributed can be 0 or below
+ * once distributions exceed the calls: the P/L amount is still right, its
+ * percentage is then undefined (holdingProfitLoss).
+ */
+export function privateEquityCostBasis(input: CapitalAccountInput): number | null {
+  if (input.costBasis != null) return input.costBasis;
+  if (!input.flows.some((f) => f.type === "call")) return null;
+  return netContributedCapital(input);
 }
 
 // ═══════════════════════════════════════════════════════════════

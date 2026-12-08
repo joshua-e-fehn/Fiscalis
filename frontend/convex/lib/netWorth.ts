@@ -16,6 +16,7 @@ import { manualAssetInBase } from "../../../services/portfolio/manualAssets";
 import {
   capitalAccountInBase,
   netContributedCapital,
+  privateEquityCostBasis,
   supportsCapitalAccount,
 } from "../../../services/portfolio/privateEquity";
 import type { ToBaseAmount } from "../../../services/finance/metalsLedger";
@@ -481,6 +482,10 @@ export async function loadHoldings(
         ? capitalAccountInBase(doc, capitalToBaseOn, toBaseAmount)
         : null;
     const contributedBase = account ? netContributedCapital(account) : null;
+    // Without a cost basis, a recorded capital account is the P/L's cost
+    // (privateEquityCostBasis): paid-in less distributed, as the Capital tab
+    const plCostBase =
+      costBase === null && account ? privateEquityCostBasis(account) : costBase;
     holdings.push({
       id: doc._id,
       provider: "manual",
@@ -489,7 +494,7 @@ export async function loadHoldings(
       subcategory: doc.subcategory,
       name: doc.name,
       valueBase,
-      costBase,
+      costBase: plCostBase,
       ...(costNative ? { costNative } : {}),
       ...(contributedBase !== null ? { contributedBase } : {}),
       pricedAt: null,

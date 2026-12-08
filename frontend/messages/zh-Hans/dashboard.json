@@ -73,6 +73,7 @@
     "byPosition": "按头寸配置",
     "byProvider": "按提供方配置",
     "empty": "暂无持仓",
+    "excludedShorts": "未显示 {count} 个空头头寸：{names}",
     "other": "其他（<2%）",
     "otherShort": "其他",
     "bySector": "按行业配置",

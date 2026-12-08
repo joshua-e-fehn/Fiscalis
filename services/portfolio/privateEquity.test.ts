@@ -109,6 +109,21 @@ describe("normalizeCapitalFlow / sortCapitalFlows", () => {
 });
 
 describe("xirr", () => {
+  it("is null when every flow falls on one day: no time, no annual rate (ENG-404)", () => {
+    expect(
+      xirr([
+        { date: "2025-01-01", amount: -100 },
+        { date: "2025-01-01", amount: 100 },
+      ]),
+    ).toBeNull();
+    expect(
+      xirr([
+        { date: "2025-01-01", amount: -100 },
+        { date: "2025-01-01", amount: 40 },
+      ]),
+    ).toBeNull();
+  });
+
   it("matches a one-year 10 % return", () => {
     expect(
       xirr([
@@ -193,6 +208,16 @@ describe("isValuationStale", () => {
 });
 
 describe("capitalAccountMetrics", () => {
+  it("has no IRR when the cost basis and the only NAV share a date (ENG-404)", () => {
+    const m = capitalAccountMetrics(
+      { valuations: [{ date: "2025-06-30", value: 15_000 }], flows: [], costBasis: 15_000 },
+      TODAY,
+    );
+    expect(m.paidInSource).toBe("costBasis");
+    expect(m.tvpi).toBe(1);
+    expect(m.irr).toBeNull();
+  });
+
   it("measures paid-in, distributions, NAV and the multiples", () => {
     const m = capitalAccountMetrics(FUND, TODAY);
     expect(m.paidIn).toBe(600);

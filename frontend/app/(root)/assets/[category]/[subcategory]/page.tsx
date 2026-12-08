@@ -28,12 +28,15 @@ import {
   isManualAssetCategory,
   isManualAssetSubcategory,
 } from "@/../services/portfolio/manualAssets";
+import { useWorkspace } from "@/providers/workspaceProvider";
 
 export default function ManualAssetSubcategoryPage() {
   const params = useParams<{ category: string; subcategory: string }>();
   const t = useTranslations("assets.manualAssets");
   const labels = useCategoryLabels();
   const [adding, setAdding] = useState(false);
+  // A team workspace is a read-only aggregate: nothing to add
+  const { team } = useWorkspace();
 
   const { category, subcategory } = params;
   if (
@@ -56,9 +59,10 @@ export default function ManualAssetSubcategoryPage() {
             label: labels.categoryName(category),
             href: `/assets/${category}`,
             icon: ArrowLeft,
+            iconClassName: "rtl:-scale-x-100",
             variant: "outline",
           },
-          { label: t("add"), onClick: () => setAdding(true) },
+          ...(team ? [] : [{ label: t("add"), onClick: () => setAdding(true) }]),
         ]}
       />
 
@@ -68,12 +72,14 @@ export default function ManualAssetSubcategoryPage() {
         emptyHint={t("emptyHint")}
       />
 
-      <ManualAssetDialog
-        open={adding}
-        onOpenChange={setAdding}
-        category={category}
-        subcategory={subcategory}
-      />
+      {!team && (
+        <ManualAssetDialog
+          open={adding}
+          onOpenChange={setAdding}
+          category={category}
+          subcategory={subcategory}
+        />
+      )}
     </div>
   );
 }

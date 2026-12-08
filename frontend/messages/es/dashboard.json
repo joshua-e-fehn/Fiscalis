@@ -73,6 +73,7 @@
     "byPosition": "Distribución por posición",
     "byProvider": "Distribución por proveedor",
     "empty": "Aún no hay posiciones",
+    "excludedShorts": "{count, plural, one {# posición corta} other {# posiciones cortas}} sin mostrar: {names}",
     "other": "Otros (<2 %)",
     "otherShort": "Otros",
     "bySector": "Distribución por sector",

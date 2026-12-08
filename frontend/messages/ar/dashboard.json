@@ -73,6 +73,7 @@
     "byPosition": "التوزيع حسب المركز",
     "byProvider": "التوزيع حسب المزوّد",
     "empty": "لا توجد مقتنيات بعد",
+    "excludedShorts": "مراكز قصيرة غير معروضة ({count}): {names}",
     "other": "أخرى (<2%)",
     "otherShort": "أخرى",
     "bySector": "التوزيع حسب القطاع",

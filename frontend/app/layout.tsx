@@ -19,12 +19,15 @@ import "./globals.css";
 // Songti), so name the platform CJK sans-serifs and end on sans-serif.
 const inter = Inter({
   subsets: ["latin"],
+  // Bare names: next/font writes them into the CSS as given, and Turbopack
+  // also inlines them into JS, where pre-quoted names ('"PingFang SC"')
+  // break the build. Unquoted multi-word family names are valid CSS.
   fallback: [
-    '"PingFang SC"',
-    '"Hiragino Sans GB"',
-    '"Microsoft YaHei"',
-    '"Noto Sans CJK SC"',
-    '"Noto Sans SC"',
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    "Noto Sans CJK SC",
+    "Noto Sans SC",
     "sans-serif",
   ],
 });

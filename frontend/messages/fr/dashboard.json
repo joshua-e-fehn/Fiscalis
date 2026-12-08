@@ -73,6 +73,7 @@
     "byPosition": "Répartition par position",
     "byProvider": "Répartition par fournisseur",
     "empty": "Aucun avoir pour l’instant",
+    "excludedShorts": "{count, plural, one {# position courte non affichée} other {# positions courtes non affichées}} : {names}",
     "other": "Autres (<2 %)",
     "otherShort": "Autres",
     "bySector": "Répartition par secteur",

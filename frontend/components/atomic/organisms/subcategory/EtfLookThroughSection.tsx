@@ -61,7 +61,8 @@ const MAX_HEAT_ALPHA = 0.55;
 const heatColor = (overlap: number) =>
   `hsl(var(--chart-2) / ${(Math.min(1, overlap / OVERLAP_SCALE) * MAX_HEAT_ALPHA).toFixed(3)})`;
 
-const share = (weight: number) => formatPercent(weight * 100, false, 1, 2);
+/** A weight as a percentage, always two decimals, so a column lines up (ENG-404) */
+const share = (weight: number) => formatPercent(weight * 100, false, 2, 2);
 
 interface EtfLookThroughSectionProps {
   positions: SubcategoryPosition[];

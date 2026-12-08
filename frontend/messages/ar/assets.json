@@ -278,6 +278,7 @@
       "account": "الحساب",
       "allAccounts": "كل الحسابات",
       "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
       "noAccount": "حساب بلا اسم",
       "noMatch": "لا توجد مراكز تطابق هذه المرشحات.",
       "weight": "الوزن",

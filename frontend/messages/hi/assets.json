@@ -278,6 +278,7 @@
       "account": "खाता",
       "allAccounts": "सभी खाते",
       "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
       "noAccount": "बिना नाम का खाता",
       "noMatch": "इन फ़िल्टर से कोई होल्डिंग मेल नहीं खाती।",
       "weight": "भार",

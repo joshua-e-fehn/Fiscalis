@@ -278,6 +278,7 @@
       "account": "账户",
       "allAccounts": "全部账户",
       "accountAt": "{account} · {broker}",
+      "accountOf": "{account}（{owner}）",
       "noAccount": "未命名账户",
       "noMatch": "没有符合这些筛选条件的持仓。",
       "weight": "权重",

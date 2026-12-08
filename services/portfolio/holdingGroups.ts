@@ -57,6 +57,11 @@ export interface HoldingInput {
   broker?: string | null;
   /** The account name (or depot number), when the provider says */
   account?: string | null;
+  /**
+   * Whose position it is, in a team workspace (the member's id); absent in
+   * a personal one. Two members' accounts of the same name are two.
+   */
+  owner?: string | null;
 }
 
 /** Where a position is held. */
@@ -64,6 +69,8 @@ export interface HoldingAccount {
   provider: string;
   broker: string | null;
   account: string | null;
+  /** The owning member's id in a team workspace, else null */
+  owner: string | null;
 }
 
 /** Where a position's cost basis comes from. */
@@ -121,6 +128,7 @@ export function holdingAccount(input: HoldingInput): HoldingAccount {
     provider: input.provider,
     broker: trimmed(input.broker),
     account: trimmed(input.account),
+    owner: trimmed(input.owner),
   };
 }
 
@@ -129,9 +137,12 @@ export function brokerKey(account: HoldingAccount): string {
   return `${account.provider}|${account.broker ?? ""}`;
 }
 
-/** An account filter's value: the broker and its account name. */
+/**
+ * An account filter's value: the broker, the owner (in a team workspace)
+ * and the account name.
+ */
 export function accountKey(account: HoldingAccount): string {
-  return `${brokerKey(account)}|${account.account ?? ""}`;
+  return `${brokerKey(account)}|${account.owner ?? ""}|${account.account ?? ""}`;
 }
 
 export function costSource(
@@ -192,7 +203,9 @@ export function accountOptions(
   const byAccount = new Map<string, AccountOption>();
   for (const a of accounts) {
     const bKey = brokerKey(a);
-    if (!brokers.has(bKey)) brokers.set(bKey, { ...a, account: null, key: bKey });
+    if (!brokers.has(bKey)) {
+      brokers.set(bKey, { ...a, account: null, owner: null, key: bKey });
+    }
     if (broker !== ALL && bKey !== broker) continue;
     const aKey = accountKey(a);
     if (!byAccount.has(aKey)) byAccount.set(aKey, { ...a, key: aKey });

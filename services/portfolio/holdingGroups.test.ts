@@ -169,6 +169,21 @@ describe("account filters", () => {
     expect(ibkr.accounts.map((a) => a.account)).toEqual(["IRA", "Main"]);
   });
 
+  it("keeps two team members' accounts of the same name apart", () => {
+    const mine = holdingAccount(pos({ id: "4", broker: "IBKR", account: "Main", owner: "m1" }));
+    const theirs = holdingAccount(pos({ id: "5", broker: "IBKR", account: "Main", owner: "m2" }));
+    const options = accountOptions([mine, theirs]);
+    expect(options.brokers).toHaveLength(1);
+    expect(options.brokers[0].owner).toBeNull();
+    expect(options.accounts.map((a) => a.owner)).toEqual(["m1", "m2"]);
+    expect(
+      matchesAccountFilter(theirs, { broker: ALL, account: accountKey(mine) }),
+    ).toBe(false);
+    expect(
+      matchesAccountFilter(theirs, { broker: brokerKey(mine), account: ALL }),
+    ).toBe(true);
+  });
+
   it("matches by broker and account", () => {
     expect(matchesAccountFilter(ibkrA, { broker: ALL, account: ALL })).toBe(true);
     expect(matchesAccountFilter(ibkrA, { broker: brokerKey(ibkrB), account: ALL })).toBe(true);

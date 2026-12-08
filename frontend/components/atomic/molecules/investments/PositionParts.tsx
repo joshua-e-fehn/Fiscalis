@@ -73,7 +73,7 @@ export interface UnifiedPositionData {
   /** How a broker or Bitpanda price is known, and the user's override */
   valuation?: PositionValuation;
   /** Whose position it is, in a team workspace (convex/teamViews.ts) */
-  owner?: { displayName: string | null; isMe: boolean } | null;
+  owner?: { memberId?: string; displayName: string | null; isMe: boolean } | null;
 }
 
 const providerIcons: Record<FinancialProvider, React.ElementType> = {

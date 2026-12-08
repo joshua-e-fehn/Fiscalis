@@ -278,6 +278,7 @@
       "account": "Compte",
       "allAccounts": "Tous les comptes",
       "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
       "noAccount": "Compte sans nom",
       "noMatch": "Aucune position ne correspond à ces filtres.",
       "weight": "Poids",

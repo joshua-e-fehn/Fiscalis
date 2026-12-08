@@ -278,6 +278,7 @@
       "account": "Account",
       "allAccounts": "All accounts",
       "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
       "noAccount": "No account name",
       "noMatch": "No holdings match these filters.",
       "weight": "Weight",

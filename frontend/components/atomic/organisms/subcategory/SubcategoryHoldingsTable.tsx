@@ -92,7 +92,17 @@ function holdingInput(p: UnifiedPositionData): HoldingInput {
     costFxEstimated: p.costFxEstimated,
     broker: p.metadata?.brokerName ?? p.metadata?.institutionName,
     account: p.metadata?.accountName ?? p.metadata?.depot,
+    owner: p.owner?.memberId,
   };
+}
+
+type Owner = NonNullable<UnifiedPositionData["owner"]>;
+
+/** A team member's name, as the positions table writes it. */
+function useOwnerName() {
+  const tTeams = useTranslations("teams");
+  return (owner: Owner) =>
+    owner.isMe ? tTeams("team.you") : (owner.displayName ?? tTeams("team.unnamed"));
 }
 
 type Group = HoldingGroup<UnifiedPositionData>;
@@ -105,6 +115,7 @@ export function SubcategoryHoldingsTable({
   const tPositions = useTranslations("dashboard.positions");
   const tPage = useTranslations("assets.subcategoryPage");
   const providerLabel = useProviderLabel();
+  const ownerName = useOwnerName();
   const { currency, isLoading } = data;
   const positions = data.positions as UnifiedPositionData[];
   const transactions = config.activity === "transactions";
@@ -131,6 +142,15 @@ export function SubcategoryHoldingsTable({
       ),
     [positions, broker],
   );
+
+  // The team members the account options name (a team workspace only)
+  const owners = useMemo(() => {
+    const byId = new Map<string, Owner>();
+    for (const p of positions) {
+      if (p.owner?.memberId) byId.set(p.owner.memberId, p.owner);
+    }
+    return byId;
+  }, [positions]);
 
   const groups = useMemo(() => {
     const grouped = groupHoldings(positions, holdingInput, {
@@ -175,6 +195,16 @@ export function SubcategoryHoldingsTable({
 
   const optionLabel = (option: AccountOption) =>
     option.broker ?? providerLabel(option.provider);
+
+  const accountLabel = (option: AccountOption) => {
+    const name = option.account ?? t("noAccount");
+    const label =
+      broker === ALL
+        ? t("accountAt", { account: name, broker: optionLabel(option) })
+        : name;
+    const owner = option.owner ? owners.get(option.owner) : undefined;
+    return owner ? t("accountOf", { account: label, owner: ownerName(owner) }) : label;
+  };
 
   const emptyHint =
     config.entry === "manual" ? tPage("emptyManual") : tPage("emptyBroker");
@@ -253,12 +283,7 @@ export function SubcategoryHoldingsTable({
               <SelectItem value={ALL}>{t("allAccounts")}</SelectItem>
               {options.accounts.map((option) => (
                 <SelectItem key={option.key} value={option.key}>
-                  {broker === ALL
-                    ? t("accountAt", {
-                        account: option.account ?? t("noAccount"),
-                        broker: optionLabel(option),
-                      })
-                    : (option.account ?? t("noAccount"))}
+                  {accountLabel(option)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -388,6 +413,7 @@ function GroupRows({
 }) {
   const t = useTranslations("assets.subcategoryPage.holdings");
   const providerLabel = useProviderLabel();
+  const ownerName = useOwnerName();
   const single = group.members.length === 1;
   const only = group.members[0];
 
@@ -437,6 +463,7 @@ function GroupRows({
                   {" • "}
                   {only.account.broker ?? providerLabel(only.account.provider)}
                   {only.account.account && <> • {only.account.account}</>}
+                  {only.item.owner && <> • {ownerName(only.item.owner)}</>}
                 </>
               ) : (
                 <> • {t("accounts", { count: group.members.length })}</>
@@ -495,6 +522,7 @@ function GroupRows({
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {member.account.account ?? t("noAccount")}
+                  {member.item.owner && <> • {ownerName(member.item.owner)}</>}
                 </span>
               </div>
             </TableCell>

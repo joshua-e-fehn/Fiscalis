@@ -278,6 +278,7 @@
       "account": "Счёт",
       "allAccounts": "Все счета",
       "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
       "noAccount": "Счёт без названия",
       "noMatch": "Нет позиций, подходящих под эти фильтры.",
       "weight": "Доля",

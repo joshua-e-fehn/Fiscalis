@@ -81,6 +81,11 @@ export interface SubcategoryPageConfig<
    * the warnings; none, or none that fires, shows no row
    */
   insights: readonly InsightRuleId[];
+  /**
+   * The Costs tab also shows what the positions hold underneath: combined
+   * top-10 holdings, sector look-through and pairwise overlap (ENG-373)
+   */
+  lookThrough?: boolean;
 }
 
 /**
@@ -142,6 +147,7 @@ export const equitiesSubcategoryPages: {
     entry: "broker",
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
+    lookThrough: true,
   },
   funds: {
     category: "equities",

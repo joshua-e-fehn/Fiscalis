@@ -236,6 +236,38 @@
           "valuations": "The net asset value at each valuation against the capital paid in."
         }
       }
+    },
+    "lookThrough": {
+      "caveat": "Based on each ETF’s top 10 holdings only (Yahoo Finance): a lower bound, not the full exposure.",
+      "empty": "No holdings data from Yahoo for these ETFs yet.",
+      "holdings": {
+        "title": "Top underlying holdings",
+        "description": "Combined across your ETFs; the top 10s explain {explained} of their value",
+        "holding": "Holding",
+        "exposure": "Share of ETFs",
+        "value": "Value",
+        "via": "Via"
+      },
+      "overlap": {
+        "title": "ETF overlap",
+        "description": "Weight two ETFs hold in common: the sum of the smaller weight of each shared top-10 holding",
+        "empty": "Overlap needs two ETFs with holdings data."
+      },
+      "sectorsTitle": "Sector look-through",
+      "sectorsDescription": "Weighted by value over the ETFs that report sectors",
+      "sectors": {
+        "realestate": "Real estate",
+        "consumer_cyclical": "Consumer cyclical",
+        "basic_materials": "Basic materials",
+        "consumer_defensive": "Consumer defensive",
+        "technology": "Technology",
+        "communication_services": "Communication services",
+        "financial_services": "Financial services",
+        "utilities": "Utilities",
+        "industrials": "Industrials",
+        "energy": "Energy",
+        "healthcare": "Healthcare"
+      }
     }
   },
   "realEstate": {

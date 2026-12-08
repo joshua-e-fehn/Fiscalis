@@ -236,6 +236,38 @@
           "valuations": "Der Nettoinventarwert jeder Bewertung im Vergleich zum eingezahlten Kapital."
         }
       }
+    },
+    "lookThrough": {
+      "caveat": "Nur auf Basis der Top-10-Positionen jedes ETFs (Yahoo Finance): eine Untergrenze, nicht das volle Exposure.",
+      "empty": "Noch keine Positionsdaten von Yahoo für diese ETFs.",
+      "holdings": {
+        "title": "Größte zugrunde liegende Positionen",
+        "description": "Über deine ETFs zusammengefasst; die Top 10 erklären {explained} ihres Werts",
+        "holding": "Position",
+        "exposure": "Anteil an ETFs",
+        "value": "Wert",
+        "via": "Über"
+      },
+      "overlap": {
+        "title": "ETF-Überschneidung",
+        "description": "Gemeinsames Gewicht zweier ETFs: Summe des kleineren Gewichts jeder gemeinsamen Top-10-Position",
+        "empty": "Für eine Überschneidung braucht es zwei ETFs mit Positionsdaten."
+      },
+      "sectorsTitle": "Sektoren durchgeschaut",
+      "sectorsDescription": "Nach Wert gewichtet über die ETFs, die Sektoren melden",
+      "sectors": {
+        "realestate": "Immobilien",
+        "consumer_cyclical": "Zyklischer Konsum",
+        "basic_materials": "Grundstoffe",
+        "consumer_defensive": "Basiskonsum",
+        "technology": "Technologie",
+        "communication_services": "Kommunikation",
+        "financial_services": "Finanzdienstleistungen",
+        "utilities": "Versorger",
+        "industrials": "Industrie",
+        "energy": "Energie",
+        "healthcare": "Gesundheit"
+      }
     }
   },
   "realEstate": {

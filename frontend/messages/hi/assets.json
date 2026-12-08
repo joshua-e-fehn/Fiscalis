@@ -236,6 +236,38 @@
           "valuations": "प्रत्येक मूल्यांकन पर शुद्ध परिसंपत्ति मूल्य, चुकाई गई पूंजी के मुकाबले।"
         }
       }
+    },
+    "lookThrough": {
+      "caveat": "केवल हर ETF की शीर्ष 10 होल्डिंग्स पर आधारित (Yahoo Finance): यह न्यूनतम है, पूरा एक्सपोज़र नहीं।",
+      "empty": "इन ETF के लिए Yahoo से अभी होल्डिंग डेटा नहीं है।",
+      "holdings": {
+        "title": "शीर्ष अंतर्निहित होल्डिंग्स",
+        "description": "आपके सभी ETF में संयुक्त; शीर्ष 10 उनके मूल्य का {explained} समझाते हैं",
+        "holding": "होल्डिंग",
+        "exposure": "ETF में हिस्सा",
+        "value": "मूल्य",
+        "via": "इसके ज़रिए"
+      },
+      "overlap": {
+        "title": "ETF ओवरलैप",
+        "description": "दो ETF का साझा भार: हर साझा शीर्ष-10 होल्डिंग के छोटे भार का योग",
+        "empty": "ओवरलैप के लिए होल्डिंग डेटा वाले दो ETF चाहिए।"
+      },
+      "sectorsTitle": "अंतर्निहित सेक्टर",
+      "sectorsDescription": "सेक्टर बताने वाले ETF पर मूल्य के अनुसार भारित",
+      "sectors": {
+        "realestate": "रियल एस्टेट",
+        "consumer_cyclical": "चक्रीय उपभोक्ता",
+        "basic_materials": "मूल सामग्री",
+        "consumer_defensive": "रक्षात्मक उपभोक्ता",
+        "technology": "प्रौद्योगिकी",
+        "communication_services": "संचार सेवाएँ",
+        "financial_services": "वित्तीय सेवाएँ",
+        "utilities": "यूटिलिटीज़",
+        "industrials": "औद्योगिक",
+        "energy": "ऊर्जा",
+        "healthcare": "स्वास्थ्य सेवा"
+      }
     }
   },
   "realEstate": {

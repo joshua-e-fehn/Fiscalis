@@ -10,6 +10,8 @@
  *
  * A fund without a known TER is listed with "unknown" and left out of the
  * fees, never counted as free; the cards say how much value is covered.
+ * With `lookThrough` in the page config (ETFs), the look-through and
+ * overlap section follows (EtfLookThroughSection, ENG-373).
  */
 
 import { useMemo, useState } from "react";
@@ -43,6 +45,7 @@ import {
   fundCostSummary,
 } from "@/../services/portfolio/fundCosts";
 import type { SubcategoryTabProps } from "./SubcategoryTabs";
+import { EtfLookThroughSection } from "./EtfLookThroughSection";
 
 /** The gross return a user can enter, in percent. */
 const MIN_RETURN_PERCENT = -10;
@@ -88,7 +91,7 @@ function CostCard({
   );
 }
 
-export function SubcategoryCostsTab({ data }: SubcategoryTabProps) {
+export function SubcategoryCostsTab({ config, data }: SubcategoryTabProps) {
   const t = useTranslations("assets.subcategoryPage.costs");
   const { byHoldingId, isLoading: metadataLoading } = usePositionMetadata();
   const { positions, currency } = data;
@@ -328,6 +331,15 @@ export function SubcategoryCostsTab({ data }: SubcategoryTabProps) {
           <p className="mt-3 text-xs text-muted-foreground">{t("source")}</p>
         </CardContent>
       </Card>
+
+      {config.lookThrough && (
+        <EtfLookThroughSection
+          positions={positions}
+          metadata={byHoldingId}
+          currency={currency}
+          isLoading={isLoading}
+        />
+      )}
     </div>
   );
 }

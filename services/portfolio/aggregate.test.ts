@@ -709,6 +709,68 @@ describe("manual assets (a discrete source)", () => {
   });
 });
 
+describe("private equity capital flows (ENG-406)", () => {
+  // A fund valued at 70 000, 60 000 paid in: contributed 60 000
+  const fund = (valueBase: number, contributedBase: number) =>
+    holding({
+      id: "fund",
+      source: "manualAsset",
+      category: "equities",
+      subcategory: "private",
+      valueBase,
+      costBase: null,
+      contributedBase,
+    });
+  const write = (hs: NormalizedHolding[], previous?: SnapshotCategoryEntry[]) =>
+    buildSnapshotBreakdown(aggregateNetWorth(hs), hs, previous).categoryBreakdown;
+  const equities = (b: SnapshotCategoryEntry[]) => b.find((e) => e.category === "equities")!;
+
+  it("stores the net contributed capital with the holding", () => {
+    expect(equities(write([fund(70_000, 60_000)])).sources![0].holdings).toEqual([
+      { key: "fund", subcategory: "private", value: 70_000, contributed: 60_000 },
+    ]);
+  });
+
+  it("takes a distribution for money out, not a loss", () => {
+    const previous = write([fund(70_000, 60_000)]);
+    // 15 000 paid out: the NAV drops by it, the contributed capital too
+    const cur = equities(write([fund(55_000, 45_000)], previous));
+    expect(cur.netFlow).toBe(-15_000);
+    expect(cur).not.toHaveProperty("netFlowEstimated");
+    expect(cur.subcategories).toEqual([
+      expect.objectContaining({ subcategory: "private", value: 55_000, netFlow: -15_000 }),
+    ]);
+    // value change − flow: no loss
+    expect(cur.value - equities(previous).value - cur.netFlow!).toBe(0);
+  });
+
+  it("takes a capital call for money in, not a gain", () => {
+    const previous = write([fund(70_000, 60_000)]);
+    const cur = equities(write([fund(90_000, 80_000)], previous));
+    expect(cur.netFlow).toBe(20_000);
+    expect(cur.value - equities(previous).value - cur.netFlow!).toBe(0);
+  });
+
+  it("keeps a revaluation a gain", () => {
+    const previous = write([fund(70_000, 60_000)]);
+    expect(equities(write([fund(75_000, 60_000)], previous)).netFlow).toBe(0);
+  });
+
+  it("assumes no flow, as before, against a row written without it", () => {
+    const old = holding({
+      id: "fund",
+      source: "manualAsset",
+      category: "equities",
+      subcategory: "private",
+      valueBase: 70_000,
+      costBase: null,
+    });
+    const cur = equities(write([fund(55_000, 45_000)], write([old])));
+    expect(cur.netFlow).toBe(0);
+    expect(cur.netFlowEstimated).toBe(true);
+  });
+});
+
 describe("holdingNetFlow", () => {
   const h = (value: number, cost?: number, native?: { amount: number; currency: string }) => ({
     key: "k",

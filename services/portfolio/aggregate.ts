@@ -128,6 +128,13 @@ export interface NormalizedHolding {
   pricedAt: number | null;
   /** Monthly-equivalent scheduled payment of a loan, in the base currency */
   monthlyPaymentBase?: number;
+  /**
+   * Net capital contributed in the base currency, each flow at the rate of
+   * its date: a private-equity asset's paid-in less its distributions
+   * (privateEquity.ts netContributedCapital). Its change between two
+   * snapshots is the holding's exact flow (holdingNetFlow).
+   */
+  contributedBase?: number;
 }
 
 /**
@@ -299,6 +306,8 @@ export interface SnapshotHoldingEntry {
   /** Cost basis in `currency`, when it was paid in another currency */
   costNative?: number;
   currency?: string;
+  /** NormalizedHolding.contributedBase; absent without a capital account */
+  contributed?: number;
 }
 
 /** One source's share of a snapshot category entry. */
@@ -387,7 +396,11 @@ function toHoldingEntry(
   at: { subcategory: string; value: number },
 ): SnapshotHoldingEntry {
   const { value, subcategory } = at;
-  if (h.costBase === null) return { key: h.key ?? h.id, subcategory, value };
+  const contributed =
+    h.contributedBase !== undefined ? { contributed: h.contributedBase } : {};
+  if (h.costBase === null) {
+    return { key: h.key ?? h.id, subcategory, value, ...contributed };
+  }
   return {
     key: h.key ?? h.id,
     subcategory,
@@ -396,6 +409,7 @@ function toHoldingEntry(
     ...(h.costNative
       ? { costNative: h.costNative.amount, currency: h.costNative.currency }
       : {}),
+    ...contributed,
   };
 }
 
@@ -412,6 +426,9 @@ function mergeHoldingEntries(
     ...(a.subcategory !== undefined ? { subcategory: a.subcategory } : {}),
     value: a.value + b.value,
   };
+  if (a.contributed !== undefined && b.contributed !== undefined) {
+    merged.contributed = a.contributed + b.contributed;
+  }
   // A key only partly covered by a cost basis counts as uncovered
   if (a.cost === undefined || b.cost === undefined) return merged;
   merged.cost = a.cost + b.cost;
@@ -895,6 +912,10 @@ export interface NetFlow {
  * - it appears (no value before): its value now came in, a purchase or a
  *   newly connected account, never a gain;
  * - it disappears: its last value went out, a sale or a disconnection;
+ * - a capital account at both ends (a private-equity fund, ENG-406): the
+ *   change in net contributed capital is the flow, exactly: a call is
+ *   money in, a distribution money out, each at the rate of its date, so
+ *   neither is taken for a gain or a loss;
  * - a cost basis at both ends: a rise in cost is a purchase at that cost; a
  *   fall is a sale of that share of the holding, its proceeds estimated at
  *   the previous value. A cost paid in another currency is compared in
@@ -914,6 +935,9 @@ export function holdingNetFlow(
   const after = cur?.value ?? 0;
   if (before === 0) return { amount: after, estimated: false };
   if (after === 0) return { amount: -before, estimated: false };
+  if (prev!.contributed !== undefined && cur!.contributed !== undefined) {
+    return { amount: cur!.contributed - prev!.contributed, estimated: false };
+  }
   if (prev!.cost === undefined || cur!.cost === undefined) {
     return { amount: 0, estimated: true };
   }

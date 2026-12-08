@@ -164,6 +164,8 @@
       "costBasisFallbackTotal": "Alguns investimentos não têm chamadas de capital registadas: o preço de compra conta como realizado.",
       "unpricedLeftOut": "Os investimentos numa moeda sem taxa de câmbio ficam fora do total.",
       "unconvertedFlows": "{count, plural, one {# fluxo não tem taxa de câmbio para a sua data e fica excluído.} other {# fluxos não têm taxa de câmbio para a sua data e ficam excluídos.}}",
+      "distributionsWithoutPaidIn": "Há distribuições registadas, mas nenhuma chamada de capital nem preço de compra: sem capital realizado não há com que as comparar. Adiciona as chamadas de capital para veres os múltiplos e a TIR.",
+      "distributionsWithoutPaidInTotal": "Alguns investimentos têm distribuições, mas nenhuma chamada de capital nem preço de compra: ficam fora dos múltiplos e da TIR.",
       "stale": "Avaliação desatualizada",
       "staleHint": "A última avaliação é de {date}, há mais de 12 meses.",
       "multiple": "{value}×",
@@ -171,7 +173,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "TIR líquida",
+        "irr": "TIR",
         "paidIn": "Realizado",
         "tvpiCaption": "Valor total {value}",
         "dpiCaption": "Distribuído {value}",
@@ -179,7 +181,8 @@
         "irrCaption": "Anual, com a última avaliação",
         "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} por realizar",
         "noCommitment": "Sem compromisso registado",
-        "noPaidIn": "Ainda sem capital realizado"
+        "noPaidIn": "Ainda sem capital realizado",
+        "noPaidInWithDistributions": "Adiciona chamadas de capital para medir"
       },
       "investments": "Investimentos",
       "columns": {

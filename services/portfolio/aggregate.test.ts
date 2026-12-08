@@ -710,6 +710,16 @@ describe("manual assets (a discrete source)", () => {
 });
 
 describe("private equity capital flows (ENG-406)", () => {
+  // Keeps the category in the snapshot when the fund is worth 0
+  const stock = () =>
+    holding({
+      id: "stock",
+      source: "manualAsset",
+      category: "equities",
+      subcategory: "stocks",
+      valueBase: 1_000,
+      costBase: 1_000,
+    });
   // A fund valued at 70 000, 60 000 paid in: contributed 60 000
   const fund = (valueBase: number, contributedBase: number) =>
     holding({
@@ -754,6 +764,24 @@ describe("private equity capital flows (ENG-406)", () => {
   it("keeps a revaluation a gain", () => {
     const previous = write([fund(70_000, 60_000)]);
     expect(equities(write([fund(75_000, 60_000)], previous)).netFlow).toBe(0);
+  });
+
+  it("keeps the gain of a final distribution that takes the NAV to 0", () => {
+    const previous = write([fund(10_000, 20_000), stock()]);
+    // 15 000 paid out, the fund wound up: 5 000 more than its NAV
+    const cur = equities(write([fund(0, 5_000), stock()], previous));
+    expect(cur.netFlow).toBe(-15_000);
+    expect(cur.value - equities(previous).value - cur.netFlow!).toBe(5_000);
+    expect(cur.subcategories).toContainEqual(
+      expect.objectContaining({ subcategory: "private", value: 0, netFlow: -15_000 }),
+    );
+  });
+
+  it("takes a write-off to 0 for a loss, not money out", () => {
+    const previous = write([fund(10_000, 20_000), stock()]);
+    const cur = equities(write([fund(0, 20_000), stock()], previous));
+    expect(cur.netFlow).toBe(0);
+    expect(cur.value - equities(previous).value).toBe(-10_000);
   });
 
   it("assumes no flow, as before, against a row written without it", () => {

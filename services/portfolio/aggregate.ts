@@ -912,8 +912,9 @@ export interface NetFlow {
  * - it appears (no value before): its value now came in, a purchase or a
  *   newly connected account, never a gain;
  * - it disappears: its last value went out, a sale or a disconnection;
- * - a capital account at both ends (a private-equity fund, ENG-406): the
- *   change in net contributed capital is the flow, exactly: a call is
+ * - a capital account at both ends (a private-equity fund, ENG-406), its
+ *   NAV now 0 included: the change in net contributed capital is the flow,
+ *   exactly: a call is
  *   money in, a distribution money out, each at the rate of its date, so
  *   neither is taken for a gain or a loss;
  * - a cost basis at both ends: a rise in cost is a purchase at that cost; a
@@ -934,10 +935,13 @@ export function holdingNetFlow(
   const before = prev?.value ?? 0;
   const after = cur?.value ?? 0;
   if (before === 0) return { amount: after, estimated: false };
-  if (after === 0) return { amount: -before, estimated: false };
-  if (prev!.contributed !== undefined && cur!.contributed !== undefined) {
-    return { amount: cur!.contributed - prev!.contributed, estimated: false };
+  // A capital account still held, even at a NAV of 0 (a final distribution,
+  // a write-off): its flow is the change in contributed capital, so the
+  // last distribution's gain or the write-off's loss is not taken for a flow
+  if (prev!.contributed !== undefined && cur?.contributed !== undefined) {
+    return { amount: cur.contributed - prev!.contributed, estimated: false };
   }
+  if (after === 0) return { amount: -before, estimated: false };
   if (prev!.cost === undefined || cur!.cost === undefined) {
     return { amount: 0, estimated: true };
   }

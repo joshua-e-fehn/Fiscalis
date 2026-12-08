@@ -42,6 +42,11 @@ export interface SubcategoryPageConfig<
   kpis: readonly KPICardConfig[];
   allocationBy: AllocationDimension;
   entry: SubcategoryEntry;
+  /**
+   * The Costs tab also shows what the positions hold underneath: combined
+   * top-10 holdings, sector look-through and pairwise overlap (ENG-373)
+   */
+  lookThrough?: boolean;
 }
 
 /**
@@ -80,6 +85,7 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    lookThrough: true,
   },
   funds: {
     category: "equities",

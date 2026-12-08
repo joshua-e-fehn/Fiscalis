@@ -72,6 +72,38 @@
         "distributing": "Distribuzione"
       },
       "source": "TER, politica di distribuzione e società di gestione da Yahoo Finance, aggiornati ogni settimana. Un TER mancante è indicato come sconosciuto, mai come 0."
+    },
+    "lookThrough": {
+      "caveat": "Basato solo sulle prime 10 posizioni di ogni ETF (Yahoo Finance): un limite inferiore, non l’esposizione completa.",
+      "empty": "Nessun dato sulle posizioni da Yahoo per questi ETF per ora.",
+      "holdings": {
+        "title": "Principali posizioni sottostanti",
+        "description": "Combinate tra i tuoi ETF; le prime 10 spiegano il {explained} del loro valore",
+        "holding": "Posizione",
+        "exposure": "Quota degli ETF",
+        "value": "Valore",
+        "via": "Tramite"
+      },
+      "overlap": {
+        "title": "Sovrapposizione degli ETF",
+        "description": "Peso in comune tra due ETF: somma del peso minore di ogni posizione condivisa nella top 10",
+        "empty": "La sovrapposizione richiede due ETF con dati sulle posizioni."
+      },
+      "sectorsTitle": "Settori sottostanti",
+      "sectorsDescription": "Ponderato per valore sugli ETF che riportano i settori",
+      "sectors": {
+        "realestate": "Immobiliare",
+        "consumer_cyclical": "Beni di consumo ciclici",
+        "basic_materials": "Materie prime",
+        "consumer_defensive": "Beni di consumo difensivi",
+        "technology": "Tecnologia",
+        "communication_services": "Servizi di comunicazione",
+        "financial_services": "Servizi finanziari",
+        "utilities": "Servizi di pubblica utilità",
+        "industrials": "Industria",
+        "energy": "Energia",
+        "healthcare": "Sanità"
+      }
     }
   },
   "realEstate": {

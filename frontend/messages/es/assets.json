@@ -72,6 +72,38 @@
         "distributing": "Distribución"
       },
       "source": "TER, tipo de distribución y gestora de Yahoo Finance, actualizados cada semana. Un TER ausente se muestra como desconocido, nunca como 0."
+    },
+    "lookThrough": {
+      "caveat": "Basado solo en las 10 principales posiciones de cada ETF (Yahoo Finance): un mínimo, no la exposición completa.",
+      "empty": "Aún no hay datos de posiciones de Yahoo para estos ETF.",
+      "holdings": {
+        "title": "Principales posiciones subyacentes",
+        "description": "Combinadas entre tus ETF; los top 10 explican el {explained} de su valor",
+        "holding": "Posición",
+        "exposure": "Peso en ETF",
+        "value": "Valor",
+        "via": "A través de"
+      },
+      "overlap": {
+        "title": "Solapamiento de ETF",
+        "description": "Peso que comparten dos ETF: suma del menor peso de cada posición común del top 10",
+        "empty": "El solapamiento necesita dos ETF con datos de posiciones."
+      },
+      "sectorsTitle": "Sectores subyacentes",
+      "sectorsDescription": "Ponderado por valor entre los ETF que informan sectores",
+      "sectors": {
+        "realestate": "Inmobiliario",
+        "consumer_cyclical": "Consumo cíclico",
+        "basic_materials": "Materiales básicos",
+        "consumer_defensive": "Consumo defensivo",
+        "technology": "Tecnología",
+        "communication_services": "Comunicaciones",
+        "financial_services": "Servicios financieros",
+        "utilities": "Servicios públicos",
+        "industrials": "Industria",
+        "energy": "Energía",
+        "healthcare": "Salud"
+      }
     }
   },
   "realEstate": {

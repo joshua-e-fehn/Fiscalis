@@ -72,7 +72,27 @@
         "accumulating": "Acumulação",
         "distributing": "Distribuição"
       },
-      "source": "TER, política de distribuição e gestora do Yahoo Finance, atualizados semanalmente. Um TER em falta aparece como desconhecido, nunca como 0."
+      "source": "TER, política de distribuição e gestora do Yahoo Finance, atualizados semanalmente. Um TER em falta aparece como desconhecido, nunca como 0.",
+      "enterTer": "Introduzir TER",
+      "editTer": "Alterar TER",
+      "terSource": {
+        "user": "Seu",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "O TER que introduziu, usado em vez do da Yahoo",
+        "yahoo": "TER da Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER do fundo",
+        "description": "O rácio de encargos totais de {name} por ano. É mantido para este título entre sincronizações e corretoras e substitui o da Yahoo.",
+        "label": "TER anual (%)",
+        "yahooHint": "A Yahoo indica {ter}.",
+        "noYahooHint": "A Yahoo não indica TER para este fundo. Encontra-o na ficha do fundo ou no documento de informação fundamental.",
+        "reset": "Usar o TER da Yahoo",
+        "saved": "TER guardado para {name}",
+        "cleared": "{name} volta a usar o TER da Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -267,7 +287,18 @@
         "industrials": "Indústria",
         "energy": "Energia",
         "healthcare": "Saúde"
-      }
+      },
+      "unknownGroup": "Desconhecido"
+    },
+    "sectorExposure": {
+      "title": "Exposição setorial",
+      "description": "Os setores das suas ações combinados com a decomposição setorial dos seus ETF, por valor",
+      "descriptionStocksOnly": "Os setores das suas ações por valor; nenhum dos seus ETF indica pesos setoriais",
+      "empty": "Ainda não há dados setoriais da Yahoo para estas posições.",
+      "direct": "Ações",
+      "viaFunds": "Através de ETF",
+      "split": "Ações {direct}, através de ETF {viaFunds}",
+      "unclassified": "{value} ({share}) sem setor conhecido não é mostrado."
     }
   },
   "realEstate": {

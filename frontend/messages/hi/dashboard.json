@@ -74,7 +74,16 @@
     "byProvider": "प्रदाता के अनुसार आवंटन",
     "empty": "अभी कोई होल्डिंग नहीं",
     "other": "अन्य (<2%)",
-    "otherShort": "अन्य"
+    "otherShort": "अन्य",
+    "bySector": "सेक्टर के अनुसार आवंटन",
+    "byCountry": "देश के अनुसार आवंटन",
+    "splitBy": "इसके अनुसार बाँटें",
+    "dimensions": {
+      "position": "पोज़िशन",
+      "provider": "प्रदाता",
+      "sector": "सेक्टर",
+      "country": "देश"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "पोर्टफोलियो प्रदर्शन",

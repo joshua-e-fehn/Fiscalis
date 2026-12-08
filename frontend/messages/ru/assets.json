@@ -72,7 +72,27 @@
         "accumulating": "Реинвестирующий",
         "distributing": "С выплатами"
       },
-      "source": "TER, тип распределения и управляющая компания из Yahoo Finance, обновляются еженедельно. Отсутствующий TER показан как неизвестный, а не как 0."
+      "source": "TER, тип распределения и управляющая компания из Yahoo Finance, обновляются еженедельно. Отсутствующий TER показан как неизвестный, а не как 0.",
+      "enterTer": "Указать TER",
+      "editTer": "Изменить TER",
+      "terSource": {
+        "user": "Ваш",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "Указанный вами TER, используется вместо данных Yahoo",
+        "yahoo": "TER из Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER фонда",
+        "description": "Годовой коэффициент расходов {name}. Он сохраняется для этой бумаги при синхронизациях и у всех брокеров и заменяет данные Yahoo.",
+        "label": "TER в год (%)",
+        "yahooHint": "Yahoo указывает {ter}.",
+        "noYahooHint": "Yahoo не указывает TER для этого фонда. Его можно найти в информационном листе фонда или KID.",
+        "reset": "Использовать TER от Yahoo",
+        "saved": "TER для {name} сохранён",
+        "cleared": "{name} снова использует TER от Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -267,7 +287,18 @@
         "industrials": "Промышленность",
         "energy": "Энергетика",
         "healthcare": "Здравоохранение"
-      }
+      },
+      "unknownGroup": "Неизвестно"
+    },
+    "sectorExposure": {
+      "title": "Отраслевая экспозиция",
+      "description": "Отрасли ваших акций вместе с отраслевым составом ваших ETF, по стоимости",
+      "descriptionStocksOnly": "Отрасли ваших акций по стоимости; ни один из ваших ETF не сообщает отраслевые веса",
+      "empty": "Пока нет отраслевых данных Yahoo по этим позициям.",
+      "direct": "Акции",
+      "viaFunds": "Через ETF",
+      "split": "Акции {direct}, через ETF {viaFunds}",
+      "unclassified": "{value} ({share}) без известной отрасли не показано."
     }
   },
   "realEstate": {

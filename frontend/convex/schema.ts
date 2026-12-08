@@ -593,6 +593,22 @@ export default defineSchema({
 		.index("by_user", ["userId"])
 		.index("by_user_key", ["userId", "holdingKey"]),
 
+	// The user's own TER for an ETF or fund (ENG-375), used instead of
+	// Yahoo's (securityMetadata.ter) wherever costs are shown. Keyed like
+	// securityMetadata (the ISIN, else the provider's ticker), so it
+	// survives re-syncs and applies to the security at every broker.
+	// convex/terOverrides.ts.
+	terOverrides: defineTable({
+		userId: v.string(), // Clerk user ID
+		key: v.string(), // services/pricing/yahooFundMetadata.ts securityMetadataKey
+		name: v.string(), // The holding's name, for display after it is gone
+		ter: v.number(), // Fraction per year (0.0022 = 0.22%)
+		createdAt: v.number(),
+		updatedAt: v.number(),
+	})
+		.index("by_user", ["userId"])
+		.index("by_user_key", ["userId", "key"]),
+
 	// ═══════════════════════════════════════════════════════════════
 	// PIES (Investment Strategies: target allocations, convex/pies.ts)
 	// ═══════════════════════════════════════════════════════════════

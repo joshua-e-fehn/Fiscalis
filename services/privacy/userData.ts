@@ -57,6 +57,7 @@ export const USER_DATA_TABLES = [
   { table: "vaultTransactions", excludedFields: [] },
   { table: "manualAssets", excludedFields: [] },
   { table: "valuationOverrides", excludedFields: [] },
+  { table: "terOverrides", excludedFields: [] },
   { table: "pies", excludedFields: [] },
   { table: "goals", excludedFields: [] },
   { table: "goalEntries", excludedFields: [] },

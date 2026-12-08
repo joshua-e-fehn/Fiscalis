@@ -16,8 +16,13 @@
  * compared with the same value at the gross return alone (what the fees
  * take) and at a low-cost reference TER (what a cheaper fund would save).
  *
- * Framework-free: imported by the app and vitest.
+ * A TER the user enters for a security (ENG-375, convex/terOverrides.ts)
+ * replaces Yahoo's: resolveTer says which one counts and where it is from.
+ *
+ * Framework-free: imported by the app, Convex functions and vitest.
  */
+
+import { MAX_TER } from "../pricing/yahooFundMetadata";
 
 /** Gross yearly return the projection assumes until the user changes it. */
 export const DEFAULT_GROSS_RETURN = 0.06;
@@ -158,4 +163,38 @@ export function feeProjection(input: {
       savingsVsReference: atReferenceTer - atCurrentTer,
     };
   });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// The user's TER (ENG-375)
+// ═══════════════════════════════════════════════════════════════
+
+/** The equities subcategories a TER can be entered for. */
+export const TER_SUBCATEGORIES: ReadonlySet<string> = new Set(["etfs", "funds"]);
+
+/** Where a position's TER comes from. */
+export type TerSource = "user" | "yahoo";
+
+const isTer = (ter: number | null | undefined): ter is number =>
+  typeof ter === "number" && Number.isFinite(ter) && ter >= 0 && ter < MAX_TER;
+
+/**
+ * The TER that counts: the user's when they entered one, else Yahoo's;
+ * null (unknown, never 0) when neither is a plausible TER.
+ */
+export function resolveTer(
+  yahoo: number | null | undefined,
+  user: number | null | undefined,
+): { ter: number | null; source: TerSource | null } {
+  if (isTer(user)) return { ter: user, source: "user" };
+  if (isTer(yahoo)) return { ter: yahoo, source: "yahoo" };
+  return { ter: null, source: null };
+}
+
+/**
+ * Why a TER the user typed (a fraction) cannot be stored, or null: it
+ * must be 0 or more and below MAX_TER (10%), as a TER read from Yahoo.
+ */
+export function validateTer(ter: number): "terInvalid" | null {
+  return isTer(ter) ? null : "terInvalid";
 }

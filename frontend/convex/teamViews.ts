@@ -133,13 +133,16 @@ export const getUnifiedPositions = query({
   },
 });
 
-/** securityMetadata.getPositionMetadata for the team's positions. */
+/**
+ * securityMetadata.getPositionMetadata for the team's positions, each with
+ * its owner's TER override (ENG-375).
+ */
 export const getPositionMetadata = query({
   args: teamArgs,
   handler: async (ctx, { teamId }) => {
     const team = await loadTeam(ctx, teamId);
     if (!team) return [];
-    return await positionMetadataView(ctx, team.holdings);
+    return await positionMetadataView(ctx, team.perMember);
   },
 });
 

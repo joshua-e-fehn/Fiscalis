@@ -72,7 +72,27 @@
         "accumulating": "Accumulazione",
         "distributing": "Distribuzione"
       },
-      "source": "TER, politica di distribuzione e società di gestione da Yahoo Finance, aggiornati ogni settimana. Un TER mancante è indicato come sconosciuto, mai come 0."
+      "source": "TER, politica di distribuzione e società di gestione da Yahoo Finance, aggiornati ogni settimana. Un TER mancante è indicato come sconosciuto, mai come 0.",
+      "enterTer": "Inserisci TER",
+      "editTer": "Modifica TER",
+      "terSource": {
+        "user": "Tuo",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "Il TER che hai inserito, usato al posto di quello di Yahoo",
+        "yahoo": "TER da Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER del fondo",
+        "description": "Il costo totale annuo di {name}. Resta salvato per questo titolo tra le sincronizzazioni e i broker e sostituisce quello di Yahoo.",
+        "label": "TER annuo (%)",
+        "yahooHint": "Yahoo riporta {ter}.",
+        "noYahooHint": "Yahoo non riporta alcun TER per questo fondo. Lo trovi nella scheda del fondo o nel KID.",
+        "reset": "Usa il TER di Yahoo",
+        "saved": "TER salvato per {name}",
+        "cleared": "{name} usa di nuovo il TER di Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -267,7 +287,18 @@
         "industrials": "Industria",
         "energy": "Energia",
         "healthcare": "Sanità"
-      }
+      },
+      "unknownGroup": "Sconosciuto"
+    },
+    "sectorExposure": {
+      "title": "Esposizione settoriale",
+      "description": "I settori delle tue azioni insieme alla scomposizione settoriale dei tuoi ETF, per valore",
+      "descriptionStocksOnly": "I settori delle tue azioni per valore; nessuno dei tuoi ETF riporta pesi settoriali",
+      "empty": "Ancora nessun dato settoriale da Yahoo per queste posizioni.",
+      "direct": "Azioni",
+      "viaFunds": "Tramite ETF",
+      "split": "Azioni {direct}, tramite ETF {viaFunds}",
+      "unclassified": "{value} ({share}) senza settore noto non è mostrato."
     }
   },
   "realEstate": {

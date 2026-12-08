@@ -74,7 +74,16 @@
     "byProvider": "Ripartizione per fornitore",
     "empty": "Ancora nessuna posizione",
     "other": "Altro (<2%)",
-    "otherShort": "Altro"
+    "otherShort": "Altro",
+    "bySector": "Ripartizione per settore",
+    "byCountry": "Ripartizione per paese",
+    "splitBy": "Suddividi per",
+    "dimensions": {
+      "position": "Posizione",
+      "provider": "Fornitore",
+      "sector": "Settore",
+      "country": "Paese"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "Rendimento del portafoglio",

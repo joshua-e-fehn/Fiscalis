@@ -11,9 +11,10 @@
  *
  * - Look-through exposure of an underlying holding = Σ over ETFs of
  *   (the ETF's weight among the user's ETFs × the holding's weight in it),
- *   combined across ETFs by symbol.
- * - Pairwise overlap of ETFs A and B = Σ over the holdings in both top 10s
- *   of min(wA_i, wB_i).
+ *   combined across ETFs by issuer (issuers.ts, ENG-410: GOOGL and GOOG
+ *   are one Alphabet).
+ * - Pairwise overlap of ETFs A and B = Σ over the issuers in both top 10s
+ *   of min(wA_i, wB_i), each issuer's share classes summed first.
  * - Sector look-through = Σ over ETFs of (ETF weight × sector weight),
  *   from the full sector weights (not top-10 bound), over the ETFs that
  *   report them.
@@ -22,6 +23,7 @@
  */
 
 import type { FundHolding } from "../pricing/yahooFundMetadata";
+import { issuerResolver, normalizeSymbol, type IssuerResolver } from "./issuers";
 
 /** One ETF the user holds, with what it holds. */
 export interface LookThroughFund {
@@ -35,10 +37,13 @@ export interface LookThroughFund {
   sectorWeights?: Readonly<Record<string, number>>;
 }
 
-/** An underlying holding, combined over the user's ETFs. */
+/** An underlying issuer, combined over the user's ETFs and share classes. */
 export interface UnderlyingExposure {
-  /** Upper-case symbol the holdings are combined by */
-  symbol: string;
+  /** Stable key of the issuer (issuers.ts) */
+  key: string;
+  /** Its upper-case symbols, as the ETFs list them, in first-seen order */
+  symbols: string[];
+  /** The issuer's name, without a share class */
   name: string;
   /** Share of the user's ETFs, 0..1 */
   weight: number;
@@ -59,7 +64,9 @@ export interface LookThrough {
   explainedWeight: number;
 }
 
-const normalizeSymbol = (symbol: string) => symbol.trim().toUpperCase();
+/** One resolver over every holding of these funds. */
+const resolverOf = (funds: readonly { holdings: readonly FundHolding[] }[]) =>
+  issuerResolver(funds.flatMap((f) => f.holdings));
 
 /** The ETFs that count, with their weight among them (0..1). */
 function weighted(
@@ -70,30 +77,40 @@ function weighted(
   return total > 0 ? counted.map((fund) => ({ fund, weight: fund.value / total })) : [];
 }
 
-/** Look-through exposure to each underlying holding, combined by symbol. */
+/** Look-through exposure to each underlying issuer, its share classes combined. */
 export function lookThroughHoldings(funds: readonly LookThroughFund[]): LookThrough {
   const counted = weighted(funds);
+  const issuers = resolverOf(counted.map((c) => c.fund));
   const totalValue = counted.reduce((sum, c) => sum + c.fund.value, 0);
-  const bySymbol = new Map<string, UnderlyingExposure>();
+  const byIssuer = new Map<string, UnderlyingExposure>();
   let coveredValue = 0;
   for (const { fund, weight } of counted) {
     if (fund.holdings.length > 0) coveredValue += fund.value;
     for (const h of fund.holdings) {
       if (!(h.weight > 0)) continue;
+      const issuer = issuers.of(h);
       const symbol = normalizeSymbol(h.symbol);
       const exposure = weight * h.weight;
-      const seen = bySymbol.get(symbol);
+      const seen = byIssuer.get(issuer.key);
       if (seen) {
         seen.weight += exposure;
+        if (!seen.symbols.includes(symbol)) seen.symbols.push(symbol);
         if (!seen.funds.includes(fund.key)) seen.funds.push(fund.key);
       } else {
-        bySymbol.set(symbol, { symbol, name: h.name, weight: exposure, value: 0, funds: [fund.key] });
+        byIssuer.set(issuer.key, {
+          key: issuer.key,
+          symbols: [symbol],
+          name: issuer.name,
+          weight: exposure,
+          value: 0,
+          funds: [fund.key],
+        });
       }
     }
   }
-  const holdings = [...bySymbol.values()]
+  const holdings = [...byIssuer.values()]
     .map((h) => ({ ...h, value: h.weight * totalValue }))
-    .sort((a, b) => b.weight - a.weight || a.symbol.localeCompare(b.symbol));
+    .sort((a, b) => b.weight - a.weight || a.key.localeCompare(b.key));
   return {
     totalValue,
     coveredValue,
@@ -103,28 +120,30 @@ export function lookThroughHoldings(funds: readonly LookThroughFund[]): LookThro
 }
 
 /**
- * Σ min(wA_i, wB_i) over the holdings both top 10s name (0..1). Symbols
- * are compared case-insensitively; a symbol listed twice in one fund is
- * summed first.
+ * Σ min(wA_i, wB_i) over the issuers both top 10s name (0..1). An
+ * issuer's share classes (and a symbol listed twice) are summed first, so
+ * GOOGL in one ETF overlaps GOOG in another. `issuers` must cover both
+ * lists; by default it is built over them.
  */
 export function pairOverlap(
   a: readonly FundHolding[],
   b: readonly FundHolding[],
+  issuers: IssuerResolver = issuerResolver([...a, ...b]),
 ): number {
   const sum = (holdings: readonly FundHolding[]) => {
     const out = new Map<string, number>();
     for (const h of holdings) {
       if (!(h.weight > 0)) continue;
-      const symbol = normalizeSymbol(h.symbol);
-      out.set(symbol, (out.get(symbol) ?? 0) + h.weight);
+      const key = issuers.of(h).key;
+      out.set(key, (out.get(key) ?? 0) + h.weight);
     }
     return out;
   };
   const wa = sum(a);
   const wb = sum(b);
   let overlap = 0;
-  for (const [symbol, weight] of wa) {
-    const other = wb.get(symbol);
+  for (const [key, weight] of wa) {
+    const other = wb.get(key);
     if (other !== undefined) overlap += Math.min(weight, other);
   }
   return overlap;
@@ -140,9 +159,13 @@ export interface OverlapMatrix {
 /** The pairwise overlap of the ETFs that report holdings. */
 export function overlapMatrix(funds: readonly LookThroughFund[]): OverlapMatrix {
   const withHoldings = funds.filter((f) => f.holdings.length > 0);
+  // One resolver over all of them: share classes group the same in every pair
+  const issuers = resolverOf(withHoldings);
   return {
     keys: withHoldings.map((f) => f.key),
-    cells: withHoldings.map((a) => withHoldings.map((b) => pairOverlap(a.holdings, b.holdings))),
+    cells: withHoldings.map((a) =>
+      withHoldings.map((b) => pairOverlap(a.holdings, b.holdings, issuers)),
+    ),
   };
 }
 

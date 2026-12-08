@@ -72,7 +72,27 @@
         "accumulating": "累积型",
         "distributing": "派息型"
       },
-      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。"
+      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。",
+      "enterTer": "输入 TER",
+      "editTer": "更改 TER",
+      "terSource": {
+        "user": "自填",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "你输入的 TER，取代 Yahoo 的数据",
+        "yahoo": "来自 Yahoo Finance 的 TER"
+      },
+      "terDialog": {
+        "title": "基金 TER",
+        "description": "{name} 的年度总费用率。它会针对该证券在各次同步和各券商间保留，并取代 Yahoo 的数据。",
+        "label": "年度 TER（%）",
+        "yahooHint": "Yahoo 报告为 {ter}。",
+        "noYahooHint": "Yahoo 未提供该基金的 TER。可在基金概况或关键信息文件中找到。",
+        "reset": "使用 Yahoo 的 TER",
+        "saved": "已保存 {name} 的 TER",
+        "cleared": "{name} 重新使用 Yahoo 的 TER"
+      }
     },
     "activity": {
       "summary": {
@@ -267,7 +287,18 @@
         "industrials": "工业",
         "energy": "能源",
         "healthcare": "医疗保健"
-      }
+      },
+      "unknownGroup": "未知"
+    },
+    "sectorExposure": {
+      "title": "行业敞口",
+      "description": "按价值合并你的股票行业与 ETF 的行业穿透",
+      "descriptionStocksOnly": "按价值显示你的股票行业；你的 ETF 均未提供行业权重",
+      "empty": "Yahoo 暂无这些持仓的行业数据。",
+      "direct": "股票",
+      "viaFunds": "通过 ETF",
+      "split": "股票 {direct}，通过 ETF {viaFunds}",
+      "unclassified": "{value}（{share}）行业未知，未显示。"
     }
   },
   "realEstate": {

@@ -174,6 +174,8 @@
     "valuationInvalidDate": "Gib ein gültiges Datum ein.",
     "valuationDateInFuture": "Das Datum darf nicht in der Zukunft liegen.",
     "valuationRateInvalid": "Gib einen Jahreszins zwischen -100 % und 100 % ein.",
+    "terNotSupported": "Eine TER kann nur für einen ETF oder Fonds eingegeben werden.",
+    "terInvalid": "Gib eine TER von 0 % bis unter 10 % ein.",
     "planConnectionLimit": "Der Free-Plan umfasst bis zu {max} Verbindungen. Upgrade auf Pro, um mehr zu verbinden, oder entferne zuerst eine.",
     "planApiKeysRequirePro": "API-Schlüssel sind Teil von Pro. Upgrade, um einen zu erstellen.",
     "planPiesRequirePro": "Pies sind Teil von Pro. Upgrade, um einen zu erstellen.",

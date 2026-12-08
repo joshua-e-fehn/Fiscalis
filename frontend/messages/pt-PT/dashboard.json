@@ -74,7 +74,16 @@
     "byProvider": "Distribuição por fornecedor",
     "empty": "Ainda sem posições",
     "other": "Outros (<2%)",
-    "otherShort": "Outros"
+    "otherShort": "Outros",
+    "bySector": "Distribuição por setor",
+    "byCountry": "Distribuição por país",
+    "splitBy": "Dividir por",
+    "dimensions": {
+      "position": "Posição",
+      "provider": "Fornecedor",
+      "sector": "Setor",
+      "country": "País"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "Desempenho da carteira",

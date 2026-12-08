@@ -37,25 +37,30 @@ interface HoldingsAllocationChartProps {
   slices: AllocationSlice[];
   isLoading?: boolean;
   className?: string;
+  /** Beside the title, e.g. a switch of what the slices are */
+  headerAction?: React.ReactNode;
 }
 
 function ChartCard({
   title,
   className,
   contentClassName,
+  headerAction,
   children,
 }: {
   title: string;
   className?: string;
   contentClassName?: string;
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <Card className={cn("h-full", className)}>
-      <CardHeader className="pb-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
         </CardTitle>
+        {headerAction}
       </CardHeader>
       <CardContent className={contentClassName}>{children}</CardContent>
     </Card>
@@ -68,12 +73,14 @@ export function HoldingsAllocationChart({
   slices,
   isLoading = false,
   className,
+  headerAction,
 }: HoldingsAllocationChartProps) {
   if (isLoading) {
     return (
       <ChartCard
         title={title}
         className={className}
+        headerAction={headerAction}
         contentClassName="flex items-center justify-center h-48"
       >
         <div className="h-32 w-32 rounded-full bg-muted animate-pulse" />
@@ -86,6 +93,7 @@ export function HoldingsAllocationChart({
       <ChartCard
         title={title}
         className={className}
+        headerAction={headerAction}
         contentClassName="flex flex-col items-center justify-center h-48"
       >
         {/* Empty state donut placeholder */}
@@ -101,7 +109,7 @@ export function HoldingsAllocationChart({
   }
 
   return (
-    <ChartCard title={title} className={className}>
+    <ChartCard title={title} className={className} headerAction={headerAction}>
       <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>

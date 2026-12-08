@@ -221,6 +221,8 @@ export const syncAllProviders = action({
       };
     }
 
+    await scheduleMetadataRefresh(ctx, userId);
+
     // Consider the overall sync successful if at least one provider synced
     // and the snapshot was created
     result.success =
@@ -233,6 +235,23 @@ export const syncAllProviders = action({
     return result;
   },
 });
+
+/**
+ * After a sync: read the Yahoo metadata of the user's ETFs, funds and
+ * stocks that are new or due (actions/securityMetadata.ts, ENG-351), in
+ * its own action so a slow Yahoo never holds the sync up. Never throws.
+ */
+async function scheduleMetadataRefresh(ctx: ActionCtx, userId: string): Promise<void> {
+  try {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.actions.securityMetadata.refreshSecurityMetadata,
+      { userId },
+    );
+  } catch (error) {
+    console.warn("[SYNC] Security metadata refresh not scheduled:", describeError(error));
+  }
+}
 
 // ═══════════════════════════════════════════════════════════════
 // SCHEDULED DAILY SYNC (INTERNAL ACTIONS)
@@ -365,6 +384,8 @@ export const syncAllForUserInternal = internalAction({
     } catch (error) {
       console.error(`[SCHEDULED SYNC] Snapshot failed for ${userId}:`, describeError(error));
     }
+
+    await scheduleMetadataRefresh(ctx, userId);
 
     // Consider successful if at least one provider synced and snapshot created
     const overallSuccess =

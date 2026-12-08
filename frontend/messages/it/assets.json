@@ -34,6 +34,126 @@
     },
     "emptyBroker": "Collega un broker per vedere qui queste posizioni.",
     "emptyManual": "Aggiungi un bene per seguirlo qui. Conta nel tuo patrimonio netto alla sua ultima valutazione.",
+    "costs": {
+      "tab": "Costi",
+      "yearlyFees": "Costi annui",
+      "yearlyFeesCaption": "Valore × TER dei fondi con TER noto",
+      "weightedTer": "TER ponderato",
+      "referenceCaption": "Un ETF indicizzato a basso costo costa circa {ter}",
+      "coverage": "TER noto per",
+      "unknownCaption": "{count, plural, one {# fondo} other {# fondi}} ({value}) senza TER, non conteggiati",
+      "allKnown": "Ogni fondo ha un TER",
+      "unknown": "Sconosciuto",
+      "projection": {
+        "title": "Proiezione dei costi",
+        "description": "Quanto diventano {value} al TER attuale, rispetto a nessun costo e a un TER del {reference}",
+        "grossReturn": "Rendimento annuo ipotizzato al lordo dei costi",
+        "returnRange": "Inserisci un rendimento tra {min} e {max}.",
+        "empty": "Nessun fondo con TER noto da proiettare per ora.",
+        "years": "Orizzonte",
+        "yearsValue": "{years} anni",
+        "atCurrent": "Al TER attuale",
+        "costDrag": "Perso in costi",
+        "atReference": "Al TER di riferimento",
+        "savings": "Differenza",
+        "assumptions": "Modello: il valore si capitalizza ogni anno al rendimento ipotizzato meno il TER; senza versamenti, tasse o costi di negoziazione. Una stima, non una previsione."
+      },
+      "table": {
+        "title": "Costi per posizione",
+        "description": "Costo annuo più alto per primo; fondi senza TER in fondo",
+        "empty": "Ancora nessuna posizione qui.",
+        "position": "Posizione",
+        "value": "Valore",
+        "ter": "TER",
+        "distribution": "Acc./Dist.",
+        "yearlyFee": "Costo annuo"
+      },
+      "distribution": {
+        "accumulating": "Accumulazione",
+        "distributing": "Distribuzione"
+      },
+      "source": "TER, politica di distribuzione e società di gestione da Yahoo Finance, aggiornati ogni settimana. Un TER mancante è indicato come sconosciuto, mai come 0."
+    },
+    "activity": {
+      "summary": {
+        "bought": "Acquistato",
+        "sold": "Venduto",
+        "dividends": "Dividendi",
+        "fees": "Commissioni",
+        "count": "{count, plural, one {# transazione} other {# transazioni}}",
+        "countWithLeftOut": "{count, plural, one {# transazione} other {# transazioni}} · {leftOut} senza tasso di cambio",
+        "feesNote": "Addebiti di commissioni e commissioni sulle operazioni"
+      },
+      "types": {
+        "buy": "Acquisto",
+        "sell": "Vendita",
+        "dividend": "Dividendo",
+        "fee": "Commissione",
+        "interest": "Interessi",
+        "transfer": "Trasferimento",
+        "other": "Altro"
+      },
+      "allTypes": "Tutti i tipi",
+      "noMatch": "Nessuna attività corrisponde alla tua ricerca.",
+      "dateUnknown": "Data sconosciuta",
+      "searchTransactions": "Cerca per nome, simbolo o ISIN",
+      "searchValuations": "Cerca per nome del bene",
+      "emptyTransactions": "Ancora nessuna transazione. Acquisti, dividendi e commissioni dei broker collegati, di Bitpanda e dei depositi bancari importati appariranno qui dopo la sincronizzazione.",
+      "emptyValuations": "Ancora nessuna valutazione. Aggiungi un bene o registra una nuova valutazione per costruirne qui lo storico.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Nessun tasso di cambio per questa data",
+      "fee": "Commissione {amount}",
+      "valuation": "Valutazione",
+      "firstValuation": "Prima valutazione"
+    },
+    "concentration": {
+      "tab": "Concentrazione",
+      "warningTitle": "Posizione concentrata",
+      "warning": "{name} rappresenta il {share} di questa sottocategoria, oltre la soglia indicativa del {threshold} per una singola posizione.",
+      "effectiveTitle": "Posizioni effettive",
+      "effectiveCaption": "Diversificato quanto questo numero di posizioni uguali, su {count, plural, one {# posizione} other {# posizioni}}",
+      "largestTitle": "Posizione più grande",
+      "topTitle": "Quota delle prime {count}",
+      "topCaption": "Peso complessivo delle posizioni più grandi",
+      "weightsTitle": "Pesi delle posizioni",
+      "weightsDescription": "Quota di ogni posizione nella sottocategoria, dalla più grande. I pesi oltre il {threshold} sono evidenziati.",
+      "excluded": "{count, plural, one {# posizione senza valore positivo (ad es. una posizione corta) non è ponderata.} other {# posizioni senza valore positivo (ad es. posizioni corte) non sono ponderate.}}"
+    },
+    "expiry": {
+      "tab": "Scadenzario",
+      "totalTitle": "Valore delle opzioni",
+      "positions": "{count, plural, one {# posizione} other {# posizioni}}",
+      "nextTitle": "Prossima scadenza",
+      "noUpcoming": "Nessuna in arrivo",
+      "soonTitle": "In scadenza entro {days} giorni",
+      "today": "Scade oggi",
+      "inDays": "{days, plural, one {tra # giorno} other {tra # giorni}}",
+      "expiredAgo": "{days, plural, one {scaduta da # giorno} other {scaduta da # giorni}}",
+      "soonBadge": "In scadenza",
+      "expiredBadge": "Scaduta",
+      "unknownExpiry": "Scadenza sconosciuta",
+      "unknownHint": "Non è stato possibile leggere il simbolo di questi contratti, quindi scadenza, tipo e strike sono sconosciuti.",
+      "columns": {
+        "underlying": "Sottostante",
+        "right": "Tipo",
+        "strike": "Strike",
+        "side": "Posizione",
+        "contracts": "Contratti",
+        "value": "Valore"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Lunga",
+      "short": "Corta"
+    },
+    "insights": {
+      "label": "Segnalazioni",
+      "missingCostBasis": "{count, plural, one {# posizione non ha} other {# posizioni non hanno}} un costo di carico, quindi l’utile/perdita copre solo il {coverage, number, percent} del valore.",
+      "missingCostBasisAll": "Il costo di carico di {count, plural, one {questa posizione} other {queste # posizioni}} non è noto, quindi non c’è ancora un utile/perdita da mostrare.",
+      "stalePrice": "Il prezzo di {count, plural, one {# posizione} other {# posizioni}} non si aggiorna da {days, plural, one {# giorno} other {# giorni}}. Controlla il collegamento.",
+      "staleValuation": "{count, plural, one {# valutazione risale} other {# valutazioni risalgono}} a più di {months, plural, one {# mese} other {# mesi}} fa. Aggiungi una valutazione aggiornata.",
+      "concentration": "{name} rappresenta il {share, number, percent} di questa sottocategoria."
+    },
     "capital": {
       "tab": "Capitale",
       "empty": "Aggiungi un investimento di private equity per vederne qui il conto capitale: versamenti, distribuzioni, TVPI, DPI, IRR e curva a J.",
@@ -116,86 +236,6 @@
           "valuations": "Il valore netto a ogni valutazione rispetto al capitale versato."
         }
       }
-    },
-    "activity": {
-      "summary": {
-        "bought": "Acquistato",
-        "sold": "Venduto",
-        "dividends": "Dividendi",
-        "fees": "Commissioni",
-        "count": "{count, plural, one {# transazione} other {# transazioni}}",
-        "countWithLeftOut": "{count, plural, one {# transazione} other {# transazioni}} · {leftOut} senza tasso di cambio",
-        "feesNote": "Addebiti di commissioni e commissioni sulle operazioni"
-      },
-      "types": {
-        "buy": "Acquisto",
-        "sell": "Vendita",
-        "dividend": "Dividendo",
-        "fee": "Commissione",
-        "interest": "Interessi",
-        "transfer": "Trasferimento",
-        "other": "Altro"
-      },
-      "allTypes": "Tutti i tipi",
-      "noMatch": "Nessuna attività corrisponde alla tua ricerca.",
-      "dateUnknown": "Data sconosciuta",
-      "searchTransactions": "Cerca per nome, simbolo o ISIN",
-      "searchValuations": "Cerca per nome del bene",
-      "emptyTransactions": "Ancora nessuna transazione. Acquisti, dividendi e commissioni dei broker collegati, di Bitpanda e dei depositi bancari importati appariranno qui dopo la sincronizzazione.",
-      "emptyValuations": "Ancora nessuna valutazione. Aggiungi un bene o registra una nuova valutazione per costruirne qui lo storico.",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "Nessun tasso di cambio per questa data",
-      "fee": "Commissione {amount}",
-      "valuation": "Valutazione",
-      "firstValuation": "Prima valutazione"
-    },
-    "concentration": {
-      "tab": "Concentrazione",
-      "warningTitle": "Posizione concentrata",
-      "warning": "{name} rappresenta il {share} di questa sottocategoria, oltre la soglia indicativa del {threshold} per una singola posizione.",
-      "effectiveTitle": "Posizioni effettive",
-      "effectiveCaption": "Diversificato quanto questo numero di posizioni uguali, su {count, plural, one {# posizione} other {# posizioni}}",
-      "largestTitle": "Posizione più grande",
-      "topTitle": "Quota delle prime {count}",
-      "topCaption": "Peso complessivo delle posizioni più grandi",
-      "weightsTitle": "Pesi delle posizioni",
-      "weightsDescription": "Quota di ogni posizione nella sottocategoria, dalla più grande. I pesi oltre il {threshold} sono evidenziati.",
-      "excluded": "{count, plural, one {# posizione senza valore positivo (ad es. una posizione corta) non è ponderata.} other {# posizioni senza valore positivo (ad es. posizioni corte) non sono ponderate.}}"
-    },
-    "expiry": {
-      "tab": "Scadenzario",
-      "totalTitle": "Valore delle opzioni",
-      "positions": "{count, plural, one {# posizione} other {# posizioni}}",
-      "nextTitle": "Prossima scadenza",
-      "noUpcoming": "Nessuna in arrivo",
-      "soonTitle": "In scadenza entro {days} giorni",
-      "today": "Scade oggi",
-      "inDays": "{days, plural, one {tra # giorno} other {tra # giorni}}",
-      "expiredAgo": "{days, plural, one {scaduta da # giorno} other {scaduta da # giorni}}",
-      "soonBadge": "In scadenza",
-      "expiredBadge": "Scaduta",
-      "unknownExpiry": "Scadenza sconosciuta",
-      "unknownHint": "Non è stato possibile leggere il simbolo di questi contratti, quindi scadenza, tipo e strike sono sconosciuti.",
-      "columns": {
-        "underlying": "Sottostante",
-        "right": "Tipo",
-        "strike": "Strike",
-        "side": "Posizione",
-        "contracts": "Contratti",
-        "value": "Valore"
-      },
-      "call": "Call",
-      "put": "Put",
-      "long": "Lunga",
-      "short": "Corta"
-    },
-    "insights": {
-      "label": "Segnalazioni",
-      "missingCostBasis": "{count, plural, one {# posizione non ha} other {# posizioni non hanno}} un costo di carico, quindi l’utile/perdita copre solo il {coverage, number, percent} del valore.",
-      "missingCostBasisAll": "Il costo di carico di {count, plural, one {questa posizione} other {queste # posizioni}} non è noto, quindi non c’è ancora un utile/perdita da mostrare.",
-      "stalePrice": "Il prezzo di {count, plural, one {# posizione} other {# posizioni}} non si aggiorna da {days, plural, one {# giorno} other {# giorni}}. Controlla il collegamento.",
-      "staleValuation": "{count, plural, one {# valutazione risale} other {# valutazioni risalgono}} a più di {months, plural, one {# mese} other {# mesi}} fa. Aggiungi una valutazione aggiornata.",
-      "concentration": "{name} rappresenta il {share, number, percent} di questa sottocategoria."
     }
   },
   "realEstate": {

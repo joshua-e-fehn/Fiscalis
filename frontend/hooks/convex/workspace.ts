@@ -140,3 +140,11 @@ export function useManualValuationHistoryQuery(
   );
   return pending ? undefined : teamId ? team : personal;
 }
+
+/** securityMetadata.getPositionMetadata or the team's (ENG-351). */
+export function usePositionMetadataQuery() {
+  const { teamId, pending } = useWorkspaceTarget();
+  const personal = useQuery(api.securityMetadata.getPositionMetadata, teamId || pending ? "skip" : {});
+  const team = useQuery(api.teamViews.getPositionMetadata, teamId ? { teamId } : "skip");
+  return pending ? undefined : teamId ? team : personal;
+}

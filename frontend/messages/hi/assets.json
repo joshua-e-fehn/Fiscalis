@@ -34,6 +34,126 @@
     },
     "emptyBroker": "ये होल्डिंग्स यहाँ देखने के लिए कोई ब्रोकर जोड़ें।",
     "emptyManual": "इसे यहाँ ट्रैक करने के लिए एक परिसंपत्ति जोड़ो। यह अपने नवीनतम मूल्यांकन पर तुम्हारी निवल संपत्ति में गिनी जाती है।",
+    "costs": {
+      "tab": "लागत",
+      "yearlyFees": "वार्षिक शुल्क",
+      "yearlyFeesCaption": "ज्ञात TER वाले फ़ंडों का मूल्य × TER",
+      "weightedTer": "भारित TER",
+      "referenceCaption": "कम लागत वाला इंडेक्स ETF लगभग {ter} लेता है",
+      "coverage": "TER ज्ञात है",
+      "unknownCaption": "{count, plural, one {# फ़ंड} other {# फ़ंड}} ({value}) बिना TER के, गिने नहीं गए",
+      "allKnown": "हर फ़ंड का TER ज्ञात है",
+      "unknown": "अज्ञात",
+      "projection": {
+        "title": "शुल्क अनुमान",
+        "description": "मौजूदा TER पर {value} कितना बढ़ेगा, बिना शुल्क और {reference} TER की तुलना में",
+        "grossReturn": "शुल्क से पहले अनुमानित वार्षिक रिटर्न",
+        "returnRange": "{min} और {max} के बीच रिटर्न दर्ज करें।",
+        "empty": "अनुमान के लिए अभी कोई ज्ञात TER वाला फ़ंड नहीं है।",
+        "years": "अवधि",
+        "yearsValue": "{years} वर्ष",
+        "atCurrent": "मौजूदा TER पर",
+        "costDrag": "शुल्क में गया",
+        "atReference": "संदर्भ TER पर",
+        "savings": "अंतर",
+        "assumptions": "मॉडल: मूल्य हर वर्ष अनुमानित रिटर्न घटा TER की दर से चक्रवृद्धि बढ़ता है; कोई अंशदान, कर या ट्रेडिंग लागत नहीं। यह अनुमान है, पूर्वानुमान नहीं।"
+      },
+      "table": {
+        "title": "प्रति पोज़िशन लागत",
+        "description": "सबसे अधिक वार्षिक शुल्क पहले; बिना TER वाले फ़ंड अंत में",
+        "empty": "यहाँ अभी कोई होल्डिंग नहीं है।",
+        "position": "पोज़िशन",
+        "value": "मूल्य",
+        "ter": "TER",
+        "distribution": "संचय/वितरण",
+        "yearlyFee": "वार्षिक शुल्क"
+      },
+      "distribution": {
+        "accumulating": "संचयी",
+        "distributing": "वितरक"
+      },
+      "source": "TER, वितरण प्रकार और फ़ंड हाउस Yahoo Finance से, हर सप्ताह अपडेट। अनुपलब्ध TER को अज्ञात दिखाया जाता है, कभी 0 नहीं।"
+    },
+    "activity": {
+      "summary": {
+        "bought": "खरीदा",
+        "sold": "बेचा",
+        "dividends": "लाभांश",
+        "fees": "शुल्क",
+        "count": "{count, plural, one {# लेन-देन} other {# लेन-देन}}",
+        "countWithLeftOut": "{count, plural, one {# लेन-देन} other {# लेन-देन}} · {leftOut} बिना विनिमय दर",
+        "feesNote": "शुल्क प्रविष्टियाँ और ट्रेड पर लगे शुल्क"
+      },
+      "types": {
+        "buy": "खरीद",
+        "sell": "बिक्री",
+        "dividend": "लाभांश",
+        "fee": "शुल्क",
+        "interest": "ब्याज",
+        "transfer": "ट्रांसफ़र",
+        "other": "अन्य"
+      },
+      "allTypes": "सभी प्रकार",
+      "noMatch": "आपकी खोज से कोई गतिविधि मेल नहीं खाती।",
+      "dateUnknown": "तारीख अज्ञात",
+      "searchTransactions": "नाम, सिंबल या ISIN से खोजें",
+      "searchValuations": "एसेट के नाम से खोजें",
+      "emptyTransactions": "अभी कोई लेन-देन नहीं। आपके जुड़े ब्रोकर, Bitpanda और आयात किए गए बैंक डिपो की खरीद, लाभांश और शुल्क सिंक होने के बाद यहाँ दिखेंगे।",
+      "emptyValuations": "अभी कोई मूल्यांकन नहीं। उसका इतिहास यहाँ बनाने के लिए एसेट जोड़ें या नया मूल्यांकन दर्ज करें।",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "इस तारीख की कोई विनिमय दर नहीं",
+      "fee": "शुल्क {amount}",
+      "valuation": "मूल्यांकन",
+      "firstValuation": "पहला मूल्यांकन"
+    },
+    "concentration": {
+      "tab": "संकेंद्रण",
+      "warningTitle": "संकेंद्रित पोज़िशन",
+      "warning": "{name} इस उपश्रेणी का {share} है, जो एक पोज़िशन के लिए {threshold} की सीमा से अधिक है।",
+      "effectiveTitle": "प्रभावी होल्डिंग्स",
+      "effectiveCaption": "इतनी बराबर पोज़िशन जितना विविध; कुल {count, plural, one {# पोज़िशन} other {# पोज़िशन}}",
+      "largestTitle": "सबसे बड़ी पोज़िशन",
+      "topTitle": "शीर्ष {count} का हिस्सा",
+      "topCaption": "सबसे बड़ी पोज़िशन का संयुक्त भार",
+      "weightsTitle": "पोज़िशन भार",
+      "weightsDescription": "उपश्रेणी में हर पोज़िशन का हिस्सा, सबसे बड़ी पहले। {threshold} से अधिक भार हाइलाइट किए गए हैं।",
+      "excluded": "{count, plural, one {सकारात्मक मूल्य के बिना # पोज़िशन (जैसे शॉर्ट) भार में शामिल नहीं है।} other {सकारात्मक मूल्य के बिना # पोज़िशन (जैसे शॉर्ट) भार में शामिल नहीं हैं।}}"
+    },
+    "expiry": {
+      "tab": "एक्सपायरी सीढ़ी",
+      "totalTitle": "ऑप्शन का मूल्य",
+      "positions": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}}",
+      "nextTitle": "अगली एक्सपायरी",
+      "noUpcoming": "कोई आगामी नहीं",
+      "soonTitle": "{days} दिनों में एक्सपायर होने वाले",
+      "today": "आज एक्सपायर",
+      "inDays": "{days, plural, one {# दिन में} other {# दिनों में}}",
+      "expiredAgo": "{days, plural, one {# दिन पहले एक्सपायर} other {# दिन पहले एक्सपायर}}",
+      "soonBadge": "जल्द एक्सपायर",
+      "expiredBadge": "एक्सपायर्ड",
+      "unknownExpiry": "एक्सपायरी अज्ञात",
+      "unknownHint": "इन कॉन्ट्रैक्ट्स का सिंबल पढ़ा नहीं जा सका, इसलिए उनकी एक्सपायरी, प्रकार और स्ट्राइक अज्ञात हैं।",
+      "columns": {
+        "underlying": "अंतर्निहित",
+        "right": "प्रकार",
+        "strike": "स्ट्राइक",
+        "side": "पोज़िशन",
+        "contracts": "कॉन्ट्रैक्ट",
+        "value": "मूल्य"
+      },
+      "call": "कॉल",
+      "put": "पुट",
+      "long": "लॉन्ग",
+      "short": "शॉर्ट"
+    },
+    "insights": {
+      "label": "सूचनाएँ",
+      "missingCostBasis": "{count, plural, one {# पोज़िशन की} other {# पोज़िशनों की}} कोई लागत नहीं है, इसलिए लाभ/हानि मूल्य के केवल {coverage, number, percent} को कवर करता है।",
+      "missingCostBasisAll": "{count, plural, one {इस पोज़िशन की} other {इन # पोज़िशनों की}} लागत ज्ञात नहीं है, इसलिए अभी दिखाने के लिए कोई लाभ/हानि नहीं है।",
+      "stalePrice": "{count, plural, one {# पोज़िशन का} other {# पोज़िशनों का}} भाव {days, plural, one {# दिन} other {# दिनों}} से अपडेट नहीं हुआ है। कनेक्शन जाँचो।",
+      "staleValuation": "{count, plural, one {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराना है} other {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराने हैं}}। एक ताज़ा मूल्यांकन जोड़ो।",
+      "concentration": "{name} इस उप-श्रेणी का {share, number, percent} है।"
+    },
     "capital": {
       "tab": "पूंजी",
       "empty": "यहाँ उसका पूंजी खाता देखने के लिए कोई प्राइवेट इक्विटी निवेश जोड़ें: चुकाई गई पूंजी, वितरण, TVPI, DPI, IRR और J-कर्व।",
@@ -116,86 +236,6 @@
           "valuations": "प्रत्येक मूल्यांकन पर शुद्ध परिसंपत्ति मूल्य, चुकाई गई पूंजी के मुकाबले।"
         }
       }
-    },
-    "activity": {
-      "summary": {
-        "bought": "खरीदा",
-        "sold": "बेचा",
-        "dividends": "लाभांश",
-        "fees": "शुल्क",
-        "count": "{count, plural, one {# लेन-देन} other {# लेन-देन}}",
-        "countWithLeftOut": "{count, plural, one {# लेन-देन} other {# लेन-देन}} · {leftOut} बिना विनिमय दर",
-        "feesNote": "शुल्क प्रविष्टियाँ और ट्रेड पर लगे शुल्क"
-      },
-      "types": {
-        "buy": "खरीद",
-        "sell": "बिक्री",
-        "dividend": "लाभांश",
-        "fee": "शुल्क",
-        "interest": "ब्याज",
-        "transfer": "ट्रांसफ़र",
-        "other": "अन्य"
-      },
-      "allTypes": "सभी प्रकार",
-      "noMatch": "आपकी खोज से कोई गतिविधि मेल नहीं खाती।",
-      "dateUnknown": "तारीख अज्ञात",
-      "searchTransactions": "नाम, सिंबल या ISIN से खोजें",
-      "searchValuations": "एसेट के नाम से खोजें",
-      "emptyTransactions": "अभी कोई लेन-देन नहीं। आपके जुड़े ब्रोकर, Bitpanda और आयात किए गए बैंक डिपो की खरीद, लाभांश और शुल्क सिंक होने के बाद यहाँ दिखेंगे।",
-      "emptyValuations": "अभी कोई मूल्यांकन नहीं। उसका इतिहास यहाँ बनाने के लिए एसेट जोड़ें या नया मूल्यांकन दर्ज करें।",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "इस तारीख की कोई विनिमय दर नहीं",
-      "fee": "शुल्क {amount}",
-      "valuation": "मूल्यांकन",
-      "firstValuation": "पहला मूल्यांकन"
-    },
-    "concentration": {
-      "tab": "संकेंद्रण",
-      "warningTitle": "संकेंद्रित पोज़िशन",
-      "warning": "{name} इस उपश्रेणी का {share} है, जो एक पोज़िशन के लिए {threshold} की सीमा से अधिक है।",
-      "effectiveTitle": "प्रभावी होल्डिंग्स",
-      "effectiveCaption": "इतनी बराबर पोज़िशन जितना विविध; कुल {count, plural, one {# पोज़िशन} other {# पोज़िशन}}",
-      "largestTitle": "सबसे बड़ी पोज़िशन",
-      "topTitle": "शीर्ष {count} का हिस्सा",
-      "topCaption": "सबसे बड़ी पोज़िशन का संयुक्त भार",
-      "weightsTitle": "पोज़िशन भार",
-      "weightsDescription": "उपश्रेणी में हर पोज़िशन का हिस्सा, सबसे बड़ी पहले। {threshold} से अधिक भार हाइलाइट किए गए हैं।",
-      "excluded": "{count, plural, one {सकारात्मक मूल्य के बिना # पोज़िशन (जैसे शॉर्ट) भार में शामिल नहीं है।} other {सकारात्मक मूल्य के बिना # पोज़िशन (जैसे शॉर्ट) भार में शामिल नहीं हैं।}}"
-    },
-    "expiry": {
-      "tab": "एक्सपायरी सीढ़ी",
-      "totalTitle": "ऑप्शन का मूल्य",
-      "positions": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}}",
-      "nextTitle": "अगली एक्सपायरी",
-      "noUpcoming": "कोई आगामी नहीं",
-      "soonTitle": "{days} दिनों में एक्सपायर होने वाले",
-      "today": "आज एक्सपायर",
-      "inDays": "{days, plural, one {# दिन में} other {# दिनों में}}",
-      "expiredAgo": "{days, plural, one {# दिन पहले एक्सपायर} other {# दिन पहले एक्सपायर}}",
-      "soonBadge": "जल्द एक्सपायर",
-      "expiredBadge": "एक्सपायर्ड",
-      "unknownExpiry": "एक्सपायरी अज्ञात",
-      "unknownHint": "इन कॉन्ट्रैक्ट्स का सिंबल पढ़ा नहीं जा सका, इसलिए उनकी एक्सपायरी, प्रकार और स्ट्राइक अज्ञात हैं।",
-      "columns": {
-        "underlying": "अंतर्निहित",
-        "right": "प्रकार",
-        "strike": "स्ट्राइक",
-        "side": "पोज़िशन",
-        "contracts": "कॉन्ट्रैक्ट",
-        "value": "मूल्य"
-      },
-      "call": "कॉल",
-      "put": "पुट",
-      "long": "लॉन्ग",
-      "short": "शॉर्ट"
-    },
-    "insights": {
-      "label": "सूचनाएँ",
-      "missingCostBasis": "{count, plural, one {# पोज़िशन की} other {# पोज़िशनों की}} कोई लागत नहीं है, इसलिए लाभ/हानि मूल्य के केवल {coverage, number, percent} को कवर करता है।",
-      "missingCostBasisAll": "{count, plural, one {इस पोज़िशन की} other {इन # पोज़िशनों की}} लागत ज्ञात नहीं है, इसलिए अभी दिखाने के लिए कोई लाभ/हानि नहीं है।",
-      "stalePrice": "{count, plural, one {# पोज़िशन का} other {# पोज़िशनों का}} भाव {days, plural, one {# दिन} other {# दिनों}} से अपडेट नहीं हुआ है। कनेक्शन जाँचो।",
-      "staleValuation": "{count, plural, one {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराना है} other {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराने हैं}}। एक ताज़ा मूल्यांकन जोड़ो।",
-      "concentration": "{name} इस उप-श्रेणी का {share, number, percent} है।"
     }
   },
   "realEstate": {

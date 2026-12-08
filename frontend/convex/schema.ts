@@ -10,6 +10,7 @@ import {
 	manualAssetFields,
 } from "./lib/manualAssetValidators";
 import { pieFields } from "./lib/pieValidators";
+import { securityMetadataFields } from "./lib/securityMetadataValidators";
 import {
 	syncProviderValidator,
 	syncRunStatusValidator,
@@ -1382,6 +1383,23 @@ export default defineSchema({
 		currency: v.string(),
 		fetchedAt: v.number(),
 	}).index("by_provider_symbol", ["provider", "symbol"]),
+
+	// What Yahoo says about each held ETF, fund and stock (ENG-351), no user
+	// data: TER, accumulating/distributing, NAV, fund family, a stock's
+	// sector, a fund's top-10 holdings and sector weights. Keyed by the
+	// security's ISIN when its holding has one, else by the provider's
+	// ticker (services/pricing/yahooFundMetadata.ts securityMetadataKey);
+	// `symbol` is the Yahoo listing it was read from. Written weekly and
+	// after a sync by actions/securityMetadata.ts; a failed read keeps the
+	// last row.
+	securityMetadata: defineTable({
+		key: v.string(),
+		symbol: v.string(),
+		isin: v.optional(v.string()),
+		...securityMetadataFields,
+		source: v.literal("yahoo"),
+		fetchedAt: v.number(),
+	}).index("by_key", ["key"]),
 
 	// ═══════════════════════════════════════════════════════════════
 	// METAL PRICE HISTORY

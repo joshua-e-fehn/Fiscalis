@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   CalendarClock,
+  Coins,
   History,
   Landmark,
   LayoutDashboard,
@@ -48,6 +49,7 @@ import {
   SubcategoryOverviewTab,
   type SubcategoryTabProps,
 } from "./SubcategoryTabs";
+import { SubcategoryCostsTab } from "./SubcategoryCostsTab";
 import { SubcategoryActivityTab } from "./SubcategoryActivityTab";
 import {
   SubcategoryConcentrationTab,
@@ -72,6 +74,7 @@ const TABS: Record<Exclude<SubcategoryTabId, "analysis">, TabView> = {
 const TYPE_TABS: Record<SubcategoryTypeTab, TabView> = {
   concentration: { icon: PieChart, Body: SubcategoryConcentrationTab },
   expiry: { icon: CalendarClock, Body: SubcategoryExpiryTab },
+  costs: { icon: Coins, Body: SubcategoryCostsTab },
   capital: { icon: Landmark, Body: SubcategoryCapitalTab },
 };
 

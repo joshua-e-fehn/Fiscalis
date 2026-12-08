@@ -81,6 +81,17 @@ crons.interval(
   {},
 );
 
+// Weekly, Sunday 04:15 UTC: Yahoo metadata (TER, Acc/Dist, top holdings,
+// sector) of every held ETF, fund and stock (ENG-351,
+// actions/securityMetadata.ts); only identifiers are sent. A user's sync
+// also refreshes their new or due securities.
+crons.weekly(
+  "refresh-security-metadata",
+  { dayOfWeek: "sunday", hourUTC: 4, minuteUTC: 15 },
+  internal.actions.securityMetadata.refreshSecurityMetadata,
+  { force: true },
+);
+
 // ═══════════════════════════════════════════════════════════════
 // Metal Prices
 // Every minute: record a gold.de snapshot (all metals in EUR/USD/CHF plus

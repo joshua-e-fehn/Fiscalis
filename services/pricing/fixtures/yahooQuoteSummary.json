@@ -1,0 +1,619 @@
+{
+  "IWDA.AS": {
+    "quoteSummary": {
+      "result": [
+        {
+          "fundProfile": {
+            "family": "BlackRock Asset Management Ireland - ETF",
+            "legalType": "Exchange Traded Fund",
+            "feesExpensesInvestment": {
+              "annualReportExpenseRatio": {
+                "raw": 0.002,
+                "fmt": "0.20%"
+              }
+            }
+          },
+          "summaryDetail": {
+            "navPrice": {
+              "raw": 142.217,
+              "fmt": "142.22"
+            },
+            "yield": {
+              "raw": 0.0,
+              "fmt": "0.00%"
+            },
+            "dividendYield": {},
+            "trailingAnnualDividendYield": {},
+            "currency": "EUR"
+          },
+          "price": {
+            "quoteType": "ETF",
+            "regularMarketTime": 1796661320,
+            "currency": "EUR",
+            "longName": "iShares Core MSCI World UCITS ETF USD (Acc)",
+            "shortName": "iShares Core MSCI World UCITS E",
+            "symbol": "IWDA.AS"
+          },
+          "assetProfile": {},
+          "topHoldings": {
+            "holdings": [
+              {
+                "symbol": "AAPL",
+                "holdingName": "Apple Inc",
+                "holdingPercent": {
+                  "raw": 0.056238998,
+                  "fmt": "5.62%"
+                }
+              },
+              {
+                "symbol": "NVDA",
+                "holdingName": "NVIDIA Corp",
+                "holdingPercent": {
+                  "raw": 0.0522722,
+                  "fmt": "5.23%"
+                }
+              },
+              {
+                "symbol": "MSFT",
+                "holdingName": "Microsoft Corp",
+                "holdingPercent": {
+                  "raw": 0.040922098,
+                  "fmt": "4.09%"
+                }
+              },
+              {
+                "symbol": "AMZN",
+                "holdingName": "Amazon.com Inc",
+                "holdingPercent": {
+                  "raw": 0.025853802,
+                  "fmt": "2.59%"
+                }
+              },
+              {
+                "symbol": "GOOGL",
+                "holdingName": "Alphabet Inc Class A",
+                "holdingPercent": {
+                  "raw": 0.0182433,
+                  "fmt": "1.82%"
+                }
+              },
+              {
+                "symbol": "AVGO",
+                "holdingName": "Broadcom Inc",
+                "holdingPercent": {
+                  "raw": 0.0163748,
+                  "fmt": "1.64%"
+                }
+              },
+              {
+                "symbol": "META",
+                "holdingName": "Meta Platforms Inc Class A",
+                "holdingPercent": {
+                  "raw": 0.0150148,
+                  "fmt": "1.50%"
+                }
+              },
+              {
+                "symbol": "GOOG",
+                "holdingName": "Alphabet Inc Class C",
+                "holdingPercent": {
+                  "raw": 0.0144505,
+                  "fmt": "1.45%"
+                }
+              },
+              {
+                "symbol": "TSLA",
+                "holdingName": "Tesla Inc",
+                "holdingPercent": {
+                  "raw": 0.0127089,
+                  "fmt": "1.27%"
+                }
+              },
+              {
+                "symbol": "LLY",
+                "holdingName": "Eli Lilly and Co",
+                "holdingPercent": {
+                  "raw": 0.0126107,
+                  "fmt": "1.26%"
+                }
+              }
+            ],
+            "sectorWeightings": [
+              {
+                "realestate": {
+                  "raw": 0.0161,
+                  "fmt": "1.61%"
+                }
+              },
+              {
+                "consumer_cyclical": {
+                  "raw": 0.0861,
+                  "fmt": "8.61%"
+                }
+              },
+              {
+                "basic_materials": {
+                  "raw": 0.03,
+                  "fmt": "3.00%"
+                }
+              },
+              {
+                "consumer_defensive": {
+                  "raw": 0.052699998,
+                  "fmt": "5.27%"
+                }
+              },
+              {
+                "technology": {
+                  "raw": 0.306,
+                  "fmt": "30.60%"
+                }
+              },
+              {
+                "communication_services": {
+                  "raw": 0.0729,
+                  "fmt": "7.29%"
+                }
+              },
+              {
+                "financial_services": {
+                  "raw": 0.16,
+                  "fmt": "16.00%"
+                }
+              },
+              {
+                "utilities": {
+                  "raw": 0.024300002,
+                  "fmt": "2.43%"
+                }
+              },
+              {
+                "industrials": {
+                  "raw": 0.1039,
+                  "fmt": "10.39%"
+                }
+              },
+              {
+                "energy": {
+                  "raw": 0.0461,
+                  "fmt": "4.61%"
+                }
+              },
+              {
+                "healthcare": {
+                  "raw": 0.1019,
+                  "fmt": "10.19%"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "error": null
+    }
+  },
+  "VWCE.DE": {
+    "quoteSummary": {
+      "result": [
+        {
+          "fundProfile": {
+            "family": "Vanguard Group (Ireland) Limited",
+            "legalType": "Exchange Traded Fund",
+            "feesExpensesInvestment": {
+              "annualReportExpenseRatio": {}
+            }
+          },
+          "summaryDetail": {
+            "navPrice": {
+              "raw": 182.3717,
+              "fmt": "182.37"
+            },
+            "yield": {
+              "raw": 0.0,
+              "fmt": "0.00%"
+            },
+            "dividendYield": {},
+            "trailingAnnualDividendYield": {},
+            "currency": "EUR"
+          },
+          "price": {
+            "quoteType": "ETF",
+            "regularMarketTime": 1796661363,
+            "currency": "EUR",
+            "longName": "Vanguard FTSE All-World UCITS ETF USD Accumulation",
+            "shortName": "Vanguard FTSE All-World U.ETF R",
+            "symbol": "VWCE.DE"
+          },
+          "assetProfile": {},
+          "topHoldings": {
+            "holdings": [
+              {
+                "symbol": "AAPL",
+                "holdingName": "Apple Inc",
+                "holdingPercent": {
+                  "raw": 0.0480394,
+                  "fmt": "4.80%"
+                }
+              },
+              {
+                "symbol": "NVDA",
+                "holdingName": "NVIDIA Corp",
+                "holdingPercent": {
+                  "raw": 0.0460332,
+                  "fmt": "4.60%"
+                }
+              },
+              {
+                "symbol": "MSFT",
+                "holdingName": "Microsoft Corp",
+                "holdingPercent": {
+                  "raw": 0.0373854,
+                  "fmt": "3.74%"
+                }
+              },
+              {
+                "symbol": "AMZN",
+                "holdingName": "Amazon.com Inc",
+                "holdingPercent": {
+                  "raw": 0.0224773,
+                  "fmt": "2.25%"
+                }
+              },
+              {
+                "symbol": "2330.TW",
+                "holdingName": "Taiwan Semiconductor Manufacturing Co Ltd",
+                "holdingPercent": {
+                  "raw": 0.0170613,
+                  "fmt": "1.71%"
+                }
+              },
+              {
+                "symbol": "GOOGL",
+                "holdingName": "Alphabet Inc Class A",
+                "holdingPercent": {
+                  "raw": 0.0160174,
+                  "fmt": "1.60%"
+                }
+              },
+              {
+                "symbol": "AVGO",
+                "holdingName": "Broadcom Inc",
+                "holdingPercent": {
+                  "raw": 0.014629001,
+                  "fmt": "1.46%"
+                }
+              },
+              {
+                "symbol": "META",
+                "holdingName": "Meta Platforms Inc Class A",
+                "holdingPercent": {
+                  "raw": 0.0130351,
+                  "fmt": "1.30%"
+                }
+              },
+              {
+                "symbol": "GOOG",
+                "holdingName": "Alphabet Inc Class C",
+                "holdingPercent": {
+                  "raw": 0.0124533,
+                  "fmt": "1.25%"
+                }
+              },
+              {
+                "symbol": "TSLA",
+                "holdingName": "Tesla Inc",
+                "holdingPercent": {
+                  "raw": 0.0112632,
+                  "fmt": "1.13%"
+                }
+              }
+            ],
+            "sectorWeightings": [
+              {
+                "realestate": {
+                  "raw": 0.0176,
+                  "fmt": "1.76%"
+                }
+              },
+              {
+                "consumer_cyclical": {
+                  "raw": 0.0867,
+                  "fmt": "8.67%"
+                }
+              },
+              {
+                "basic_materials": {
+                  "raw": 0.0336,
+                  "fmt": "3.36%"
+                }
+              },
+              {
+                "consumer_defensive": {
+                  "raw": 0.0494,
+                  "fmt": "4.94%"
+                }
+              },
+              {
+                "technology": {
+                  "raw": 0.3149,
+                  "fmt": "31.49%"
+                }
+              },
+              {
+                "communication_services": {
+                  "raw": 0.070700005,
+                  "fmt": "7.07%"
+                }
+              },
+              {
+                "financial_services": {
+                  "raw": 0.16549999,
+                  "fmt": "16.55%"
+                }
+              },
+              {
+                "utilities": {
+                  "raw": 0.024300002,
+                  "fmt": "2.43%"
+                }
+              },
+              {
+                "industrials": {
+                  "raw": 0.100600004,
+                  "fmt": "10.06%"
+                }
+              },
+              {
+                "energy": {
+                  "raw": 0.0448,
+                  "fmt": "4.48%"
+                }
+              },
+              {
+                "healthcare": {
+                  "raw": 0.0921,
+                  "fmt": "9.21%"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "error": null
+    }
+  },
+  "VWRL.AS": {
+    "quoteSummary": {
+      "result": [
+        {
+          "fundProfile": {
+            "family": "Vanguard Group (Ireland) Limited",
+            "legalType": "Exchange Traded Fund",
+            "feesExpensesInvestment": {
+              "annualReportExpenseRatio": {}
+            }
+          },
+          "summaryDetail": {
+            "navPrice": {
+              "raw": 176.1854,
+              "fmt": "176.19"
+            },
+            "yield": {
+              "raw": 0.0135,
+              "fmt": "1.35%"
+            },
+            "dividendYield": {},
+            "trailingAnnualDividendYield": {},
+            "currency": "EUR"
+          },
+          "price": {
+            "quoteType": "ETF",
+            "regularMarketTime": 1796661303,
+            "currency": "EUR",
+            "longName": "Vanguard FTSE All-World UCITS ETF",
+            "shortName": "Vanguard FTSE All-World UCITS E",
+            "symbol": "VWRL.AS"
+          },
+          "assetProfile": {},
+          "topHoldings": {
+            "holdings": [
+              {
+                "symbol": "AAPL",
+                "holdingName": "Apple Inc",
+                "holdingPercent": {
+                  "raw": 0.0480394,
+                  "fmt": "4.80%"
+                }
+              },
+              {
+                "symbol": "NVDA",
+                "holdingName": "NVIDIA Corp",
+                "holdingPercent": {
+                  "raw": 0.0460332,
+                  "fmt": "4.60%"
+                }
+              },
+              {
+                "symbol": "MSFT",
+                "holdingName": "Microsoft Corp",
+                "holdingPercent": {
+                  "raw": 0.0373854,
+                  "fmt": "3.74%"
+                }
+              },
+              {
+                "symbol": "AMZN",
+                "holdingName": "Amazon.com Inc",
+                "holdingPercent": {
+                  "raw": 0.0224773,
+                  "fmt": "2.25%"
+                }
+              },
+              {
+                "symbol": "2330.TW",
+                "holdingName": "Taiwan Semiconductor Manufacturing Co Ltd",
+                "holdingPercent": {
+                  "raw": 0.0170613,
+                  "fmt": "1.71%"
+                }
+              },
+              {
+                "symbol": "GOOGL",
+                "holdingName": "Alphabet Inc Class A",
+                "holdingPercent": {
+                  "raw": 0.0160174,
+                  "fmt": "1.60%"
+                }
+              },
+              {
+                "symbol": "AVGO",
+                "holdingName": "Broadcom Inc",
+                "holdingPercent": {
+                  "raw": 0.014629001,
+                  "fmt": "1.46%"
+                }
+              },
+              {
+                "symbol": "META",
+                "holdingName": "Meta Platforms Inc Class A",
+                "holdingPercent": {
+                  "raw": 0.0130351,
+                  "fmt": "1.30%"
+                }
+              },
+              {
+                "symbol": "GOOG",
+                "holdingName": "Alphabet Inc Class C",
+                "holdingPercent": {
+                  "raw": 0.0124533,
+                  "fmt": "1.25%"
+                }
+              },
+              {
+                "symbol": "TSLA",
+                "holdingName": "Tesla Inc",
+                "holdingPercent": {
+                  "raw": 0.0112632,
+                  "fmt": "1.13%"
+                }
+              }
+            ],
+            "sectorWeightings": [
+              {
+                "realestate": {
+                  "raw": 0.0176,
+                  "fmt": "1.76%"
+                }
+              },
+              {
+                "consumer_cyclical": {
+                  "raw": 0.0867,
+                  "fmt": "8.67%"
+                }
+              },
+              {
+                "basic_materials": {
+                  "raw": 0.0336,
+                  "fmt": "3.36%"
+                }
+              },
+              {
+                "consumer_defensive": {
+                  "raw": 0.0494,
+                  "fmt": "4.94%"
+                }
+              },
+              {
+                "technology": {
+                  "raw": 0.3149,
+                  "fmt": "31.49%"
+                }
+              },
+              {
+                "communication_services": {
+                  "raw": 0.070700005,
+                  "fmt": "7.07%"
+                }
+              },
+              {
+                "financial_services": {
+                  "raw": 0.16549999,
+                  "fmt": "16.55%"
+                }
+              },
+              {
+                "utilities": {
+                  "raw": 0.024300002,
+                  "fmt": "2.43%"
+                }
+              },
+              {
+                "industrials": {
+                  "raw": 0.100600004,
+                  "fmt": "10.06%"
+                }
+              },
+              {
+                "energy": {
+                  "raw": 0.0448,
+                  "fmt": "4.48%"
+                }
+              },
+              {
+                "healthcare": {
+                  "raw": 0.0921,
+                  "fmt": "9.21%"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "error": null
+    }
+  },
+  "AAPL": {
+    "quoteSummary": {
+      "result": [
+        {
+          "summaryDetail": {
+            "navPrice": {},
+            "yield": {},
+            "dividendYield": {
+              "raw": 0.0031,
+              "fmt": "0.31%"
+            },
+            "trailingAnnualDividendYield": {
+              "raw": 0.003064735,
+              "fmt": "0.31%"
+            },
+            "currency": "USD"
+          },
+          "price": {
+            "quoteType": "EQUITY",
+            "regularMarketTime": 1796677201,
+            "currency": "USD",
+            "longName": "Apple Inc.",
+            "shortName": "Apple Inc.",
+            "symbol": "AAPL"
+          },
+          "assetProfile": {
+            "country": "United States",
+            "industry": "Consumer Electronics",
+            "sector": "Technology"
+          }
+        }
+      ],
+      "error": null
+    }
+  },
+  "0P0000YXJO.F": {
+    "quoteSummary": {
+      "result": null,
+      "error": {
+        "code": "Not Found",
+        "description": "Quote not found for symbol: 0P0000YXJO.F"
+      }
+    }
+  }
+}

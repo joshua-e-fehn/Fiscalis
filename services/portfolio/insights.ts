@@ -22,6 +22,7 @@
  * Framework-free: imported by the app and vitest.
  */
 
+import { concentration as concentrationOf } from "./concentration";
 import { isIsoDate } from "./manualAssets";
 import { partialCoveragePercent } from "./unrealizedProfitLoss";
 
@@ -57,6 +58,11 @@ export interface Insight {
 
 /** A position as the rules read it; see toInsightPosition. */
 export interface InsightPosition {
+  /**
+   * Identity for weighting: positions with the same key (the same symbol
+   * at two brokers) count as one holding, as on the Concentration tab
+   */
+  key: string;
   name: string;
   /** Its value, in any one currency shared by all positions */
   value: number;
@@ -209,35 +215,23 @@ export const staleValuation: InsightRule = ({ positions, now }) => {
 };
 
 /**
- * The largest position and its share (0..1) of the positions' total
- * value; null with nothing held. (A full concentration breakdown lives
- * with the allocation; this is the one number the rule needs.)
- */
-export function largestWeight(
-  positions: readonly InsightPosition[],
-): { position: InsightPosition; weight: number } | null {
-  const holding = held(positions);
-  const total = holding.reduce((sum, p) => sum + p.value, 0);
-  if (total <= 0) return null;
-  const largest = holding.reduce((a, b) => (b.value > a.value ? b : a));
-  return { position: largest, weight: largest.value / total };
-}
-
-/**
- * The largest position is above CONCENTRATION_THRESHOLD of the
- * subcategory. A single position is the whole subcategory by definition,
- * so it needs at least two.
+ * The largest holding is above CONCENTRATION_THRESHOLD of the
+ * subcategory, weighted as on the Concentration tab
+ * (services/portfolio/concentration.ts: same-key positions merged). A
+ * single holding is the whole subcategory by definition, so it needs at
+ * least two.
  */
 export const concentration: InsightRule = ({ positions }) => {
-  if (held(positions).length < 2) return [];
-  const largest = largestWeight(positions);
-  if (!largest || largest.weight <= CONCENTRATION_THRESHOLD) return [];
+  const summary = concentrationOf([...positions], {
+    warnAbove: CONCENTRATION_THRESHOLD,
+  });
+  if (summary.weights.length < 2 || !summary.largestAboveThreshold) return [];
   return [
     {
       id: "concentration",
       severity: "info",
       messageKey: "concentration",
-      values: { name: largest.position.name, share: largest.weight },
+      values: { name: summary.largest!.name, share: summary.largest!.weight },
     },
   ];
 };
@@ -276,6 +270,8 @@ export function evaluateInsights(
 
 /** The fields of a unified position (convex/portfolio.ts) the rules read. */
 export interface InsightPositionSource {
+  id: string;
+  symbol?: string;
   name: string;
   valueInBaseCurrency: number;
   unrealizedPL?: number;
@@ -295,6 +291,7 @@ export function toInsightPosition(p: InsightPositionSource): InsightPosition {
   const valuedOn = p.metadata?.valuedOn;
   const override = p.valuation?.override;
   return {
+    key: p.symbol ? p.symbol.toUpperCase() : p.id,
     name: p.name,
     value: p.valueInBaseCurrency,
     hasProfitLoss: p.unrealizedPL !== undefined,

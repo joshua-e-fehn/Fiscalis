@@ -6,7 +6,6 @@ import {
   STALE_PRICE_DAYS,
   concentration,
   evaluateInsights,
-  largestWeight,
   missingCostBasis,
   staleValuation,
   staleValuationCutoff,
@@ -19,8 +18,11 @@ import {
 const NOW = Date.parse("2026-12-08T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 
+let seq = 0;
 function position(overrides: Partial<InsightPosition> = {}): InsightPosition {
+  seq += 1;
   return {
+    key: `P${seq}`,
     name: "SAP",
     value: 100,
     hasProfitLoss: true,
@@ -172,7 +174,8 @@ describe("concentration", () => {
     const positions = [1, 2, 3, 4].map((i) =>
       position({ name: `P${i}`, value: 100 }),
     );
-    expect(largestWeight(positions)?.weight).toBe(CONCENTRATION_THRESHOLD);
+    // Each holds exactly the threshold
+    expect(100 / 400).toBe(CONCENTRATION_THRESHOLD);
     expect(concentration(context(positions))).toEqual([]);
   });
 
@@ -180,8 +183,22 @@ describe("concentration", () => {
     expect(concentration(context([position()]))).toEqual([]);
   });
 
-  it("has no largest position when nothing is held", () => {
-    expect(largestWeight([position({ value: 0 })])).toBeNull();
+  it("says nothing when nothing is held", () => {
+    expect(concentration(context([position({ value: 0 }), position({ value: 0 })]))).toEqual([]);
+  });
+
+  it("weighs the same symbol at two brokers as one holding", () => {
+    // 3 × 100 of SAP vs 2 × 150 elsewhere: SAP is 30 %, not 10 %
+    const positions = [
+      position({ key: "SAP", value: 100 }),
+      position({ key: "SAP", value: 100 }),
+      position({ key: "SAP", value: 100 }),
+      position({ key: "NVDA", name: "NVDA", value: 350 }),
+      position({ key: "MSFT", name: "MSFT", value: 350 }),
+    ];
+    expect(concentration(context(positions))).toEqual([
+      expect.objectContaining({ values: { name: "NVDA", share: 0.35 } }),
+    ]);
   });
 });
 
@@ -212,12 +229,15 @@ describe("toInsightPosition", () => {
   it("reads a synced broker position", () => {
     expect(
       toInsightPosition({
+        id: "pos1",
+        symbol: "sap",
         name: "SAP",
         valueInBaseCurrency: 500,
         unrealizedPL: 20,
         pricedAt: NOW,
       }),
     ).toEqual({
+      key: "SAP",
       name: "SAP",
       value: 500,
       hasProfitLoss: true,
@@ -228,6 +248,7 @@ describe("toInsightPosition", () => {
 
   it("reads a manual asset's latest valuation date", () => {
     const p = toInsightPosition({
+      id: "asset1",
       name: "Startup GmbH",
       valueInBaseCurrency: 10_000,
       metadata: { valuedOn: "2025-01-31" },
@@ -241,11 +262,13 @@ describe("toInsightPosition", () => {
 
   it("reads a manual-price override's date, not a mark-to-model one", () => {
     const manual = toInsightPosition({
+      id: "x",
       name: "X",
       valueInBaseCurrency: 1,
       valuation: { override: { kind: "manualPrice", asOf: "2025-06-01" } },
     });
     const model = toInsightPosition({
+      id: "x",
       name: "X",
       valueInBaseCurrency: 1,
       valuation: { override: { kind: "markToModel", asOf: "2025-06-01" } },

@@ -4,19 +4,22 @@
  * The Costs tab of a fund subcategory page (ENG-351): what the funds cost
  * per year at their TER, what that compounds to over 10/20/30 years
  * against a low-cost reference, and each position's TER, Acc/Dist and
- * fee. TERs come from Yahoo (convex/securityMetadata.ts); the maths is
- * services/portfolio/fundCosts.ts. Amounts are the positions' display
- * currency values (useSubcategorySummary), so every figure is in it.
+ * fee. TERs come from Yahoo (convex/securityMetadata.ts) unless the user
+ * entered their own (ENG-375, convex/terOverrides.ts), which wins; each
+ * row says which. The maths is services/portfolio/fundCosts.ts. Amounts
+ * are the positions' display currency values (useSubcategorySummary), so
+ * every figure is in it.
  *
- * A fund without a known TER is listed with "unknown" and left out of the
- * fees, never counted as free; the cards say how much value is covered.
+ * A fund without a known TER is marked "unknown" with an "Enter TER"
+ * action and left out of the fees, never counted as free; the cards say
+ * how much value is covered.
  * With `lookThrough` in the page config (ETFs), the look-through and
  * overlap section follows (EtfLookThroughSection, ENG-373).
  */
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Coins, Percent, ShieldQuestion, TrendingDown } from "lucide-react";
+import { Coins, PenLine, Percent, ShieldQuestion, TrendingDown } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -33,6 +36,7 @@ import {
   TableRow,
 } from "@/components/ui/shadcn/table";
 import { Badge } from "@/components/ui/shadcn/badge";
+import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Skeleton } from "@/components/ui/shadcn/skeleton";
@@ -43,7 +47,11 @@ import {
   REFERENCE_TER,
   feeProjection,
   fundCostSummary,
+  resolveTer,
+  type TerSource,
 } from "@/../services/portfolio/fundCosts";
+import { TerOverrideDialog } from "@/components/atomic/molecules/fundCosts/TerOverrideDialog";
+import type { SubcategoryPosition } from "@/hooks/convex/subcategorySummary";
 import type { SubcategoryTabProps } from "./SubcategoryTabs";
 import { EtfLookThroughSection } from "./EtfLookThroughSection";
 
@@ -53,6 +61,23 @@ const MAX_RETURN_PERCENT = 20;
 
 /** A TER in percent with up to three decimals: "0.2%", "0.075%". */
 const formatTer = (ter: number) => formatPercent(ter * 100, false, 2, 3);
+
+/**
+ * Whether the viewer can enter a TER for the position: their own, not
+ * another team member's (a team row names its owner, convex/teamViews.ts).
+ */
+function isOwnPosition(position: SubcategoryPosition): boolean {
+  const owner = "owner" in position ? (position.owner as { isMe: boolean } | null) : null;
+  return owner?.isMe ?? true;
+}
+
+/** The position whose TER is being entered. */
+interface TerTarget {
+  holdingId: string;
+  name: string;
+  yahooTer: number | null;
+  userTer: number | null;
+}
 
 function CostCard({
   title,
@@ -106,20 +131,29 @@ export function SubcategoryCostsTab({ config, data }: SubcategoryTabProps) {
     parsedReturn >= MIN_RETURN_PERCENT &&
     parsedReturn <= MAX_RETURN_PERCENT;
 
+  const [terTarget, setTerTarget] = useState<TerTarget | null>(null);
+
   const rows = useMemo(
     () =>
       positions
         .filter((p) => p.valueInBaseCurrency > 0)
-        .map((p) => ({ position: p, metadata: byHoldingId.get(p._id) })),
+        .map((p) => {
+          const metadata = byHoldingId.get(p._id);
+          return {
+            position: p,
+            metadata,
+            resolved: resolveTer(metadata?.ter, metadata?.userTer),
+          };
+        }),
     [positions, byHoldingId],
   );
   const summary = useMemo(
     () =>
       fundCostSummary(
-        rows.map(({ position, metadata }) => ({
+        rows.map(({ position, resolved }) => ({
           key: position._id,
           value: position.valueInBaseCurrency,
-          ter: metadata?.ter ?? null,
+          ter: resolved.ter,
         })),
       ),
     [rows],
@@ -287,7 +321,7 @@ export function SubcategoryCostsTab({ config, data }: SubcategoryTabProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {ordered.map(({ position, metadata, cost }) => (
+                {ordered.map(({ position, metadata, resolved, cost }) => (
                   <TableRow key={position._id}>
                     <TableCell>
                       <div className="flex flex-col">
@@ -300,12 +334,20 @@ export function SubcategoryCostsTab({ config, data }: SubcategoryTabProps) {
                     <TableCell className="text-end font-mono text-sm">
                       {fees(position.valueInBaseCurrency)}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-sm">
-                      {cost.ter !== null ? (
-                        formatTer(cost.ter)
-                      ) : (
-                        <span className="text-muted-foreground">{t("unknown")}</span>
-                      )}
+                    <TableCell className="text-end">
+                      <TerCell
+                        ter={cost.ter}
+                        source={resolved.source}
+                        editable={isOwnPosition(position)}
+                        onEdit={() =>
+                          setTerTarget({
+                            holdingId: position._id,
+                            name: position.name,
+                            yahooTer: metadata?.ter ?? null,
+                            userTer: metadata?.userTer ?? null,
+                          })
+                        }
+                      />
                     </TableCell>
                     <TableCell>
                       {metadata?.distribution ? (
@@ -339,6 +381,68 @@ export function SubcategoryCostsTab({ config, data }: SubcategoryTabProps) {
           currency={currency}
           isLoading={isLoading}
         />
+      )}
+
+      {terTarget && (
+        <TerOverrideDialog
+          open
+          onOpenChange={(open) => !open && setTerTarget(null)}
+          {...terTarget}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * A position's TER and where it is from, with the action that enters or
+ * changes it: "Unknown" + "Enter TER" without one, the TER with a "Yours"
+ * or "Yahoo" badge otherwise.
+ */
+function TerCell({
+  ter,
+  source,
+  editable,
+  onEdit,
+}: {
+  ter: number | null;
+  source: TerSource | null;
+  editable: boolean;
+  onEdit: () => void;
+}) {
+  const t = useTranslations("assets.subcategoryPage.costs");
+  if (ter === null || source === null) {
+    return (
+      <div className="flex items-center justify-end gap-2">
+        <Badge variant="outline" className="border-dashed text-xs text-muted-foreground">
+          {t("unknown")}
+        </Badge>
+        {editable && (
+          <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={onEdit}>
+            {t("enterTer")}
+          </Button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <Badge variant={source === "user" ? "default" : "secondary"} className="text-xs" title={t(`terSourceHint.${source}`)}>
+        {t(`terSource.${source}`)}
+      </Badge>
+      <span className="font-mono text-sm">{formatTer(ter)}</span>
+      {editable && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-6 w-6"
+          onClick={onEdit}
+          aria-label={t("editTer")}
+          title={t("editTer")}
+        >
+          <PenLine className="h-3.5 w-3.5" />
+        </Button>
       )}
     </div>
   );

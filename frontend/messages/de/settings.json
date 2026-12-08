@@ -23,6 +23,53 @@
     },
     "saveFailed": "Deine Einstellungen konnten nicht gespeichert werden. Bitte versuch es erneut."
   },
+  "investments": {
+    "title": "Investments",
+    "subtitle": "Die Grenzen, ab denen deine Investment-Seiten warnen.",
+    "thresholds": {
+      "title": "Schwellenwerte",
+      "description": "Gelten auf deinen eigenen Seiten und in den Team-Ansichten, die du öffnest."
+    },
+    "fields": {
+      "largestPositionWarning": {
+        "label": "Warnung größte Position",
+        "hint": "Der Tab „Konzentration“ hebt eine Position über diesem Anteil ihrer Unterkategorie hervor."
+      },
+      "concentrationThreshold": {
+        "label": "Konzentrations-Hinweis",
+        "hint": "Ein Hinweis nennt die größte Position, wenn sie über diesem Anteil liegt."
+      },
+      "stalePriceDays": {
+        "label": "Veralteter Kurs",
+        "hint": "Ein synchronisierter Kurs, der älter ist, wird markiert; prüfe dann die Verbindung."
+      },
+      "staleValuationMonths": {
+        "label": "Veraltete Bewertung",
+        "hint": "Eine manuelle Bewertung, die älter ist, wird markiert."
+      },
+      "expiringSoonDays": {
+        "label": "Bald verfallende Optionen",
+        "hint": "Optionskontrakte, die in diesem Zeitraum verfallen, werden hervorgehoben, gezählt nach dem New Yorker Datum der US-Börsen."
+      },
+      "etfOverlapThreshold": {
+        "label": "ETF-Überschneidung",
+        "hint": "Zwei ETFs, die mehr als diesen Anteil ihrer Top-10-Positionen teilen, werden markiert."
+      },
+      "highTerThreshold": {
+        "label": "Hohe Fondskosten",
+        "hint": "Fonds, deren durchschnittliche jährliche Kosten (TER) darüber liegen, werden markiert."
+      }
+    },
+    "units": {
+      "percent": "%",
+      "days": "Tage",
+      "months": "Monate"
+    },
+    "outOfRange": "Gib einen Wert von {min} bis {max} {unit} ein.",
+    "defaultValue": "Standard: {value} {unit}.",
+    "resetDefaults": "Auf Standard zurücksetzen",
+    "saveFailed": "Deine Einstellungen konnten nicht gespeichert werden. Bitte versuch es erneut."
+  },
   "apiKeys": {
     "title": "API-Schlüssel",
     "subtitle": "Lies dein Nettovermögen programmatisch aus. Schlüssel sind privat und auf dein Konto beschränkt.",

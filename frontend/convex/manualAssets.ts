@@ -42,6 +42,7 @@ import {
 import {
   CAPITAL_FLOW_MAX,
   capitalAccountAtDatedRates,
+  capitalAccountInBase,
   normalizeCapitalFlow,
   sortCapitalFlows,
   supportsCapitalAccount,
@@ -226,7 +227,7 @@ function toStoredFlow(asset: Doc<"manualAssets">, flow: CapitalFlow): CapitalFlo
 export const addCapitalFlow = mutation({
   args: { assetId: v.id("manualAssets"), flow: capitalFlowInputValidator },
   handler: async (ctx, { assetId, flow }) => {
-    const { asset } = await requireCapitalAccount(ctx, assetId);
+    const { userId, asset } = await requireCapitalAccount(ctx, assetId);
     const flows = asset.capitalFlows ?? [];
     if (flows.length >= CAPITAL_FLOW_MAX) userError("capitalFlowTooMany");
     const id = crypto.randomUUID();
@@ -234,6 +235,8 @@ export const addCapitalFlow = mutation({
       capitalFlows: sortCapitalFlows([...flows, { id, ...toStoredFlow(asset, flow) }]),
       updatedAt: Date.now(),
     });
+    // A call or distribution is a snapshot flow (lib/netWorth.ts, ENG-406)
+    await scheduleSnapshot(ctx, userId, SNAPSHOT_SOURCE);
     return id;
   },
 });
@@ -246,7 +249,7 @@ export const updateCapitalFlow = mutation({
     flow: capitalFlowInputValidator,
   },
   handler: async (ctx, { assetId, flowId, flow }) => {
-    const { asset } = await requireCapitalAccount(ctx, assetId);
+    const { userId, asset } = await requireCapitalAccount(ctx, assetId);
     const flows = asset.capitalFlows ?? [];
     if (!flows.some((f) => f.id === flowId)) userError("capitalFlowNotFound");
     const stored = toStoredFlow(asset, flow);
@@ -256,19 +259,21 @@ export const updateCapitalFlow = mutation({
       ),
       updatedAt: Date.now(),
     });
+    await scheduleSnapshot(ctx, userId, SNAPSHOT_SOURCE);
   },
 });
 
 export const removeCapitalFlow = mutation({
   args: { assetId: v.id("manualAssets"), flowId: v.string() },
   handler: async (ctx, { assetId, flowId }) => {
-    const { asset } = await requireCapitalAccount(ctx, assetId);
+    const { userId, asset } = await requireCapitalAccount(ctx, assetId);
     const flows = asset.capitalFlows ?? [];
     if (!flows.some((f) => f.id === flowId)) userError("capitalFlowNotFound");
     await ctx.db.patch(assetId, {
       capitalFlows: flows.filter((f) => f.id !== flowId),
       updatedAt: Date.now(),
     });
+    await scheduleSnapshot(ctx, userId, SNAPSHOT_SOURCE);
   },
 });
 
@@ -279,6 +284,9 @@ export const removeCapitalFlow = mutation({
  * counted in `unconvertedFlows`), so its multiples and IRR are the fund's
  * own, unmoved by exchange rates. `eurPerUnit` is today's rate of that
  * currency, the one net worth values it at; null without a rate.
+ * `accountInBase` is the same account in EUR with every flow at the rate
+ * of its own date (privateEquity.ts capitalAccountInBase), what a total
+ * across currencies pools (ENG-407); null when a rate is missing.
  */
 export interface CapitalAccountRow {
   assetId: Id<"manualAssets">;
@@ -298,6 +306,12 @@ export interface CapitalAccountRow {
    * benchmark closes (ENG-379). Null when an amount has no rate.
    */
   accountEur: CapitalAccountInput | null;
+  /**
+   * `account` in EUR with every flow at the rate of its own date and the
+   * valuations at today's (capitalAccountInBase): what a total across
+   * currencies pools (ENG-407). Null when a rate is missing.
+   */
+  accountInBase: CapitalAccountInput | null;
   /** The flows as recorded, each with its amount in the asset's currency */
   flows: (NonNullable<Doc<"manualAssets">["capitalFlows"]>[number] & {
     amountInAssetCurrency: number | null;
@@ -328,7 +342,12 @@ export async function capitalAccountsView(
   if (assets.length === 0) return [];
 
   const rates = await loadFxRates(ctx);
-  // A flow in another currency: both currencies on its date
+  const toBaseAmount = (amount: number, currency: string) => {
+    const converted = toBase(amount, currency, rates);
+    return converted.ok ? converted.value : null;
+  };
+  // A superset of loadCapitalAccountToBaseOn's dates (for accountInBase):
+  // a flow in another currency, both currencies on its date
   const foreign = assets.flatMap((a) =>
     (a.capitalFlows ?? [])
       .filter((f) => f.currency !== undefined && f.currency !== a.currency)
@@ -338,6 +357,7 @@ export async function capitalAccountsView(
       ]),
   );
   // The asset's currency on every date of its account, for accountEur
+  // (and the first valuation's, where accountInBase dates the cost basis)
   const dated = assets.flatMap((a) =>
     [...(a.capitalFlows ?? []), ...a.valuations].map((x) => ({
       date: x.date,
@@ -379,6 +399,7 @@ export async function capitalAccountsView(
       accountEur: capitalAccountAtDatedRates(account, (amount, date) =>
         toBaseOn(amount, asset.currency, date),
       ),
+      accountInBase: capitalAccountInBase(asset, toBaseOn, toBaseAmount),
       flows,
       unconvertedFlows: flows.filter((f) => f.amountInAssetCurrency === null).length,
     };

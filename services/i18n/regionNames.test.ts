@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createRegionNamer } from "./regionNames";
+import { createRegionNamer, regionCodeOfEnglishName } from "./regionNames";
 
 describe("createRegionNamer", () => {
   it("names countries in the given locale", () => {
@@ -34,5 +34,33 @@ describe("createRegionNamer", () => {
 
   it("falls back for an invalid locale", () => {
     expect(createRegionNamer("not a locale!")("DE", "Germany")).toBe("Germany");
+  });
+});
+
+describe("regionCodeOfEnglishName", () => {
+  it("finds the code of Yahoo's English country names", () => {
+    expect(regionCodeOfEnglishName("United States")).toBe("US");
+    expect(regionCodeOfEnglishName("germany")).toBe("DE");
+    expect(regionCodeOfEnglishName(" United  Kingdom ")).toBe("GB");
+    expect(regionCodeOfEnglishName("Hong Kong")).toBe("HK");
+    expect(regionCodeOfEnglishName("Taiwan")).toBe("TW");
+    expect(regionCodeOfEnglishName("Netherlands")).toBe("NL");
+  });
+
+  it("finds names CLDR writes with '&', accents or a newer name", () => {
+    expect(regionCodeOfEnglishName("Bosnia and Herzegovina")).toBe("BA");
+    expect(regionCodeOfEnglishName("Trinidad and Tobago")).toBe("TT");
+    expect(regionCodeOfEnglishName("Saint Kitts and Nevis")).toBe("KN");
+    expect(regionCodeOfEnglishName("Curacao")).toBe("CW");
+    expect(regionCodeOfEnglishName("Cote d’Ivoire")).toBe("CI");
+    expect(regionCodeOfEnglishName("Turkey")).toBe("TR");
+    expect(regionCodeOfEnglishName("Myanmar")).toBe("MM");
+    expect(regionCodeOfEnglishName("Türkiye")).toBe("TR");
+  });
+
+  it("is null for names it does not know", () => {
+    expect(regionCodeOfEnglishName("Atlantis")).toBeNull();
+    expect(regionCodeOfEnglishName("")).toBeNull();
+    expect(regionCodeOfEnglishName(undefined)).toBeNull();
   });
 });

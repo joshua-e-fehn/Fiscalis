@@ -72,7 +72,27 @@
         "accumulating": "累积型",
         "distributing": "派息型"
       },
-      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。"
+      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。",
+      "enterTer": "输入 TER",
+      "editTer": "更改 TER",
+      "terSource": {
+        "user": "自填",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "你输入的 TER，取代 Yahoo 的数据",
+        "yahoo": "来自 Yahoo Finance 的 TER"
+      },
+      "terDialog": {
+        "title": "基金 TER",
+        "description": "{name} 的年度总费用率。它会针对该证券在各次同步和各券商间保留，并取代 Yahoo 的数据。",
+        "label": "年度 TER（%）",
+        "yahooHint": "Yahoo 报告为 {ter}。",
+        "noYahooHint": "Yahoo 未提供该基金的 TER。可在基金概况或关键信息文件中找到。",
+        "reset": "使用 Yahoo 的 TER",
+        "saved": "已保存 {name} 的 TER",
+        "cleared": "{name} 重新使用 Yahoo 的 TER"
+      }
     },
     "activity": {
       "summary": {
@@ -104,7 +124,9 @@
       "noRate": "该日期无汇率",
       "fee": "费用 {amount}",
       "valuation": "估值",
-      "firstValuation": "首次估值"
+      "firstValuation": "首次估值",
+      "loadMore": "加载更多",
+      "loadingMore": "正在加载…"
     },
     "concentration": {
       "tab": "集中度",
@@ -125,7 +147,7 @@
       "positions": "{count} 个持仓",
       "nextTitle": "最近到期日",
       "noUpcoming": "暂无即将到期",
-      "soonTitle": "{days} 天内到期",
+      "soonTitle": "{days, plural, other {# 天}}内到期",
       "today": "今天到期",
       "inDays": "{days} 天后",
       "expiredAgo": "已过期 {days} 天",
@@ -139,12 +161,25 @@
         "strike": "行权价",
         "side": "方向",
         "contracts": "合约数",
-        "value": "价值"
+        "value": "价值",
+        "underlyingPrice": "标的价格",
+        "moneyness": "价内/价外",
+        "distance": "距行权价",
+        "intrinsic": "内在价值"
       },
       "call": "看涨",
       "put": "看跌",
       "long": "多头",
-      "short": "空头"
+      "short": "空头",
+      "assignmentTitle": "行权指派风险",
+      "assignmentWarning": "{count} 份卖出合约处于价内，且将在 {days} 天内到期：预计到期时会被指派，美式期权可能更早。",
+      "assignmentBadge": "指派风险",
+      "moneyness": {
+        "itm": "价内",
+        "atm": "平价",
+        "otm": "价外"
+      },
+      "moneynessNote": "价内/价外按 Yahoo Finance 的标的最新价格计算，每隔几小时更新。平价：与行权价相差 1% 以内。内在价值按每份合约 100 股计算；空头头寸显示行权将产生的成本。指派风险：距到期 {days} 天以内的价内空头。"
     },
     "insights": {
       "label": "提示",
@@ -152,7 +187,12 @@
       "missingCostBasisAll": "{count, plural, other {这 # 个持仓}}的成本价未知，因此暂无盈亏可显示。",
       "stalePrice": "{count, plural, other {# 个持仓}}的价格已有 {days, plural, other {# 天}}未更新。请检查连接。",
       "staleValuation": "{count, plural, other {# 项估值}}已超过 {months, plural, other {# 个月}}。请添加最新估值。",
-      "concentration": "{name} 占该子类别的 {share, number, percent}。"
+      "concentration": "{name} 占该子类别的 {share, number, percent}。",
+      "optionsExpiring": "{count, plural, other {# 份期权合约}}将在 {days, plural, other {# 天}}内到期，最早的一份{soonest, plural, =0 {今天到期} other {在 # 天后到期}}。",
+      "etfOverlap": "{first} 与 {second} 的前 10 大持仓重合 {overlap, number, percent}。",
+      "etfOverlapMore": "{first} 与 {second} 的前 10 大持仓重合 {overlap, number, percent}，另有 {more, plural, other {# 对}}也存在重合。",
+      "highTer": "这些基金平均每年费用为 {ter, number, ::percent .00#}（每年约 {fees}），高于你设定的 {threshold, number, ::percent .00#} 上限。",
+      "terUnknown": "{count, plural, other {# 只基金}}的费用未知，因此费用计算未包含 {share, number, percent} 的价值。"
     },
     "capital": {
       "tab": "资本",
@@ -165,13 +205,13 @@
       "unpricedLeftOut": "没有汇率的货币计价的投资未计入合计。",
       "unconvertedFlows": "{count} 笔现金流在其日期没有汇率，未计入。",
       "stale": "估值过时",
-      "staleHint": "最新估值日期为 {date}，已超过 12 个月。",
+      "staleHint": "最新估值日期为 {date}，已超过 {months, plural, other {# 个月}}。",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "净 IRR",
+        "irr": "IRR",
         "paidIn": "实缴",
         "tvpiCaption": "总价值 {value}",
         "dpiCaption": "已分配 {value}",
@@ -183,7 +223,8 @@
         "pme": "PME",
         "pmeCaption": "Kaplan-Schoar 对比 {benchmark}；PME IRR {pmeIrr}",
         "pmeCaptionNoIrr": "Kaplan-Schoar 对比 {benchmark}",
-        "noPme": "这些日期没有指数价格"
+        "noPme": "这些日期没有指数价格",
+        "noPaidInWithDistributions": "添加出资记录以计算"
       },
       "investments": "投资",
       "columns": {
@@ -239,7 +280,9 @@
           "jCurve": "分配减去出资：出资期间下降，资金回流时回升。",
           "valuations": "每次估值时的资产净值与实缴资本的对比。"
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "已记录分配，但没有任何出资或买入价：没有实缴资本，就无从衡量这些分配。添加出资记录即可查看倍数和 IRR。",
+      "distributionsWithoutPaidInTotal": "部分投资有分配记录，但没有出资或买入价：它们不计入倍数和 IRR。"
     },
     "lookThrough": {
       "caveat": "仅基于每只 ETF 的前 10 大持仓（Yahoo Finance）：只是下限，并非完整敞口。",
@@ -271,7 +314,90 @@
         "industrials": "工业",
         "energy": "能源",
         "healthcare": "医疗保健"
+      },
+      "unknownGroup": "未知"
+    },
+    "sectorExposure": {
+      "title": "行业敞口",
+      "description": "按价值合并你的股票行业与 ETF 的行业穿透",
+      "descriptionStocksOnly": "按价值显示你的股票行业；你的 ETF 均未提供行业权重",
+      "empty": "Yahoo 暂无这些持仓的行业数据。",
+      "direct": "股票",
+      "viaFunds": "通过 ETF",
+      "split": "股票 {direct}，通过 ETF {viaFunds}",
+      "unclassified": "{value}（{share}）行业未知，未显示。"
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} / {total, plural, other {# 个持仓}}",
+      "shown": "{count, plural, other {显示 # 个持仓}}",
+      "searchPlaceholder": "搜索名称、ISIN、券商或账户...",
+      "broker": "券商",
+      "allBrokers": "全部券商",
+      "account": "账户",
+      "allAccounts": "全部账户",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account}（{owner}）",
+      "noAccount": "未命名账户",
+      "noMatch": "没有符合这些筛选条件的持仓。",
+      "weight": "权重",
+      "expand": "显示账户",
+      "collapse": "隐藏账户",
+      "details": "详情",
+      "accounts": "{count, plural, other {# 个账户}}",
+      "ofHolding": "占该持仓 {share}",
+      "partialProfitLoss": "（部分）",
+      "partialProfitLossHint": "仅统计已知成本的持仓盈亏",
+      "costSource": {
+        "broker": "券商提供",
+        "brokerFxEstimated": "券商，按今日汇率",
+        "trades": "同步交易的平均成本",
+        "manual": "由你输入",
+        "unknown": "未知"
+      },
+      "drawer": {
+        "value": "所有账户合计价值",
+        "profitLoss": "未实现",
+        "profitLossPartial": "未实现，仅已知成本的持仓",
+        "summary": "{count, plural, other {# 个持仓}}中共 {quantity} 份",
+        "positions": "按账户的持仓",
+        "quantity": "数量",
+        "cost": "成本",
+        "costSource": "成本来源",
+        "lastSync": "上次同步",
+        "details": "证券详情",
+        "ter": "TER",
+        "distribution": "累积/分派",
+        "family": "基金公司",
+        "sector": "板块",
+        "industry": "行业",
+        "country": "国家",
+        "metadataSource": "来自 Yahoo Finance，每周更新。",
+        "activity": "近期活动",
+        "noActivity": "该证券暂无交易。",
+        "activityHint": "最近 {count} 笔交易；“活动”标签页列出全部交易。"
       }
+    },
+    "dividends": {
+      "receivedTitle": "近 12 个月股息",
+      "receivedCaption": "{count, plural, =0 {暂无记录} other {# 笔派息}}",
+      "receivedLeftOut": "{count} 笔派息，{leftOut} 笔因无汇率未计入",
+      "forwardTitle": "未来 12 个月预计",
+      "forwardCaption": "持有份额 × 年度股息",
+      "coverage": "覆盖 {share} 的市值；其余未知股息",
+      "yieldTitle": "预期股息率",
+      "yieldCaption": "预计股息 ÷ 已覆盖持仓的市值",
+      "unknown": "未知",
+      "upcomingTitle": "即将派发的股息",
+      "upcomingDescription": "持仓的下一个除息日和派息日",
+      "upcomingEmpty": "这些持仓暂无已公布的股息。",
+      "earned": "已获得",
+      "columns": {
+        "security": "证券",
+        "exDate": "除息日",
+        "payDate": "派息日",
+        "amount": "预计"
+      },
+      "estimateNote": "股息和日期来自 Yahoo Finance。预计金额为持有份额 × 每股最近一次股息（税前）；已收股息为券商报告的金额。"
     }
   },
   "realEstate": {
@@ -327,7 +453,8 @@
         "dividend": "股息",
         "interest": "利息",
         "fee": "手续费"
-      }
+      },
+      "searchPlaceholder": "按代码或类型搜索"
     },
     "allocation": {
       "title": "按头寸配置",

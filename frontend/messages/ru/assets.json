@@ -72,7 +72,27 @@
         "accumulating": "Реинвестирующий",
         "distributing": "С выплатами"
       },
-      "source": "TER, тип распределения и управляющая компания из Yahoo Finance, обновляются еженедельно. Отсутствующий TER показан как неизвестный, а не как 0."
+      "source": "TER, тип распределения и управляющая компания из Yahoo Finance, обновляются еженедельно. Отсутствующий TER показан как неизвестный, а не как 0.",
+      "enterTer": "Указать TER",
+      "editTer": "Изменить TER",
+      "terSource": {
+        "user": "Ваш",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "Указанный вами TER, используется вместо данных Yahoo",
+        "yahoo": "TER из Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER фонда",
+        "description": "Годовой коэффициент расходов {name}. Он сохраняется для этой бумаги при синхронизациях и у всех брокеров и заменяет данные Yahoo.",
+        "label": "TER в год (%)",
+        "yahooHint": "Yahoo указывает {ter}.",
+        "noYahooHint": "Yahoo не указывает TER для этого фонда. Его можно найти в информационном листе фонда или KID.",
+        "reset": "Использовать TER от Yahoo",
+        "saved": "TER для {name} сохранён",
+        "cleared": "{name} снова использует TER от Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -104,7 +124,9 @@
       "noRate": "Нет курса на эту дату",
       "fee": "Комиссия {amount}",
       "valuation": "Оценка",
-      "firstValuation": "Первая оценка"
+      "firstValuation": "Первая оценка",
+      "loadMore": "Загрузить ещё",
+      "loadingMore": "Загрузка…"
     },
     "concentration": {
       "tab": "Концентрация",
@@ -125,7 +147,7 @@
       "positions": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",
       "nextTitle": "Ближайшая экспирация",
       "noUpcoming": "Предстоящих нет",
-      "soonTitle": "Экспирация в течение {days} дн.",
+      "soonTitle": "Экспирация в течение {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}",
       "today": "Истекает сегодня",
       "inDays": "{days, plural, one {через # день} few {через # дня} many {через # дней} other {через # дня}}",
       "expiredAgo": "{days, plural, one {истёк # день назад} few {истёк # дня назад} many {истёк # дней назад} other {истёк # дня назад}}",
@@ -139,12 +161,25 @@
         "strike": "Страйк",
         "side": "Позиция",
         "contracts": "Контракты",
-        "value": "Стоимость"
+        "value": "Стоимость",
+        "underlyingPrice": "Цена базового актива",
+        "moneyness": "Положение",
+        "distance": "До страйка",
+        "intrinsic": "Внутренняя стоимость"
       },
       "call": "Колл",
       "put": "Пут",
       "long": "Длинная",
-      "short": "Короткая"
+      "short": "Короткая",
+      "assignmentTitle": "Риск исполнения",
+      "assignmentWarning": "{count, plural, one {# проданный контракт} few {# проданных контракта} many {# проданных контрактов} other {# проданного контракта}} в деньгах и истекает в течение {days} дн.: ожидайте исполнения при экспирации, а для американских опционов — и раньше.",
+      "assignmentBadge": "Риск исполнения",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "Положение относительно страйка рассчитано по последней цене базового актива из Yahoo Finance, обновляемой каждые несколько часов. На деньгах: в пределах 1% от страйка. Внутренняя стоимость рассчитана для 100 акций на контракт; для коротких позиций она показывает стоимость исполнения. Риск исполнения: короткая позиция в деньгах за {days} дн. или менее до экспирации."
     },
     "insights": {
       "label": "Замечания",
@@ -152,7 +187,12 @@
       "missingCostBasisAll": "Цена покупки {count, plural, one {этой позиции} few {этих # позиций} many {этих # позиций} other {этих # позиции}} неизвестна, поэтому прибыли/убытка пока нет.",
       "stalePrice": "Цена {count, plural, one {# позиции} few {# позиций} many {# позиций} other {# позиции}} не обновлялась {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}. Проверь подключение.",
       "staleValuation": "{count, plural, one {# оценка старше} few {# оценки старше} many {# оценок старше} other {# оценки старше}} {months, plural, one {# месяца} few {# месяцев} many {# месяцев} other {# месяца}}. Добавь актуальную оценку.",
-      "concentration": "{name} составляет {share, number, percent} этой подкатегории."
+      "concentration": "{name} составляет {share, number, percent} этой подкатегории.",
+      "optionsExpiring": "{count, plural, one {# опционный контракт истекает} few {# опционных контракта истекают} many {# опционных контрактов истекают} other {# опционного контракта истекают}} в течение {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}, первый — {soonest, plural, =0 {сегодня} one {через # день} few {через # дня} many {через # дней} other {через # дня}}.",
+      "etfOverlap": "У {first} и {second} совпадает {overlap, number, percent} топ-10 позиций.",
+      "etfOverlapMore": "У {first} и {second} совпадает {overlap, number, percent} топ-10 позиций; пересекаются и ещё {more, plural, one {# пара} few {# пары} many {# пар} other {# пары}}.",
+      "highTer": "Эти фонды в среднем стоят {ter, number, ::percent .00#} в год (около {fees} в год) — выше твоего лимита {threshold, number, ::percent .00#}.",
+      "terUnknown": "Расходы {count, plural, one {# фонда} few {# фондов} many {# фондов} other {# фонда}} неизвестны, поэтому в расходах не учтено {share, number, percent} стоимости."
     },
     "capital": {
       "tab": "Капитал",
@@ -165,13 +205,13 @@
       "unpricedLeftOut": "Инвестиции в валюте без обменного курса не входят в итог.",
       "unconvertedFlows": "{count, plural, one {# платёж не имеет курса на свою дату и не учтён.} few {# платежа не имеют курса на свою дату и не учтены.} many {# платежей не имеют курса на свою дату и не учтены.} other {# платежа не имеют курса на свою дату и не учтены.}}",
       "stale": "Устаревшая оценка",
-      "staleHint": "Последняя оценка от {date} — более 12 месяцев назад.",
+      "staleHint": "Последняя оценка от {date} — более {months, plural, one {# месяца} few {# месяцев} many {# месяцев} other {# месяца}} назад.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "Чистая IRR",
+        "irr": "IRR",
         "paidIn": "Внесено",
         "tvpiCaption": "Общая стоимость {value}",
         "dpiCaption": "Распределено {value}",
@@ -183,7 +223,8 @@
         "pme": "PME",
         "pmeCaption": "Kaplan-Schoar к {benchmark}; PME IRR {pmeIrr}",
         "pmeCaptionNoIrr": "Kaplan-Schoar к {benchmark}",
-        "noPme": "Нет цен индекса на эти даты"
+        "noPme": "Нет цен индекса на эти даты",
+        "noPaidInWithDistributions": "Добавьте взносы для расчёта"
       },
       "investments": "Инвестиции",
       "columns": {
@@ -239,7 +280,9 @@
           "jCurve": "Распределения минус взносы: кривая падает, пока капитал вносится, и растёт по мере его возврата.",
           "valuations": "Чистая стоимость активов на каждую оценку в сравнении с внесённым капиталом."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Выплаты записаны, но нет ни одного взноса и цены покупки: без внесённого капитала их не с чем сравнить. Добавьте взносы, чтобы увидеть мультипликаторы и IRR.",
+      "distributionsWithoutPaidInTotal": "У некоторых инвестиций есть выплаты, но нет ни взносов, ни цены покупки: они не учитываются в мультипликаторах и IRR."
     },
     "lookThrough": {
       "caveat": "Только по 10 крупнейшим позициям каждого ETF (Yahoo Finance): нижняя граница, а не полная экспозиция.",
@@ -271,7 +314,90 @@
         "industrials": "Промышленность",
         "energy": "Энергетика",
         "healthcare": "Здравоохранение"
+      },
+      "unknownGroup": "Неизвестно"
+    },
+    "sectorExposure": {
+      "title": "Отраслевая экспозиция",
+      "description": "Отрасли ваших акций вместе с отраслевым составом ваших ETF, по стоимости",
+      "descriptionStocksOnly": "Отрасли ваших акций по стоимости; ни один из ваших ETF не сообщает отраслевые веса",
+      "empty": "Пока нет отраслевых данных Yahoo по этим позициям.",
+      "direct": "Акции",
+      "viaFunds": "Через ETF",
+      "split": "Акции {direct}, через ETF {viaFunds}",
+      "unclassified": "{value} ({share}) без известной отрасли не показано."
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} из {total, plural, one {# позиции} few {# позиций} many {# позиций} other {# позиции}}",
+      "shown": "{count, plural, one {Показана # позиция} few {Показаны # позиции} many {Показано # позиций} other {Показано # позиции}}",
+      "searchPlaceholder": "Поиск по названию, ISIN, брокеру или счёту...",
+      "broker": "Брокер",
+      "allBrokers": "Все брокеры",
+      "account": "Счёт",
+      "allAccounts": "Все счета",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Счёт без названия",
+      "noMatch": "Нет позиций, подходящих под эти фильтры.",
+      "weight": "Доля",
+      "expand": "Показать счета",
+      "collapse": "Скрыть счета",
+      "details": "Подробнее",
+      "accounts": "{count, plural, one {# счёт} few {# счёта} many {# счетов} other {# счёта}}",
+      "ofHolding": "{share} позиции",
+      "partialProfitLoss": "(частично)",
+      "partialProfitLossHint": "Прибыль/убыток только по позициям с известной стоимостью покупки",
+      "costSource": {
+        "broker": "Данные брокера",
+        "brokerFxEstimated": "Брокер, по сегодняшнему курсу",
+        "trades": "Среднее по синхронизированным сделкам",
+        "manual": "Введено вами",
+        "unknown": "Неизвестно"
+      },
+      "drawer": {
+        "value": "Стоимость по всем счетам",
+        "profitLoss": "нереализовано",
+        "profitLossPartial": "нереализовано, позиции с известной стоимостью",
+        "summary": "{quantity} шт. в {count, plural, one {# позиции} few {# позициях} many {# позициях} other {# позициях}}",
+        "positions": "Позиции по счетам",
+        "quantity": "Количество",
+        "cost": "Стоимость покупки",
+        "costSource": "Источник стоимости",
+        "lastSync": "Последняя синхронизация",
+        "details": "О бумаге",
+        "ter": "TER",
+        "distribution": "Накоп./Распр.",
+        "family": "Управляющая компания",
+        "sector": "Сектор",
+        "industry": "Отрасль",
+        "country": "Страна",
+        "metadataSource": "Из Yahoo Finance, обновляется еженедельно.",
+        "activity": "Последние операции",
+        "noActivity": "По этой бумаге пока нет операций.",
+        "activityHint": "Последние {count} операций; все они на вкладке «Активность»."
       }
+    },
+    "dividends": {
+      "receivedTitle": "Дивиденды за 12 месяцев",
+      "receivedCaption": "{count, plural, =0 {Выплат нет} one {# выплата} few {# выплаты} many {# выплат} other {# выплаты}}",
+      "receivedLeftOut": "{count, plural, one {# выплата} few {# выплаты} many {# выплат} other {# выплаты}}, без курса не учтено: {leftOut}",
+      "forwardTitle": "Ожидается за 12 месяцев",
+      "forwardCaption": "Количество бумаг × годовой дивиденд",
+      "coverage": "Охватывает {share} стоимости; для остальных дивиденд неизвестен",
+      "yieldTitle": "Ожидаемая дивидендная доходность",
+      "yieldCaption": "Ожидаемые дивиденды ÷ стоимость охваченных позиций",
+      "unknown": "Неизвестно",
+      "upcomingTitle": "Предстоящие дивиденды",
+      "upcomingDescription": "Ближайшие даты отсечки и выплаты по вашим позициям",
+      "upcomingEmpty": "По этим позициям дивиденды не объявлены.",
+      "earned": "Заработан",
+      "columns": {
+        "security": "Бумага",
+        "exDate": "Отсечка",
+        "payDate": "Выплата",
+        "amount": "Ожидается"
+      },
+      "estimateNote": "Дивиденды и даты из Yahoo Finance. Ожидаемые суммы — количество бумаг × последний дивиденд на бумагу до налогов; полученные дивиденды — те, о которых сообщает ваш брокер."
     }
   },
   "realEstate": {
@@ -327,7 +453,8 @@
         "dividend": "Дивиденд",
         "interest": "Проценты",
         "fee": "Комиссия"
-      }
+      },
+      "searchPlaceholder": "Поиск по символу или типу"
     },
     "allocation": {
       "title": "Распределение по позициям",

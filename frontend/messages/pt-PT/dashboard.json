@@ -74,7 +74,16 @@
     "byProvider": "Distribuição por fornecedor",
     "empty": "Ainda sem posições",
     "other": "Outros (<2%)",
-    "otherShort": "Outros"
+    "otherShort": "Outros",
+    "bySector": "Distribuição por setor",
+    "byCountry": "Distribuição por país",
+    "splitBy": "Dividir por",
+    "dimensions": {
+      "position": "Posição",
+      "provider": "Fornecedor",
+      "sector": "Setor",
+      "country": "País"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "Desempenho da carteira",
@@ -141,7 +150,8 @@
     "shown": "{count, plural, one {# posição mostrada} other {# posições mostradas}}",
     "total": "Total: {amount}",
     "costFxEstimated": "(est.)",
-    "costFxEstimatedHint": "Custo convertido à taxa de câmbio de hoje: as datas de compra são desconhecidas"
+    "costFxEstimatedHint": "Custo convertido à taxa de câmbio de hoje: as datas de compra são desconhecidas",
+    "accountLevel": "Saldo da conta — sem detalhe de posições"
   },
   "cashHoldings": {
     "bankAccount": "Conta bancária",

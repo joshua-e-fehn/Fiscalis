@@ -95,3 +95,10 @@ export function useSetBirthDate() {
 export function useUpdateSettings() {
   return useMutation(api.onboarding.updateSettings);
 }
+
+/**
+ * Save the investment thresholds (Settings > Investments)
+ */
+export function useUpdateInvestmentSettings() {
+  return useMutation(api.onboarding.updateInvestmentSettings);
+}

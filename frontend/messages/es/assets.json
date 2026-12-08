@@ -72,7 +72,27 @@
         "accumulating": "Acumulación",
         "distributing": "Distribución"
       },
-      "source": "TER, tipo de distribución y gestora de Yahoo Finance, actualizados cada semana. Un TER ausente se muestra como desconocido, nunca como 0."
+      "source": "TER, tipo de distribución y gestora de Yahoo Finance, actualizados cada semana. Un TER ausente se muestra como desconocido, nunca como 0.",
+      "enterTer": "Introducir TER",
+      "editTer": "Cambiar TER",
+      "terSource": {
+        "user": "Tuya",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "El TER que introdujiste, usado en lugar del de Yahoo",
+        "yahoo": "TER de Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER del fondo",
+        "description": "La ratio de gastos totales de {name} por año. Se conserva para este valor en todas las sincronizaciones y brókeres y sustituye al de Yahoo.",
+        "label": "TER anual (%)",
+        "yahooHint": "Yahoo indica {ter}.",
+        "noYahooHint": "Yahoo no indica TER para este fondo. Lo encontrarás en la ficha del fondo o en el KID.",
+        "reset": "Usar el TER de Yahoo",
+        "saved": "TER guardado para {name}",
+        "cleared": "{name} vuelve a usar el TER de Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -104,7 +124,9 @@
       "noRate": "Sin tipo de cambio para esta fecha",
       "fee": "Comisión {amount}",
       "valuation": "Valoración",
-      "firstValuation": "Primera valoración"
+      "firstValuation": "Primera valoración",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando…"
     },
     "concentration": {
       "tab": "Concentración",
@@ -125,7 +147,7 @@
       "positions": "{count, plural, one {# posición} other {# posiciones}}",
       "nextTitle": "Próximo vencimiento",
       "noUpcoming": "Ninguno próximo",
-      "soonTitle": "Vencen en {days} días o menos",
+      "soonTitle": "Vencen en {days, plural, one {# día} other {# días}} o menos",
       "today": "Vence hoy",
       "inDays": "{days, plural, one {en # día} other {en # días}}",
       "expiredAgo": "{days, plural, one {venció hace # día} other {venció hace # días}}",
@@ -139,12 +161,25 @@
         "strike": "Ejercicio",
         "side": "Posición",
         "contracts": "Contratos",
-        "value": "Valor"
+        "value": "Valor",
+        "underlyingPrice": "Precio del subyacente",
+        "moneyness": "Situación",
+        "distance": "Al strike",
+        "intrinsic": "Valor intrínseco"
       },
       "call": "Call",
       "put": "Put",
       "long": "Larga",
-      "short": "Corta"
+      "short": "Corta",
+      "assignmentTitle": "Riesgo de asignación",
+      "assignmentWarning": "{count, plural, one {# contrato vendido está} other {# contratos vendidos están}} dentro del dinero y vencen en {days} días o menos: espera una asignación al vencimiento, o antes en opciones de estilo americano.",
+      "assignmentBadge": "Riesgo de asignación",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "La posición respecto al strike usa el último precio del subyacente de Yahoo Finance, actualizado cada pocas horas. En el dinero: dentro del 1 % del strike. El valor intrínseco supone 100 acciones por contrato; en posiciones cortas muestra lo que costaría el ejercicio. Riesgo de asignación: corto y dentro del dinero a {days} días o menos del vencimiento."
     },
     "insights": {
       "label": "Observaciones",
@@ -152,7 +187,12 @@
       "missingCostBasisAll": "No se conoce el coste de adquisición de {count, plural, one {esta posición} other {estas # posiciones}}, así que aún no hay ganancia/pérdida que mostrar.",
       "stalePrice": "El precio de {count, plural, one {# posición} other {# posiciones}} lleva {days, plural, one {# día} other {# días}} sin actualizarse. Revisa la conexión.",
       "staleValuation": "{count, plural, one {# valoración tiene} other {# valoraciones tienen}} más de {months, plural, one {# mes} other {# meses}}. Añade una valoración actual.",
-      "concentration": "{name} supone el {share, number, percent} de esta subcategoría."
+      "concentration": "{name} supone el {share, number, percent} de esta subcategoría.",
+      "optionsExpiring": "{count, plural, one {# contrato de opciones vence} other {# contratos de opciones vencen}} en {days, plural, one {# día} other {# días}} o menos, el primero {soonest, plural, =0 {vence hoy} one {en # día} other {en # días}}.",
+      "etfOverlap": "{first} y {second} comparten el {overlap, number, percent} de sus 10 principales posiciones.",
+      "etfOverlapMore": "{first} y {second} comparten el {overlap, number, percent} de sus 10 principales posiciones, y {more, plural, one {# par más se solapa} other {# pares más se solapan}} también.",
+      "highTer": "Estos fondos cuestan de media un {ter, number, ::percent .00#} al año (unos {fees} al año), por encima de tu límite del {threshold, number, ::percent .00#}.",
+      "terUnknown": "Se desconocen los costes de {count, plural, one {# fondo} other {# fondos}}, así que los costes dejan fuera el {share, number, percent} del valor."
     },
     "capital": {
       "tab": "Capital",
@@ -165,13 +205,13 @@
       "unpricedLeftOut": "Las inversiones en una divisa sin tipo de cambio no se incluyen en el total.",
       "unconvertedFlows": "{count, plural, one {# flujo no tiene tipo de cambio para su fecha y queda excluido.} other {# flujos no tienen tipo de cambio para su fecha y quedan excluidos.}}",
       "stale": "Valoración desactualizada",
-      "staleHint": "La última valoración es del {date}, hace más de 12 meses.",
+      "staleHint": "La última valoración es del {date}, hace más de {months, plural, one {# mes} other {# meses}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "TIR neta",
+        "irr": "TIR",
         "paidIn": "Desembolsado",
         "tvpiCaption": "Valor total {value}",
         "dpiCaption": "Distribuido {value}",
@@ -183,7 +223,8 @@
         "pme": "PME",
         "pmeCaption": "Kaplan-Schoar frente a {benchmark}; TIR PME {pmeIrr}",
         "pmeCaptionNoIrr": "Kaplan-Schoar frente a {benchmark}",
-        "noPme": "Sin precios del índice para estas fechas"
+        "noPme": "Sin precios del índice para estas fechas",
+        "noPaidInWithDistributions": "Añade desembolsos para medir"
       },
       "investments": "Inversiones",
       "columns": {
@@ -239,7 +280,9 @@
           "jCurve": "Distribuciones menos desembolsos: baja mientras se aporta capital y sube a medida que vuelve.",
           "valuations": "El valor liquidativo de cada valoración frente al capital desembolsado."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Hay distribuciones registradas, pero ningún desembolso ni precio de compra: sin capital desembolsado no hay con qué compararlas. Añade los desembolsos para ver los múltiplos y la TIR.",
+      "distributionsWithoutPaidInTotal": "Algunas inversiones tienen distribuciones pero ningún desembolso ni precio de compra: quedan fuera de los múltiplos y la TIR."
     },
     "lookThrough": {
       "caveat": "Basado solo en las 10 principales posiciones de cada ETF (Yahoo Finance): un mínimo, no la exposición completa.",
@@ -271,7 +314,90 @@
         "industrials": "Industria",
         "energy": "Energía",
         "healthcare": "Salud"
+      },
+      "unknownGroup": "Desconocido"
+    },
+    "sectorExposure": {
+      "title": "Exposición sectorial",
+      "description": "Los sectores de tus acciones combinados con la transparencia sectorial de tus ETF, por valor",
+      "descriptionStocksOnly": "Los sectores de tus acciones por valor; ninguno de tus ETF indica pesos sectoriales",
+      "empty": "Aún no hay datos sectoriales de Yahoo para estas posiciones.",
+      "direct": "Acciones",
+      "viaFunds": "A través de ETF",
+      "split": "Acciones {direct}, a través de ETF {viaFunds}",
+      "unclassified": "{value} ({share}) sin sector conocido no se muestra."
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} de {total, plural, one {# posición} other {# posiciones}}",
+      "shown": "{count, plural, one {# posición mostrada} other {# posiciones mostradas}}",
+      "searchPlaceholder": "Buscar nombre, ISIN, bróker o cuenta...",
+      "broker": "Bróker",
+      "allBrokers": "Todos los brókers",
+      "account": "Cuenta",
+      "allAccounts": "Todas las cuentas",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Sin nombre de cuenta",
+      "noMatch": "Ninguna posición coincide con estos filtros.",
+      "weight": "Peso",
+      "expand": "Mostrar cuentas",
+      "collapse": "Ocultar cuentas",
+      "details": "Detalles",
+      "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "ofHolding": "{share} de la posición",
+      "partialProfitLoss": "(parcial)",
+      "partialProfitLossHint": "P&G solo de las posiciones con coste conocido",
+      "costSource": {
+        "broker": "Informado por el bróker",
+        "brokerFxEstimated": "Bróker, al tipo de cambio de hoy",
+        "trades": "Media de las operaciones sincronizadas",
+        "manual": "Introducido por ti",
+        "unknown": "Desconocido"
+      },
+      "drawer": {
+        "value": "Valor en todas las cuentas",
+        "profitLoss": "no realizado",
+        "profitLossPartial": "no realizado, posiciones con coste conocido",
+        "summary": "{quantity} unidades en {count, plural, one {# posición} other {# posiciones}}",
+        "positions": "Posiciones por cuenta",
+        "quantity": "Cantidad",
+        "cost": "Coste base",
+        "costSource": "Origen del coste",
+        "lastSync": "Última sincronización",
+        "details": "Detalles del valor",
+        "ter": "TER",
+        "distribution": "Acum./Dist.",
+        "family": "Gestora",
+        "sector": "Sector",
+        "industry": "Industria",
+        "country": "País",
+        "metadataSource": "De Yahoo Finance, actualizado semanalmente.",
+        "activity": "Actividad reciente",
+        "noActivity": "Aún no hay transacciones de este valor.",
+        "activityHint": "Las últimas {count} transacciones; la pestaña Actividad las muestra todas."
       }
+    },
+    "dividends": {
+      "receivedTitle": "Dividendos, últimos 12 meses",
+      "receivedCaption": "{count, plural, =0 {Sin pagos registrados} one {# pago} other {# pagos}}",
+      "receivedLeftOut": "{count, plural, one {# pago} other {# pagos}}, {leftOut} sin tipo de cambio excluidos",
+      "forwardTitle": "Previsto, próximos 12 meses",
+      "forwardCaption": "Acciones en cartera × dividendo anual",
+      "coverage": "Cubre el {share} del valor; el resto no tiene dividendo conocido",
+      "yieldTitle": "Rentabilidad por dividendo prevista",
+      "yieldCaption": "Dividendos previstos ÷ valor de las posiciones cubiertas",
+      "unknown": "Desconocido",
+      "upcomingTitle": "Próximos dividendos",
+      "upcomingDescription": "Próximas fechas ex-dividendo y de pago de tus posiciones",
+      "upcomingEmpty": "No hay dividendos anunciados para estas posiciones.",
+      "earned": "Devengado",
+      "columns": {
+        "security": "Valor",
+        "exDate": "Ex-dividendo",
+        "payDate": "Pago",
+        "amount": "Previsto"
+      },
+      "estimateNote": "Dividendos y fechas de Yahoo Finance. Los importes previstos son acciones en cartera × último dividendo por acción, antes de impuestos; los dividendos recibidos son los que informa tu bróker."
     }
   },
   "realEstate": {
@@ -327,7 +453,8 @@
         "dividend": "Dividendo",
         "interest": "Intereses",
         "fee": "Comisión"
-      }
+      },
+      "searchPlaceholder": "Buscar por símbolo o tipo"
     },
     "allocation": {
       "title": "Distribución por posición",

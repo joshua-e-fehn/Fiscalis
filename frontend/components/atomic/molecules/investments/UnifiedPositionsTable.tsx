@@ -38,42 +38,30 @@ import { useUnifiedPositions } from "@/hooks/convex/providers";
 import {
   Search,
   ArrowUpDown,
-  Landmark,
-  Briefcase,
   Filter,
   TrendingUp,
   TrendingDown,
   ChevronDown,
   ChevronUp,
-  PenLine,
-  HandCoins,
   UserRound,
-  Wallet,
 } from "lucide-react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { InvestmentCurrency } from "@/lib/types/investments";
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
-import { isolateLtr } from "@/../services/i18n/bidi";
+import { inMajorUnits } from "@/../services/finance/currency";
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import {
-  isInvestmentCategory,
-  subcategoryLabel,
-  useCategoryLabels,
-} from "@/lib/config/categoryUI";
-import type { FinancialProvider } from "@/lib/types/portfolio";
-import type { ClassificationTarget } from "@/lib/types/classification";
-import {
-  CategoryOverrideMenu,
-  ManualCategoryBadge,
-} from "@/components/atomic/molecules/classification";
-import { ManualAssetRowMenu } from "@/components/atomic/molecules/manualAssets";
+import { useCategoryLabels } from "@/lib/config/categoryUI";
+import { ManualCategoryBadge } from "@/components/atomic/molecules/classification";
 import { ValuationBadge } from "@/components/atomic/molecules/valuation";
-import { valuationHoldingRef } from "@/hooks/convex/valuationOverrides";
-import type { PositionValuation } from "@/convex/portfolio";
-import type { Id } from "@/convex/_generated/dataModel";
-import type { HoldingSource } from "@/../services/portfolio/aggregate";
+import {
+  PROVIDERS,
+  PositionRowMenu,
+  ProviderBadge,
+  formatQuantity,
+  useMoveTargets,
+  useSubcategoryName,
+  type UnifiedPositionData,
+} from "./PositionParts";
 
 interface UnifiedPositionsTableProps {
   className?: string;
@@ -87,131 +75,8 @@ interface UnifiedPositionsTableProps {
   emptyHint?: string;
 }
 
-// Position type returned from useUnifiedPositions
-interface UnifiedPositionData {
-  id: string;
-  _id: string;
-  provider: FinancialProvider;
-  source: HoldingSource;
-  category: string;
-  subcategory?: string;
-  symbol: string;
-  name: string;
-  quantity: number;
-  currentPrice?: number;
-  /** Native amount (signed) */
-  marketValue: number;
-  currency: string;
-  /** Value in the display currency (signed: a liability is negative) */
-  valueInBaseCurrency: number;
-  /** Cost basis in the display currency */
-  costBasis?: number;
-  unrealizedPL?: number;
-  unrealizedPLPercent?: number;
-  /** Cost (and P/L) at today's exchange rate: the trade dates are unknown */
-  costFxEstimated?: boolean;
-  lastSyncAt: number;
-  metadata?: {
-    accountId?: string;
-    institutionName?: string;
-    accountType?: string;
-    subtype?: string;
-    mask?: string;
-    brokerName?: string;
-    isin?: string;
-    assetType?: string;
-    accountName?: string;
-    chain?: string;
-    protocol?: string;
-    providerName?: string;
-    providerType?: string;
-    contractAddress?: string;
-    tokenId?: string;
-    imageUrl?: string;
-  };
-  /** Set when the category can be changed (bank, broker, Bitpanda) */
-  classification?: { target: ClassificationTarget; isManual: boolean };
-  /** How a broker or Bitpanda price is known, and the user's override */
-  valuation?: PositionValuation;
-  /** Whose position it is, in a team workspace (convex/teamViews.ts) */
-  owner?: { displayName: string | null; isMe: boolean } | null;
-}
-
 type SortField = "name" | "value" | "quantity" | "profitLoss";
 type SortDirection = "asc" | "desc";
-
-/** The row menu's price items, for a holding that can take an override. */
-function valuationMenuItem(position: UnifiedPositionData) {
-  const holding = valuationHoldingRef(position.source, position._id);
-  if (!holding || !position.valuation?.canOverride) return undefined;
-  return {
-    holding,
-    quantity: position.quantity,
-    providerPrice: position.currentPrice,
-    providerCurrency: position.currency,
-    override: position.valuation.override,
-  };
-}
-
-const providerIcons: Record<FinancialProvider, React.ElementType> = {
-  plaid: Landmark,
-  snaptrade: Briefcase,
-  bitpanda: HandCoins,
-  manual: PenLine,
-  paypal: Wallet,
-};
-
-const providerColors: Record<FinancialProvider, string> = {
-  plaid: "bg-green-500/10 text-green-600 border-green-500/20",
-  snaptrade: "bg-indigo-500/10 text-indigo-600 border-indigo-500/20",
-  bitpanda: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
-  manual: "bg-purple-500/10 text-purple-600 border-purple-500/20",
-  paypal: "bg-sky-500/10 text-sky-600 border-sky-500/20",
-};
-
-/** The providers, in filter order */
-const PROVIDERS = Object.keys(providerIcons) as FinancialProvider[];
-
-/** Whether a stored provider is still known (legacy data may not be) */
-function isProvider(value: string): value is FinancialProvider {
-  return Object.hasOwn(providerIcons, value);
-}
-
-const providerRoutes: Record<FinancialProvider, string> = {
-  plaid: "/integrations/banking",
-  snaptrade: "/integrations/brokers",
-  bitpanda: "/integrations/brokers",
-  manual: "/assets/commodities/metals",
-  paypal: "/integrations/banking",
-};
-
-// Format quantity with appropriate precision, left to right in RTL too
-function formatQuantity(value: number | undefined | null): string {
-  // If quantity is undefined, null, or 0, show dash
-  if (value === undefined || value === null || value === 0) return "—";
-  return isolateLtr(quantityText(value));
-}
-
-function quantityText(value: number): string {
-
-  if (value >= 1000000) {
-    return (value / 1000000).toFixed(2) + "M";
-  }
-  if (value >= 1000) {
-    return (value / 1000).toFixed(2) + "K";
-  }
-  if (value < 0.000001) {
-    return value.toExponential(2);
-  }
-  if (value < 1) {
-    return value.toFixed(6);
-  }
-  // For whole numbers, show without decimals
-  if (Number.isInteger(value)) {
-    return value.toString();
-  }
-  return value.toFixed(2);
-}
 
 export function UnifiedPositionsTable({
   className,
@@ -242,13 +107,11 @@ export function UnifiedPositionsTable({
   // One subcategory: its category and subcategory are the page's own
   const showCategory = !compact && !onlySubcategory;
 
-  /** A stored subcategory slug's name; an unknown slug as stored */
-  const subcategoryName = (category: string, slug: string) => {
-    const label = isInvestmentCategory(category)
-      ? subcategoryLabel(category, slug)
-      : null;
-    return label ? labels.name(label) : slug;
-  };
+  const subcategoryName = useSubcategoryName();
+  const rowMoveTargets = useMoveTargets();
+  /** On a subcategory page only, the sibling subcategories (ENG-381) */
+  const moveTargets = (position: UnifiedPositionData) =>
+    onlySubcategory ? rowMoveTargets(position) : [];
 
   // Valued on the server (vault metals at spot included), with the
   // classified category and P/L (convex/portfolio.ts)
@@ -531,20 +394,6 @@ export function UnifiedPositionsTable({
             </TableHeader>
             <TableBody>
               {filteredPositions.map((position) => {
-                // Defensive lookups: an unrecognized provider must never crash
-                // the row (e.g. legacy data from a removed provider).
-                const Icon = providerIcons[position.provider] ?? PenLine;
-                // Manual entries: vault metals, loans and manual assets
-                const providerRoute =
-                  position.source === "loan"
-                    ? `/liabilities/loans/${position.id}`
-                    : position.source === "manualAsset"
-                      ? `/assets/${position.category}/${position.subcategory}`
-                      : (providerRoutes[position.provider] ?? "/dashboard");
-                const providerColor = providerColors[position.provider] ?? "";
-                const providerLabel = isProvider(position.provider)
-                  ? t(`providers.${position.provider}`)
-                  : position.provider;
                 const hasPL =
                   position.unrealizedPL !== undefined &&
                   position.unrealizedPL !== 0;
@@ -555,18 +404,7 @@ export function UnifiedPositionsTable({
                   <TableRow key={`${position.provider}-${position.id}`}>
                     {/* Provider Badge */}
                     <TableCell>
-                      <Link href={providerRoute}>
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "flex items-center justify-center w-8 h-8 p-0",
-                            providerColor,
-                          )}
-                          title={providerLabel}
-                        >
-                          <Icon className="h-4 w-4" />
-                        </Badge>
-                      </Link>
+                      <ProviderBadge position={position} />
                     </TableCell>
 
                     {/* Position Name */}
@@ -584,7 +422,9 @@ export function UnifiedPositionsTable({
                           )}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {position.symbol}
+                          {position.accountLevel
+                            ? t("accountLevel")
+                            : position.symbol}
                           {position.metadata?.institutionName && (
                             <> • {position.metadata.institutionName}</>
                           )}
@@ -634,6 +474,7 @@ export function UnifiedPositionsTable({
                     <TableCell className="text-end font-mono text-sm">
                       {(position.provider === "plaid" &&
                         position.category === "cash") ||
+                      position.accountLevel ||
                       position.category === "liabilities"
                         ? "—"
                         : formatQuantity(position.quantity)}
@@ -653,12 +494,11 @@ export function UnifiedPositionsTable({
                           className="ms-1"
                         />
                       )}
-                      {position.currency !== currency.toUpperCase() && (
+                      {inMajorUnits(0, position.currency).currency !==
+                        currency.toUpperCase() && (
                         <div className="text-xs text-muted-foreground">
-                          {formatCurrency(
-                            position.marketValue,
-                            position.currency.toLowerCase() as InvestmentCurrency,
-                          )}
+                          {/* As stored: "GBp" pence are shown in pounds */}
+                          {formatCurrency(position.marketValue, position.currency)}
                         </div>
                       )}
                     </TableCell>
@@ -705,25 +545,10 @@ export function UnifiedPositionsTable({
 
                     {/* Change category; edit or delete a manual asset */}
                     <TableCell className="p-1">
-                      {position.source === "manualAsset" && (
-                        <ManualAssetRowMenu
-                          assetId={position._id as Id<"manualAssets">}
-                          name={position.name}
-                        />
-                      )}
-                      {position.classification && (
-                        <CategoryOverrideMenu
-                          item={{
-                            target: position.classification.target,
-                            id: position._id,
-                          }}
-                          name={position.name}
-                          category={position.category}
-                          subcategory={position.subcategory}
-                          isManual={position.classification.isManual}
-                          valuation={valuationMenuItem(position)}
-                        />
-                      )}
+                      <PositionRowMenu
+                        position={position}
+                        moveTargets={moveTargets(position)}
+                      />
                     </TableCell>
                   </TableRow>
                 );

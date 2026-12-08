@@ -44,8 +44,12 @@ export type SubcategoryTypeTab =
   | "costs"
   | "capital";
 
-/** What the allocation chart on the Overview tab splits the value by. */
-export type AllocationDimension = "position" | "provider";
+/**
+ * What the allocation chart on the Overview tab splits the value by: the
+ * position, the provider, or (ENG-409) a security's sector or country from
+ * its Yahoo metadata (convex/securityMetadata.ts).
+ */
+export type AllocationDimension = "position" | "provider" | "sector" | "country";
 
 /**
  * How positions get into this subcategory, which sets the header action
@@ -72,7 +76,11 @@ export interface SubcategoryPageConfig<
   typeTab?: SubcategoryTypeTab;
   /** The Overview's KPI cards (InvestmentDashboardSection), three or four */
   kpis: readonly KPICardConfig[];
-  allocationBy: AllocationDimension;
+  /**
+   * What the allocation chart can split by, the first being the default;
+   * with more than one the chart offers a switch
+   */
+  allocationBy: readonly AllocationDimension[];
   entry: SubcategoryEntry;
   activity: SubcategoryActivitySource;
   /**
@@ -93,6 +101,17 @@ export interface SubcategoryPageConfig<
    * index a meaningless yardstick.
    */
   benchmark?: boolean;
+  /**
+   * The Overview also shows the dividends (ENG-378): received over the
+   * last twelve months, the forward twelve-month estimate, and the
+   * dividends coming up (SubcategoryDividends.tsx)
+   */
+  dividends?: boolean;
+  /**
+   * The analysis tab also shows the sectors of these positions combined
+   * with the sector look-through of the user's ETFs (ENG-409)
+   */
+  sectorExposure?: boolean;
 }
 
 /**
@@ -106,6 +125,9 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
   { type: "category-share" },
 ];
 
+/** Split by position only */
+const BY_POSITION: SubcategoryPageConfig["allocationBy"] = ["position"];
+
 /** Every page's tabs, ending with its type's own tab (`typeTab`) */
 const PAGE_TABS = ["overview", "holdings", "activity", "analysis"] as const;
 
@@ -118,6 +140,33 @@ const SYNCED_INSIGHTS: SubcategoryPageConfig["insights"] = [
   "stale-price",
   "stale-valuation",
   "concentration",
+];
+
+/**
+ * ETFs (ENG-403): the synced rules, two ETFs holding largely the same
+ * top 10, a high weighted TER and the funds whose TER is unknown.
+ */
+const ETF_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  ...SYNCED_INSIGHTS,
+  "etf-overlap",
+  "high-ter",
+  "ter-unknown",
+];
+
+/**
+ * Funds (ENG-403): the synced rules and the fee rules. No overlap: Yahoo
+ * reports a mutual fund's top holdings too rarely for it to say much.
+ */
+const FUND_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  ...SYNCED_INSIGHTS,
+  "high-ter",
+  "ter-unknown",
+];
+
+/** Options (ENG-403): the synced rules and contracts expiring soon. */
+const OPTION_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  ...SYNCED_INSIGHTS,
+  "options-expiring",
 ];
 
 /** Manual assets carry no synced price, only the user's valuations. */
@@ -139,11 +188,13 @@ export const equitiesSubcategoryPages: {
     tabs: PAGE_TABS,
     typeTab: "concentration",
     kpis: VALUE_PL_YTD_SHARE,
-    allocationBy: "position",
+    allocationBy: ["position", "sector", "country"],
     entry: "broker",
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
     benchmark: true,
+    dividends: true,
+    sectorExposure: true,
   },
   etfs: {
     category: "equities",
@@ -151,12 +202,13 @@ export const equitiesSubcategoryPages: {
     tabs: PAGE_TABS,
     typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
-    allocationBy: "position",
+    allocationBy: BY_POSITION,
     entry: "broker",
     activity: "transactions",
-    insights: SYNCED_INSIGHTS,
+    insights: ETF_INSIGHTS,
     lookThrough: true,
     benchmark: true,
+    dividends: true,
   },
   funds: {
     category: "equities",
@@ -164,10 +216,10 @@ export const equitiesSubcategoryPages: {
     tabs: PAGE_TABS,
     typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
-    allocationBy: "position",
+    allocationBy: BY_POSITION,
     entry: "broker",
     activity: "transactions",
-    insights: SYNCED_INSIGHTS,
+    insights: FUND_INSIGHTS,
     benchmark: true,
   },
   options: {
@@ -176,10 +228,10 @@ export const equitiesSubcategoryPages: {
     tabs: PAGE_TABS,
     typeTab: "expiry",
     kpis: VALUE_PL_YTD_SHARE,
-    allocationBy: "position",
+    allocationBy: BY_POSITION,
     entry: "broker",
     activity: "transactions",
-    insights: SYNCED_INSIGHTS,
+    insights: OPTION_INSIGHTS,
   },
   private: {
     category: "equities",
@@ -187,7 +239,7 @@ export const equitiesSubcategoryPages: {
     tabs: PAGE_TABS,
     typeTab: "capital",
     kpis: VALUE_PL_YTD_SHARE,
-    allocationBy: "position",
+    allocationBy: BY_POSITION,
     entry: "manual",
     activity: "valuations",
     insights: MANUAL_INSIGHTS,

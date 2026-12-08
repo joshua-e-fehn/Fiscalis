@@ -72,7 +72,27 @@
         "accumulating": "Accumulating",
         "distributing": "Distributing"
       },
-      "source": "TER, distribution and fund family from Yahoo Finance, refreshed weekly. A missing TER is shown as unknown, never as 0."
+      "source": "TER, distribution and fund family from Yahoo Finance, refreshed weekly. A missing TER is shown as unknown, never as 0.",
+      "enterTer": "Enter TER",
+      "editTer": "Change TER",
+      "terSource": {
+        "user": "Yours",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "The TER you entered, used instead of Yahoo's",
+        "yahoo": "TER from Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "Fund TER",
+        "description": "The total expense ratio of {name} per year. It is kept for this security across syncs and brokers and used instead of Yahoo's.",
+        "label": "TER per year (%)",
+        "yahooHint": "Yahoo reports {ter}.",
+        "noYahooHint": "Yahoo reports no TER for this fund. You find it in the fund's factsheet or KID.",
+        "reset": "Use Yahoo's TER",
+        "saved": "TER saved for {name}",
+        "cleared": "{name} uses Yahoo's TER again"
+      }
     },
     "activity": {
       "summary": {
@@ -104,7 +124,9 @@
       "noRate": "No exchange rate for this date",
       "fee": "Fee {amount}",
       "valuation": "Valuation",
-      "firstValuation": "First valuation"
+      "firstValuation": "First valuation",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…"
     },
     "concentration": {
       "tab": "Concentration",
@@ -125,7 +147,7 @@
       "positions": "{count, plural, one {# position} other {# positions}}",
       "nextTitle": "Next expiry",
       "noUpcoming": "None upcoming",
-      "soonTitle": "Expiring within {days} days",
+      "soonTitle": "Expiring within {days, plural, one {# day} other {# days}}",
       "today": "Expires today",
       "inDays": "{days, plural, one {in # day} other {in # days}}",
       "expiredAgo": "{days, plural, one {expired # day ago} other {expired # days ago}}",
@@ -139,12 +161,25 @@
         "strike": "Strike",
         "side": "Position",
         "contracts": "Contracts",
-        "value": "Value"
+        "value": "Value",
+        "underlyingPrice": "Underlying price",
+        "moneyness": "Moneyness",
+        "distance": "To strike",
+        "intrinsic": "Intrinsic value"
       },
       "call": "Call",
       "put": "Put",
       "long": "Long",
-      "short": "Short"
+      "short": "Short",
+      "assignmentTitle": "Assignment risk",
+      "assignmentWarning": "{count, plural, one {# short contract is} other {# short contracts are}} in the money and expire within {days} days: expect assignment at expiry, or earlier for American-style options.",
+      "assignmentBadge": "Assignment risk",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "Moneyness uses the underlying's last price from Yahoo Finance, refreshed every few hours. At the money: within 1% of the strike. Intrinsic value assumes 100 shares per contract; shorts show what exercise would cost. Assignment risk: short and in the money within {days} days of expiry."
     },
     "insights": {
       "label": "Insights",
@@ -152,7 +187,12 @@
       "missingCostBasisAll": "No cost basis is known for {count, plural, one {this position} other {these # positions}}, so there is no profit/loss to show yet.",
       "stalePrice": "The price of {count, plural, one {# position} other {# positions}} has not updated for {days, plural, one {# day} other {# days}}. Check the connection.",
       "staleValuation": "{count, plural, one {# valuation is} other {# valuations are}} older than {months, plural, one {# month} other {# months}}. Add a current valuation.",
-      "concentration": "{name} makes up {share, number, percent} of this subcategory."
+      "concentration": "{name} makes up {share, number, percent} of this subcategory.",
+      "optionsExpiring": "{count, plural, one {# option contract expires} other {# option contracts expire}} within {days, plural, one {# day} other {# days}}, the first {soonest, plural, =0 {expires today} one {in # day} other {in # days}}.",
+      "etfOverlap": "{first} and {second} share {overlap, number, percent} of their top 10 holdings.",
+      "etfOverlapMore": "{first} and {second} share {overlap, number, percent} of their top 10 holdings, and {more, plural, one {# more pair overlaps} other {# more pairs overlap}} too.",
+      "highTer": "These funds cost {ter, number, ::percent .00#} a year on average (about {fees} a year), above your {threshold, number, ::percent .00#} limit.",
+      "terUnknown": "The fees of {count, plural, one {# fund are} other {# funds are}} unknown, so the costs leave out {share, number, percent} of the value."
     },
     "capital": {
       "tab": "Capital",
@@ -165,13 +205,13 @@
       "unpricedLeftOut": "Investments in a currency without an exchange rate are left out of the total.",
       "unconvertedFlows": "{count, plural, one {# cash flow has no exchange rate for its date and is left out.} other {# cash flows have no exchange rate for their dates and are left out.}}",
       "stale": "Stale valuation",
-      "staleHint": "The latest valuation is from {date}, more than 12 months ago.",
+      "staleHint": "The latest valuation is from {date}, more than {months, plural, one {# month} other {# months}} ago.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "Net IRR",
+        "irr": "IRR",
         "paidIn": "Paid-in",
         "tvpiCaption": "Total value {value}",
         "dpiCaption": "Distributed {value}",
@@ -183,7 +223,8 @@
         "pme": "PME",
         "pmeCaption": "Kaplan-Schoar vs {benchmark}; PME IRR {pmeIrr}",
         "pmeCaptionNoIrr": "Kaplan-Schoar vs {benchmark}",
-        "noPme": "No index prices for these dates"
+        "noPme": "No index prices for these dates",
+        "noPaidInWithDistributions": "Add capital calls to measure"
       },
       "investments": "Investments",
       "columns": {
@@ -239,7 +280,9 @@
           "jCurve": "Distributions minus calls: it dips while capital is called and climbs as it comes back.",
           "valuations": "The net asset value at each valuation against the capital paid in."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Distributions are recorded, but no capital call or purchase price: without paid-in capital there is nothing to measure them against. Add the capital calls to see the multiples and the IRR.",
+      "distributionsWithoutPaidInTotal": "Some investments have distributions but no capital call or purchase price: they are left out of the multiples and the IRR."
     },
     "lookThrough": {
       "caveat": "Based on each ETF’s top 10 holdings only (Yahoo Finance): a lower bound, not the full exposure.",
@@ -271,7 +314,90 @@
         "industrials": "Industrials",
         "energy": "Energy",
         "healthcare": "Healthcare"
+      },
+      "unknownGroup": "Unknown"
+    },
+    "sectorExposure": {
+      "title": "Sector exposure",
+      "description": "Your stocks' sectors combined with the sector look-through of your ETFs, by value",
+      "descriptionStocksOnly": "Your stocks' sectors by value; none of your ETFs reports sector weights",
+      "empty": "No sector data from Yahoo for these holdings yet.",
+      "direct": "Stocks",
+      "viaFunds": "Via ETFs",
+      "split": "Stocks {direct}, via ETFs {viaFunds}",
+      "unclassified": "{value} ({share}) without a known sector is not shown."
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} of {total, plural, one {# holding} other {# holdings}}",
+      "shown": "{count, plural, one {# holding shown} other {# holdings shown}}",
+      "searchPlaceholder": "Search name, ISIN, broker or account...",
+      "broker": "Broker",
+      "allBrokers": "All brokers",
+      "account": "Account",
+      "allAccounts": "All accounts",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "No account name",
+      "noMatch": "No holdings match these filters.",
+      "weight": "Weight",
+      "expand": "Show accounts",
+      "collapse": "Hide accounts",
+      "details": "Details",
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "ofHolding": "{share} of holding",
+      "partialProfitLoss": "(partial)",
+      "partialProfitLossHint": "P&L of the positions with a known cost only",
+      "costSource": {
+        "broker": "Reported by broker",
+        "brokerFxEstimated": "Broker, at today's FX rate",
+        "trades": "Average of synced trades",
+        "manual": "Entered by you",
+        "unknown": "Unknown"
+      },
+      "drawer": {
+        "value": "Value across accounts",
+        "profitLoss": "unrealised",
+        "profitLossPartial": "unrealised, positions with a known cost",
+        "summary": "{quantity} units in {count, plural, one {# position} other {# positions}}",
+        "positions": "Positions by account",
+        "quantity": "Quantity",
+        "cost": "Cost basis",
+        "costSource": "Cost source",
+        "lastSync": "Last synced",
+        "details": "Security details",
+        "ter": "TER",
+        "distribution": "Acc/Dist",
+        "family": "Fund family",
+        "sector": "Sector",
+        "industry": "Industry",
+        "country": "Country",
+        "metadataSource": "From Yahoo Finance, refreshed weekly.",
+        "activity": "Recent activity",
+        "noActivity": "No transactions of this security yet.",
+        "activityHint": "The latest {count} transactions; the Activity tab lists all of them."
       }
+    },
+    "dividends": {
+      "receivedTitle": "Dividends, last 12 months",
+      "receivedCaption": "{count, plural, =0 {No payments recorded} one {# payment} other {# payments}}",
+      "receivedLeftOut": "{count, plural, one {# payment} other {# payments}}, {leftOut} without an exchange rate left out",
+      "forwardTitle": "Expected, next 12 months",
+      "forwardCaption": "Shares held × annual dividend rate",
+      "coverage": "Covers {share} of the value; the rest has no known rate",
+      "yieldTitle": "Forward dividend yield",
+      "yieldCaption": "Expected dividends ÷ value of the covered positions",
+      "unknown": "Unknown",
+      "upcomingTitle": "Upcoming dividends",
+      "upcomingDescription": "Next ex-dividend and payment dates of your positions",
+      "upcomingEmpty": "No upcoming dividends announced for these positions.",
+      "earned": "Earned",
+      "columns": {
+        "security": "Security",
+        "exDate": "Ex-dividend",
+        "payDate": "Payment",
+        "amount": "Expected"
+      },
+      "estimateNote": "Rates and dates from Yahoo Finance. Expected amounts are shares held × the last dividend per share, before taxes; received dividends are those your broker reports."
     }
   },
   "realEstate": {
@@ -327,7 +453,8 @@
         "dividend": "Dividend",
         "interest": "Interest",
         "fee": "Fee"
-      }
+      },
+      "searchPlaceholder": "Search by symbol or type"
     },
     "allocation": {
       "title": "Allocation by Position",

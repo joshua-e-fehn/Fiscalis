@@ -5,15 +5,16 @@
  *
  * Private equity's capital account (ENG-352), the body of the Capital tab
  * (SubcategoryTabs.tsx SubcategoryCapitalTab): for all investments
- * together or for one, the KPIs (TVPI, DPI, RVPI, net IRR, paid-in against
+ * together or for one, the KPIs (TVPI, DPI, RVPI, IRR, paid-in against
  * commitment), the J-curve and valuation timeline (CapitalAccountChart),
  * a table of the investments, and the chosen one's calls and
  * distributions with add, edit and delete (CapitalFlowDialog).
  *
  * The figures come measured from useCapitalAccounts
  * (services/portfolio/privateEquity.ts), in the display currency. A
- * paid-in taken from the cost basis, a NAV older than 12 months and a
- * flow without an exchange rate are each called out. Another member's
+ * paid-in taken from the cost basis, distributions without any paid-in
+ * to measure them against, a NAV older than 12 months and a flow without
+ * an exchange rate are each called out. Another member's
  * investment in a team workspace is read-only.
  */
 
@@ -105,6 +106,11 @@ function dayDate(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
 }
 
+/** Distributions are recorded but nothing paid in: no multiple or IRR can be measured. */
+function hasDistributionsWithoutPaidIn(m: CapitalAccountMetrics): boolean {
+  return m.paidIn === 0 && m.distributed > 0;
+}
+
 /** Whether the viewer may change the investment's flows. */
 function canEdit(account: CapitalAccountView): boolean {
   return account.owner === null || account.owner.isMe;
@@ -112,7 +118,8 @@ function canEdit(account: CapitalAccountView): boolean {
 
 export function CapitalAccountSection() {
   const t = useTranslations("assets.subcategoryPage.capital");
-  const { accounts, total, totalPme, currency, benchmark, isLoading } = useCapitalAccounts();
+  const { accounts, total, totalPme, currency, benchmark, staleMonths, isLoading } =
+    useCapitalAccounts();
   const [selectedId, setSelectedId] = useState<string>(ALL);
   const [dialog, setDialog] = useState<Omit<CapitalFlowDialogProps, "open" | "onOpenChange"> | null>(
     null,
@@ -156,7 +163,7 @@ export function CapitalAccountSection() {
           </SelectContent>
         </Select>
         <div className="flex flex-wrap items-center gap-2">
-          {metrics?.isStale && <StaleBadge navDate={metrics.navDate} />}
+          {metrics?.isStale && <StaleBadge navDate={metrics.navDate} months={staleMonths} />}
           {selected && canEdit(selected) && (
             <Button size="sm" onClick={() => openAdd(selected)}>
               <Plus className="me-2 h-4 w-4" />
@@ -176,6 +183,18 @@ export function CapitalAccountSection() {
 
       {metrics?.paidInSource === "costBasis" && (
         <Notice>{t(selected ? "costBasisFallback" : "costBasisFallbackTotal")}</Notice>
+      )}
+      {selected && hasDistributionsWithoutPaidIn(selected.metrics) && (
+        <Notice>{t("distributionsWithoutPaidIn")}</Notice>
+      )}
+      {!selected && accounts.some((a) => hasDistributionsWithoutPaidIn(a.metrics)) && (
+        <Notice>
+          {t(
+            metrics && metrics.paidIn > 0
+              ? "distributionsWithoutPaidInTotal"
+              : "distributionsWithoutPaidIn",
+          )}
+        </Notice>
       )}
       {!selected && accounts.some((a) => a.toDisplay === null) && (
         <Notice>{t("unpricedLeftOut")}</Notice>
@@ -207,6 +226,7 @@ export function CapitalAccountSection() {
         <InvestmentsTable
           accounts={accounts}
           currency={currency}
+          staleMonths={staleMonths}
           isLoading={isLoading}
           onSelect={setSelectedId}
         />
@@ -232,7 +252,7 @@ function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
-function StaleBadge({ navDate }: { navDate: string | null }) {
+function StaleBadge({ navDate, months }: { navDate: string | null; months: number }) {
   const t = useTranslations("assets.subcategoryPage.capital");
   const format = useFormatter();
   return (
@@ -241,7 +261,7 @@ function StaleBadge({ navDate }: { navDate: string | null }) {
       className="gap-1 border-amber-500/50 text-amber-600 dark:text-amber-400"
       title={
         navDate
-          ? t("staleHint", { date: format.dateTime(dayDate(navDate), "dateOnly") })
+          ? t("staleHint", { date: format.dateTime(dayDate(navDate), "dateOnly"), months })
           : undefined
       }
     >
@@ -278,7 +298,9 @@ function CapitalKpis({
   const multiple = useMultiple();
   const money = (value: number) => formatCurrency(value, currency);
   const m = metrics;
-  const noPaidIn = t("kpis.noPaidIn");
+  const noPaidIn = t(
+    m && hasDistributionsWithoutPaidIn(m) ? "kpis.noPaidInWithDistributions" : "kpis.noPaidIn",
+  );
   const percent = (value: number) => formatPercent(value * 100, true, 1, 1);
 
   const cards: {
@@ -386,11 +408,13 @@ function CapitalKpis({
 function InvestmentsTable({
   accounts,
   currency,
+  staleMonths,
   isLoading,
   onSelect,
 }: {
   accounts: CapitalAccountView[];
   currency: InvestmentCurrency;
+  staleMonths: number;
   isLoading: boolean;
   onSelect: (assetId: string) => void;
 }) {
@@ -435,7 +459,7 @@ function InvestmentsTable({
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{a.name}</span>
-                        {m.isStale && <StaleBadge navDate={m.navDate} />}
+                        {m.isStale && <StaleBadge navDate={m.navDate} months={staleMonths} />}
                         {m.paidInSource === "costBasis" && (
                           <Badge variant="secondary">{t("fromCostBasis")}</Badge>
                         )}

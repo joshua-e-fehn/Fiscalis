@@ -3,6 +3,8 @@ import {
   REFERENCE_TER,
   feeProjection,
   fundCostSummary,
+  resolveTer,
+  validateTer,
 } from "./fundCosts";
 
 describe("fundCostSummary", () => {
@@ -85,5 +87,29 @@ describe("feeProjection", () => {
     const [p] = feeProjection({ value: 1_000, ter: 0.01, grossReturn: -1.5, years: [5] });
     expect(p.atCurrentTer).toBe(0);
     expect(p.withoutFees).toBe(0);
+  });
+});
+
+describe("resolveTer (ENG-375)", () => {
+  it("prefers the user's TER over Yahoo's", () => {
+    expect(resolveTer(0.002, 0.0007)).toEqual({ ter: 0.0007, source: "user" });
+    expect(resolveTer(0.002, undefined)).toEqual({ ter: 0.002, source: "yahoo" });
+    expect(resolveTer(null, 0)).toEqual({ ter: 0, source: "user" });
+  });
+
+  it("is unknown, never 0, without a plausible TER", () => {
+    expect(resolveTer(null, null)).toEqual({ ter: null, source: null });
+    expect(resolveTer(0.5, undefined)).toEqual({ ter: null, source: null });
+    expect(resolveTer(undefined, Number.NaN)).toEqual({ ter: null, source: null });
+  });
+});
+
+describe("validateTer", () => {
+  it("accepts 0 up to below 10%", () => {
+    expect(validateTer(0)).toBeNull();
+    expect(validateTer(0.0022)).toBeNull();
+    expect(validateTer(0.1)).toBe("terInvalid");
+    expect(validateTer(-0.001)).toBe("terInvalid");
+    expect(validateTer(Number.POSITIVE_INFINITY)).toBe("terInvalid");
   });
 });

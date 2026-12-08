@@ -74,7 +74,16 @@
     "byProvider": "Aufteilung nach Anbieter",
     "empty": "Noch keine Bestände",
     "other": "Sonstige (<2 %)",
-    "otherShort": "Sonstige"
+    "otherShort": "Sonstige",
+    "bySector": "Aufteilung nach Sektor",
+    "byCountry": "Aufteilung nach Land",
+    "splitBy": "Aufteilen nach",
+    "dimensions": {
+      "position": "Position",
+      "provider": "Anbieter",
+      "sector": "Sektor",
+      "country": "Land"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "Wertentwicklung des Portfolios",
@@ -141,7 +150,8 @@
     "shown": "{count, plural, one {# Position angezeigt} other {# Positionen angezeigt}}",
     "total": "Gesamt: {amount}",
     "costFxEstimated": "(geschätzt)",
-    "costFxEstimatedHint": "Kosten zum heutigen Wechselkurs umgerechnet: die Kaufdaten sind unbekannt"
+    "costFxEstimatedHint": "Kosten zum heutigen Wechselkurs umgerechnet: die Kaufdaten sind unbekannt",
+    "accountLevel": "Kontostand – keine Positionsdetails"
   },
   "cashHoldings": {
     "bankAccount": "Bankkonto",

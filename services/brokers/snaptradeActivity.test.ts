@@ -8,6 +8,27 @@ import {
 } from "./snaptradeActivity";
 
 describe("mapSnaptradeActivity", () => {
+  it("stores the security's type and an option's contract (ENG-400)", () => {
+    const base = { id: "a", trade_date: "2026-11-10", type: "SELL", amount: 10 };
+    expect(
+      mapSnaptradeActivity({ ...base, symbol: { symbol: "VWCE", type: { code: "et" } } }, "EUR"),
+    ).toMatchObject({ symbol: "VWCE", assetType: "etf" });
+    expect(
+      mapSnaptradeActivity(
+        {
+          ...base,
+          type: "OPTIONEXPIRATION",
+          symbol: null,
+          option_symbol: { ticker: "AAPL  250117C00150000" },
+        },
+        "USD",
+      ),
+    ).toMatchObject({ assetType: "option", optionSymbol: "AAPL  250117C00150000" });
+    const untyped = mapSnaptradeActivity({ ...base, symbol: { symbol: "SAP" } }, "EUR")!;
+    expect("assetType" in untyped).toBe(false);
+    expect("optionSymbol" in untyped).toBe(false);
+  });
+
   it("maps a trade with its symbol, units, price and signed amount", () => {
     expect(
       mapSnaptradeActivity(

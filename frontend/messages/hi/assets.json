@@ -72,7 +72,27 @@
         "accumulating": "संचयी",
         "distributing": "वितरक"
       },
-      "source": "TER, वितरण प्रकार और फ़ंड हाउस Yahoo Finance से, हर सप्ताह अपडेट। अनुपलब्ध TER को अज्ञात दिखाया जाता है, कभी 0 नहीं।"
+      "source": "TER, वितरण प्रकार और फ़ंड हाउस Yahoo Finance से, हर सप्ताह अपडेट। अनुपलब्ध TER को अज्ञात दिखाया जाता है, कभी 0 नहीं।",
+      "enterTer": "TER दर्ज करें",
+      "editTer": "TER बदलें",
+      "terSource": {
+        "user": "आपका",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "आपके द्वारा दर्ज TER, Yahoo के बजाय उपयोग होता है",
+        "yahoo": "Yahoo Finance से TER"
+      },
+      "terDialog": {
+        "title": "फ़ंड TER",
+        "description": "{name} का प्रति वर्ष कुल व्यय अनुपात। यह इस सिक्योरिटी के लिए सभी सिंक और ब्रोकर में रखा जाता है और Yahoo के बजाय उपयोग होता है।",
+        "label": "प्रति वर्ष TER (%)",
+        "yahooHint": "Yahoo {ter} बताता है।",
+        "noYahooHint": "Yahoo इस फ़ंड का कोई TER नहीं बताता। यह फ़ंड की फ़ैक्टशीट या KID में मिलता है।",
+        "reset": "Yahoo का TER उपयोग करें",
+        "saved": "{name} के लिए TER सहेजा गया",
+        "cleared": "{name} फिर से Yahoo का TER उपयोग करता है"
+      }
     },
     "activity": {
       "summary": {
@@ -104,7 +124,9 @@
       "noRate": "इस तारीख की कोई विनिमय दर नहीं",
       "fee": "शुल्क {amount}",
       "valuation": "मूल्यांकन",
-      "firstValuation": "पहला मूल्यांकन"
+      "firstValuation": "पहला मूल्यांकन",
+      "loadMore": "और लोड करें",
+      "loadingMore": "लोड हो रहा है…"
     },
     "concentration": {
       "tab": "संकेंद्रण",
@@ -125,7 +147,7 @@
       "positions": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}}",
       "nextTitle": "अगली एक्सपायरी",
       "noUpcoming": "कोई आगामी नहीं",
-      "soonTitle": "{days} दिनों में एक्सपायर होने वाले",
+      "soonTitle": "{days, plural, one {# दिन} other {# दिनों}} में एक्सपायर होने वाले",
       "today": "आज एक्सपायर",
       "inDays": "{days, plural, one {# दिन में} other {# दिनों में}}",
       "expiredAgo": "{days, plural, one {# दिन पहले एक्सपायर} other {# दिन पहले एक्सपायर}}",
@@ -139,12 +161,25 @@
         "strike": "स्ट्राइक",
         "side": "पोज़िशन",
         "contracts": "कॉन्ट्रैक्ट",
-        "value": "मूल्य"
+        "value": "मूल्य",
+        "underlyingPrice": "अंडरलाइंग मूल्य",
+        "moneyness": "मनीनेस",
+        "distance": "स्ट्राइक तक",
+        "intrinsic": "आंतरिक मूल्य"
       },
       "call": "कॉल",
       "put": "पुट",
       "long": "लॉन्ग",
-      "short": "शॉर्ट"
+      "short": "शॉर्ट",
+      "assignmentTitle": "असाइनमेंट जोखिम",
+      "assignmentWarning": "{count, plural, one {# बेचा गया कॉन्ट्रैक्ट} other {# बेचे गए कॉन्ट्रैक्ट}} इन द मनी हैं और {days} दिनों के भीतर समाप्त होते हैं: समाप्ति पर असाइनमेंट की अपेक्षा करें, अमेरिकी शैली के ऑप्शन में पहले भी।",
+      "assignmentBadge": "असाइनमेंट जोखिम",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "मनीनेस Yahoo Finance से अंडरलाइंग के अंतिम मूल्य पर आधारित है, जो हर कुछ घंटों में अपडेट होता है। एट द मनी: स्ट्राइक के 1% के भीतर। आंतरिक मूल्य प्रति कॉन्ट्रैक्ट 100 शेयर मानता है; शॉर्ट पोज़िशन के लिए यह दिखाता है कि एक्सरसाइज़ की लागत क्या होगी। असाइनमेंट जोखिम: समाप्ति से {days} दिनों के भीतर शॉर्ट और इन द मनी।"
     },
     "insights": {
       "label": "सूचनाएँ",
@@ -152,7 +187,12 @@
       "missingCostBasisAll": "{count, plural, one {इस पोज़िशन की} other {इन # पोज़िशनों की}} लागत ज्ञात नहीं है, इसलिए अभी दिखाने के लिए कोई लाभ/हानि नहीं है।",
       "stalePrice": "{count, plural, one {# पोज़िशन का} other {# पोज़िशनों का}} भाव {days, plural, one {# दिन} other {# दिनों}} से अपडेट नहीं हुआ है। कनेक्शन जाँचो।",
       "staleValuation": "{count, plural, one {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराना है} other {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराने हैं}}। एक ताज़ा मूल्यांकन जोड़ो।",
-      "concentration": "{name} इस उप-श्रेणी का {share, number, percent} है।"
+      "concentration": "{name} इस उप-श्रेणी का {share, number, percent} है।",
+      "optionsExpiring": "{count, plural, one {# ऑप्शन कॉन्ट्रैक्ट} other {# ऑप्शन कॉन्ट्रैक्ट}} {days, plural, one {# दिन} other {# दिनों}} के भीतर एक्सपायर हो रहे हैं, पहला {soonest, plural, =0 {आज} one {# दिन में} other {# दिनों में}}।",
+      "etfOverlap": "{first} और {second} की टॉप 10 होल्डिंग्स में {overlap, number, percent} साझा है।",
+      "etfOverlapMore": "{first} और {second} की टॉप 10 होल्डिंग्स में {overlap, number, percent} साझा है, और {more, plural, one {# और जोड़ी} other {# और जोड़ियाँ}} भी ओवरलैप करती हैं।",
+      "highTer": "इन फ़ंड्स की औसत लागत {ter, number, ::percent .00#} प्रति वर्ष है (लगभग {fees} प्रति वर्ष), जो तुम्हारी {threshold, number, ::percent .00#} सीमा से अधिक है।",
+      "terUnknown": "{count, plural, one {# फ़ंड की} other {# फ़ंड्स की}} फ़ीस अज्ञात है, इसलिए लागत में मूल्य का {share, number, percent} शामिल नहीं है।"
     },
     "capital": {
       "tab": "पूंजी",
@@ -165,13 +205,13 @@
       "unpricedLeftOut": "जिस मुद्रा की विनिमय दर नहीं है, उसमें किए निवेश कुल में शामिल नहीं हैं।",
       "unconvertedFlows": "{count, plural, one {# नकदी प्रवाह की तारीख के लिए कोई विनिमय दर नहीं है, इसलिए वह शामिल नहीं है।} other {# नकदी प्रवाहों की तारीख के लिए कोई विनिमय दर नहीं है, इसलिए वे शामिल नहीं हैं।}}",
       "stale": "पुराना मूल्यांकन",
-      "staleHint": "नवीनतम मूल्यांकन {date} का है, 12 महीने से अधिक पुराना।",
+      "staleHint": "नवीनतम मूल्यांकन {date} का है, {months, plural, one {# महीने} other {# महीनों}} से अधिक पुराना।",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "शुद्ध IRR",
+        "irr": "IRR",
         "paidIn": "चुकाई गई पूंजी",
         "tvpiCaption": "कुल मूल्य {value}",
         "dpiCaption": "वितरित {value}",
@@ -183,7 +223,8 @@
         "pme": "PME",
         "pmeCaption": "{benchmark} के मुकाबले Kaplan-Schoar; PME IRR {pmeIrr}",
         "pmeCaptionNoIrr": "{benchmark} के मुकाबले Kaplan-Schoar",
-        "noPme": "इन तिथियों के लिए कोई सूचकांक मूल्य नहीं"
+        "noPme": "इन तिथियों के लिए कोई सूचकांक मूल्य नहीं",
+        "noPaidInWithDistributions": "मापने के लिए कैपिटल कॉल जोड़ें"
       },
       "investments": "निवेश",
       "columns": {
@@ -239,7 +280,9 @@
           "jCurve": "वितरण घटा कॉल: पूंजी चुकाने के दौरान यह गिरता है और लौटने पर बढ़ता है।",
           "valuations": "प्रत्येक मूल्यांकन पर शुद्ध परिसंपत्ति मूल्य, चुकाई गई पूंजी के मुकाबले।"
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "वितरण दर्ज हैं, पर कोई कैपिटल कॉल या खरीद मूल्य नहीं: चुकाई गई पूंजी के बिना उन्हें मापने का कोई आधार नहीं है। मल्टीपल और IRR देखने के लिए कैपिटल कॉल जोड़ें।",
+      "distributionsWithoutPaidInTotal": "कुछ निवेशों में वितरण हैं, पर कोई कैपिटल कॉल या खरीद मूल्य नहीं: वे मल्टीपल और IRR में शामिल नहीं हैं।"
     },
     "lookThrough": {
       "caveat": "केवल हर ETF की शीर्ष 10 होल्डिंग्स पर आधारित (Yahoo Finance): यह न्यूनतम है, पूरा एक्सपोज़र नहीं।",
@@ -271,7 +314,90 @@
         "industrials": "औद्योगिक",
         "energy": "ऊर्जा",
         "healthcare": "स्वास्थ्य सेवा"
+      },
+      "unknownGroup": "अज्ञात"
+    },
+    "sectorExposure": {
+      "title": "सेक्टर एक्सपोज़र",
+      "description": "आपके शेयरों के सेक्टर और आपके ETF का सेक्टर लुक-थ्रू, मूल्य के अनुसार",
+      "descriptionStocksOnly": "मूल्य के अनुसार आपके शेयरों के सेक्टर; आपका कोई ETF सेक्टर भार नहीं बताता",
+      "empty": "इन होल्डिंग्स के लिए Yahoo से अभी कोई सेक्टर डेटा नहीं है।",
+      "direct": "शेयर",
+      "viaFunds": "ETF के ज़रिए",
+      "split": "शेयर {direct}, ETF के ज़रिए {viaFunds}",
+      "unclassified": "बिना ज्ञात सेक्टर वाला {value} ({share}) नहीं दिखाया गया।"
+    },
+    "holdings": {
+      "shownOfTotal": "{total, plural, one {# होल्डिंग} other {# होल्डिंग्स}} में से {shown}",
+      "shown": "{count, plural, one {# होल्डिंग दिखाई गई} other {# होल्डिंग्स दिखाई गईं}}",
+      "searchPlaceholder": "नाम, ISIN, ब्रोकर या खाता खोजें...",
+      "broker": "ब्रोकर",
+      "allBrokers": "सभी ब्रोकर",
+      "account": "खाता",
+      "allAccounts": "सभी खाते",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "बिना नाम का खाता",
+      "noMatch": "इन फ़िल्टर से कोई होल्डिंग मेल नहीं खाती।",
+      "weight": "भार",
+      "expand": "खाते दिखाएँ",
+      "collapse": "खाते छिपाएँ",
+      "details": "विवरण",
+      "accounts": "{count, plural, one {# खाता} other {# खाते}}",
+      "ofHolding": "होल्डिंग का {share}",
+      "partialProfitLoss": "(आंशिक)",
+      "partialProfitLossHint": "केवल ज्ञात लागत वाली पोज़िशन का लाभ/हानि",
+      "costSource": {
+        "broker": "ब्रोकर द्वारा बताया गया",
+        "brokerFxEstimated": "ब्रोकर, आज की विनिमय दर पर",
+        "trades": "सिंक किए गए ट्रेड का औसत",
+        "manual": "आपके द्वारा दर्ज",
+        "unknown": "अज्ञात"
+      },
+      "drawer": {
+        "value": "सभी खातों में मूल्य",
+        "profitLoss": "अप्राप्त",
+        "profitLossPartial": "अप्राप्त, ज्ञात लागत वाली पोज़िशन",
+        "summary": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}} में {quantity} यूनिट",
+        "positions": "खाते के अनुसार पोज़िशन",
+        "quantity": "मात्रा",
+        "cost": "लागत आधार",
+        "costSource": "लागत का स्रोत",
+        "lastSync": "अंतिम सिंक",
+        "details": "प्रतिभूति विवरण",
+        "ter": "TER",
+        "distribution": "संचय/वितरण",
+        "family": "फ़ंड हाउस",
+        "sector": "सेक्टर",
+        "industry": "उद्योग",
+        "country": "देश",
+        "metadataSource": "Yahoo Finance से, साप्ताहिक रूप से अपडेट।",
+        "activity": "हाल की गतिविधि",
+        "noActivity": "इस प्रतिभूति का अभी कोई लेन-देन नहीं।",
+        "activityHint": "नवीनतम {count} लेन-देन; गतिविधि टैब में सभी हैं।"
       }
+    },
+    "dividends": {
+      "receivedTitle": "लाभांश, पिछले 12 महीने",
+      "receivedCaption": "{count, plural, =0 {कोई भुगतान दर्ज नहीं} one {# भुगतान} other {# भुगतान}}",
+      "receivedLeftOut": "{count, plural, one {# भुगतान} other {# भुगतान}}, विनिमय दर के बिना {leftOut} शामिल नहीं",
+      "forwardTitle": "अपेक्षित, अगले 12 महीने",
+      "forwardCaption": "धारित शेयर × वार्षिक लाभांश",
+      "coverage": "मूल्य के {share} को कवर करता है; बाकी का लाभांश ज्ञात नहीं",
+      "yieldTitle": "अपेक्षित लाभांश प्रतिफल",
+      "yieldCaption": "अपेक्षित लाभांश ÷ कवर की गई पोज़िशनों का मूल्य",
+      "unknown": "अज्ञात",
+      "upcomingTitle": "आगामी लाभांश",
+      "upcomingDescription": "आपकी पोज़िशनों की अगली एक्स-डिविडेंड और भुगतान तिथियाँ",
+      "upcomingEmpty": "इन पोज़िशनों के लिए कोई लाभांश घोषित नहीं है।",
+      "earned": "अर्जित",
+      "columns": {
+        "security": "प्रतिभूति",
+        "exDate": "एक्स-डिविडेंड",
+        "payDate": "भुगतान",
+        "amount": "अपेक्षित"
+      },
+      "estimateNote": "लाभांश और तिथियाँ Yahoo Finance से। अपेक्षित राशि = धारित शेयर × प्रति शेयर अंतिम लाभांश, कर से पहले; प्राप्त लाभांश वे हैं जिनकी सूचना आपका ब्रोकर देता है।"
     }
   },
   "realEstate": {
@@ -327,7 +453,8 @@
         "dividend": "लाभांश",
         "interest": "ब्याज",
         "fee": "शुल्क"
-      }
+      },
+      "searchPlaceholder": "प्रतीक या प्रकार से खोजें"
     },
     "allocation": {
       "title": "पोज़िशन के अनुसार आवंटन",

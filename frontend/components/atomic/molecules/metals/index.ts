@@ -25,11 +25,10 @@ export { HoldingsGroupedView } from "./HoldingsGroupedView";
 export { MetalsLargestHoldingsCard } from "./MetalsLargestHoldingsCard";
 
 // Transaction components
-export { TransactionRow, type Transaction } from "./TransactionRow";
-export { TransactionList } from "./TransactionList";
-export { TransactionSummary } from "./TransactionSummary";
+// (listed by the generic ActivityList, molecules/activity)
 export {
-  TransactionFilters,
-  type TransactionTypeFilter,
-  type MetalTypeFilter,
-} from "./TransactionFilters";
+  TransactionRow,
+  TRANSACTION_TYPES,
+  type Transaction,
+} from "./TransactionRow";
+export { useTransactionSummary } from "./TransactionSummary";

@@ -174,6 +174,8 @@
     "valuationInvalidDate": "Введи корректную дату.",
     "valuationDateInFuture": "Дата не может быть в будущем.",
     "valuationRateInvalid": "Введи годовую ставку от -100 % до 100 %.",
+    "terNotSupported": "TER можно указать только для ETF или фонда.",
+    "terInvalid": "Укажите TER от 0% до менее чем 10%.",
     "planConnectionLimit": "Тариф Free включает до {max} подключений. Перейди на Pro, чтобы подключить больше, или сначала удали одно из них.",
     "planApiKeysRequirePro": "API-ключи входят в Pro. Перейди на Pro, чтобы создать ключ.",
     "planPiesRequirePro": "Пироги входят в Pro. Перейди на Pro, чтобы создать пирог.",

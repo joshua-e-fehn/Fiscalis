@@ -6,19 +6,22 @@
  * config and the subcategory's data; none knows which category it is in.
  */
 
-import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import {
   InsightsRow,
   InvestmentDashboardSection,
   PositionsAllocationChart,
-  UnifiedPositionsTable,
 } from "@/components/atomic/molecules/investments";
+import { SubcategoryHoldingsTable } from "./SubcategoryHoldingsTable";
 import { CapitalAccountSection } from "@/components/atomic/molecules/privateEquity/CapitalAccountSection";
 import type { SubcategoryPageConfig } from "@/lib/config/subcategoryPages";
 import {
   useSubcategoryInsights,
   type SubcategorySummaryResult,
 } from "@/hooks/convex/subcategorySummary";
+import { useSubcategoryDividends } from "@/hooks/convex/dividends";
+import type { ActivitySubcategory } from "@/../services/portfolio/activity";
+import { DividendFigures, UpcomingDividendsCard } from "./SubcategoryDividends";
 
 export interface SubcategoryTabProps {
   config: SubcategoryPageConfig;
@@ -28,8 +31,42 @@ export interface SubcategoryTabProps {
 /** Largest holdings listed on the Overview; Holdings lists all of them */
 const OVERVIEW_HOLDINGS = 5;
 
-/** KPIs, the insights, the allocation and the largest holdings. */
-export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
+/**
+ * KPIs, the insights, the allocation and the largest holdings; with
+ * `dividends` in the config also the dividend figures and calendar
+ * (SubcategoryDividends.tsx, ENG-378).
+ */
+export function SubcategoryOverviewTab(props: SubcategoryTabProps) {
+  return props.config.dividends ? (
+    <DividendsOverview {...props} />
+  ) : (
+    <OverviewBody {...props} />
+  );
+}
+
+/** The Overview with the dividend figures below the KPIs and the calendar below the charts. */
+function DividendsOverview(props: SubcategoryTabProps) {
+  const { config, data } = props;
+  const dividends = useSubcategoryDividends(
+    config.slug as ActivitySubcategory,
+    data.positions,
+    data.isLoading,
+  );
+  return (
+    <OverviewBody
+      {...props}
+      belowKpis={<DividendFigures dividends={dividends} />}
+      belowCharts={<UpcomingDividendsCard dividends={dividends} />}
+    />
+  );
+}
+
+function OverviewBody({
+  config,
+  data,
+  belowKpis,
+  belowCharts,
+}: SubcategoryTabProps & { belowKpis?: ReactNode; belowCharts?: ReactNode }) {
   const insights = useSubcategoryInsights(config.insights, data);
   return (
     <InvestmentDashboardSection
@@ -44,7 +81,13 @@ export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
       }}
       maxHoldingsPerSubcategory={OVERVIEW_HOLDINGS}
       showBenchmark={config.benchmark}
-      customContentBelowKPIs={<InsightsRow insights={insights} />}
+      customContentBelowKPIs={
+        <>
+          {belowKpis}
+          <InsightsRow insights={insights} currency={data.currency} />
+        </>
+      }
+      customContentBelowCharts={belowCharts}
       customAllocationChart={
         <PositionsAllocationChart
           positions={data.positions}
@@ -56,18 +99,12 @@ export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
   );
 }
 
-/** Every position of the subcategory, with search, sort and row menus. */
-export function SubcategoryHoldingsTab({ config }: SubcategoryTabProps) {
-  const t = useTranslations("assets.subcategoryPage");
-  return (
-    <UnifiedPositionsTable
-      category={config.category}
-      subcategory={config.slug}
-      emptyHint={
-        config.entry === "manual" ? t("emptyManual") : t("emptyBroker")
-      }
-    />
-  );
+/**
+ * Every position of the subcategory, one row per security across brokers
+ * and accounts, with a drawer per row (ENG-382, SubcategoryHoldingsTable).
+ */
+export function SubcategoryHoldingsTab(props: SubcategoryTabProps) {
+  return <SubcategoryHoldingsTable {...props} />;
 }
 
 /**

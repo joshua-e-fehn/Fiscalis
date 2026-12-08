@@ -8,7 +8,8 @@
  * and sectors are Yahoo's (convex/securityMetadata.ts).
  *
  * Every holding figure is over each ETF's top 10 only, and is labelled so:
- * it is a lower bound, never the full exposure.
+ * it is a lower bound, never the full exposure. Share classes of one
+ * issuer (GOOGL / GOOG) are one holding (services/portfolio/issuers.ts).
  */
 
 import { useMemo } from "react";
@@ -30,8 +31,10 @@ import {
   TableRow,
 } from "@/components/ui/shadcn/table";
 import { Skeleton } from "@/components/ui/shadcn/skeleton";
+import { cn } from "@/lib/utils";
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
 import type { PositionMetadata } from "@/hooks/convex/securityMetadata";
+import { useSectorName } from "@/hooks/securityLabels";
 import type { SubcategoryPosition } from "@/hooks/convex/subcategorySummary";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import {
@@ -47,24 +50,16 @@ const TOP_UNDERLYING = 15;
 const TOP_SECTORS = 8;
 /** An overlap this large is a full-strength heatmap cell */
 const OVERLAP_SCALE = 0.3;
+/**
+ * The strongest cell's opacity. The colour is a chart token, defined for
+ * both themes (app/globals.css); kept translucent over the card so the
+ * foreground text stays readable in light and dark mode.
+ */
+const MAX_HEAT_ALPHA = 0.55;
 
-/** Yahoo's sector keys with a translation (assets.subcategoryPage.lookThrough.sectors). */
-const SECTOR_KEYS = [
-  "realestate",
-  "consumer_cyclical",
-  "basic_materials",
-  "consumer_defensive",
-  "technology",
-  "communication_services",
-  "financial_services",
-  "utilities",
-  "industrials",
-  "energy",
-  "healthcare",
-] as const;
-type SectorKey = (typeof SECTOR_KEYS)[number];
-const isSectorKey = (key: string): key is SectorKey =>
-  (SECTOR_KEYS as readonly string[]).includes(key);
+/** A heatmap cell's background for an overlap 0..1. */
+const heatColor = (overlap: number) =>
+  `hsl(var(--chart-2) / ${(Math.min(1, overlap / OVERLAP_SCALE) * MAX_HEAT_ALPHA).toFixed(3)})`;
 
 const share = (weight: number) => formatPercent(weight * 100, false, 1, 2);
 
@@ -106,8 +101,7 @@ export function EtfLookThroughSection({
     return (key: string) => labels.get(key) ?? key;
   }, [positions]);
 
-  const sectorName = (key: string) =>
-    isSectorKey(key) ? t(`sectors.${key}`) : key.replace(/_/g, " ");
+  const sectorName = useSectorName();
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
 
@@ -140,11 +134,13 @@ export function EtfLookThroughSection({
               </TableHeader>
               <TableBody>
                 {lookThrough.holdings.slice(0, TOP_UNDERLYING).map((h) => (
-                  <TableRow key={h.symbol}>
+                  <TableRow key={h.key}>
                     <TableCell>
                       <div className="flex flex-col">
                         <span className="font-medium">{h.name}</span>
-                        <span className="text-xs text-muted-foreground">{h.symbol}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {h.symbols.join(" · ")}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-end font-mono text-sm">{share(h.weight)}</TableCell>
@@ -197,14 +193,11 @@ export function EtfLookThroughSection({
                         {matrix.cells[i].map((overlap, j) => (
                           <td
                             key={matrix.keys[j]}
-                            className="h-10 min-w-14 rounded p-1 text-center font-mono"
-                            style={
-                              i === j
-                                ? undefined
-                                : {
-                                    backgroundColor: `hsl(var(--primary) / ${Math.min(1, overlap / OVERLAP_SCALE) * 0.6})`,
-                                  }
-                            }
+                            className={cn(
+                              "h-10 min-w-14 rounded p-1 text-center font-mono text-foreground",
+                              i === j && "bg-muted text-muted-foreground",
+                            )}
+                            style={i === j ? undefined : { backgroundColor: heatColor(overlap) }}
                           >
                             {i === j ? "—" : share(overlap)}
                           </td>

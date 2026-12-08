@@ -13,8 +13,9 @@
  * - DPI = distributed / paid-in (realised), RVPI = NAV / paid-in
  *   (unrealised), TVPI = (distributed + NAV) / paid-in = DPI + RVPI;
  * - unfunded commitment = commitment − paid-in, never below 0;
- * - net IRR: the XIRR of the calls (out), the distributions (in) and the
- *   NAV as if paid out on its date;
+ * - IRR: the XIRR of the calls (out), the distributions (in) and the NAV
+ *   as if paid out on its date. It is the investor's IRR on the amounts
+ *   recorded; no fee or carry is modelled, so it is not labelled net;
  * - the J-curve: the cumulative net cash flow (distributions − calls) over
  *   time, which dips while capital is called and climbs as it comes back,
  *   with the NAV beside it;
@@ -30,15 +31,27 @@
  *
  * Every amount of one account is in one currency (the asset's own; flows in
  * another currency are converted at their date's rate before they get
- * here, convex/privateEquity.ts). The ratios and the IRR do not depend on
- * the currency; a portfolio total takes accounts already scaled into one
- * currency (scaleCapitalAccountInput).
+ * here, convex/manualAssets.ts capitalAccountsView). The ratios and the IRR
+ * of one account do not depend on the currency. A portfolio total pools
+ * accounts in several currencies: each flow is converted at the rate of its
+ * own date (capitalAccountInBase, then convertCapitalAccountInput), so an
+ * exchange rate move after a call is not taken for a return.
+ *
+ * The same capital account feeds the portfolio snapshots (ENG-406): a
+ * private-equity holding records its net contributed capital
+ * (netContributedCapital), and the change of it between two snapshots is
+ * that holding's exact external flow (aggregate.ts holdingNetFlow), so a
+ * distribution is money out, never a loss, and a call money in, never a
+ * gain.
  *
  * Framework-free: imported by Convex functions, the app and vitest.
  */
 
 import { addMonthsClamped, formatIsoDate, parseIsoDate } from "../contracts/calendar";
+import type { ToBaseAmount } from "../finance/metalsLedger";
 import type { UserErrorCode } from "../i18n/userErrorCodes";
+import type { ToBaseOn } from "./flows";
+import { STALE_VALUATION_MONTHS } from "./insights";
 import {
   isIsoDate,
   latestValuation,
@@ -302,24 +315,38 @@ export interface CapitalAccountMetrics {
   rvpi: number | null;
   /** (distributed + NAV) / paid-in */
   tvpi: number | null;
-  /** Net IRR as a fraction (0.12 = 12 % a year); null when undefined */
+  /** IRR as a fraction (0.12 = 12 % a year); null when undefined */
   irr: number | null;
   /** For a total: "costBasis" when any account fell back to its cost basis */
   paidInSource: PaidInSource;
-  /** The NAV (any account's, for a total) is more than 12 months old */
+  /**
+   * The NAV (any account's, for a total) is older than the stale-valuation
+   * months (STALE_VALUATION_MONTHS unless the user set their own)
+   */
   isStale: boolean;
   /** Cumulative cash flows and NAV over time, oldest first */
   jCurve: JCurvePoint[];
 }
 
-/** How old a NAV may get before it is flagged, in months. */
-export const STALE_VALUATION_MONTHS = 12;
-
-/** Whether a NAV dated `navDate` is more than 12 months old on `today`. */
-export function isValuationStale(navDate: string | null, today: string): boolean {
+/**
+ * Whether a NAV dated `navDate` is more than `months` old on `today`: the
+ * user's stale-valuation months, the same limit as the stale-valuation
+ * insight (insights.ts STALE_VALUATION_MONTHS by default).
+ */
+export function isValuationStale(
+  navDate: string | null,
+  today: string,
+  months: number = STALE_VALUATION_MONTHS,
+): boolean {
   const day = parseIsoDate(today);
   if (!navDate || !day) return false;
-  return navDate < formatIsoDate(addMonthsClamped(day, -STALE_VALUATION_MONTHS));
+  return navDate < formatIsoDate(addMonthsClamped(day, -months));
+}
+
+/** How capital account metrics are measured. */
+export interface CapitalAccountOptions {
+  /** A NAV older than this many months is stale (default 12) */
+  staleMonths?: number;
 }
 
 /** The account's flows and where its paid-in comes from (the cost basis fallback). */
@@ -420,6 +447,7 @@ function accountCashFlows(input: CapitalAccountInput): PmeCashFlow[] {
 export function pooledCapitalAccountMetrics(
   inputs: readonly CapitalAccountInput[],
   today: string,
+  options?: CapitalAccountOptions,
 ): CapitalAccountMetrics {
   let paidIn = 0;
   let distributed = 0;
@@ -458,7 +486,7 @@ export function pooledCapitalAccountMetrics(
     if (latest) {
       nav += latest.value;
       if (navDate === null || latest.date < navDate) navDate = latest.date;
-      if (isValuationStale(latest.date, today)) isStale = true;
+      if (isValuationStale(latest.date, today, options?.staleMonths)) isStale = true;
       if (measured) measuredNav += latest.value;
     }
 
@@ -491,25 +519,117 @@ export function pooledCapitalAccountMetrics(
 export function capitalAccountMetrics(
   input: CapitalAccountInput,
   today: string,
+  options?: CapitalAccountOptions,
 ): CapitalAccountMetrics {
-  return pooledCapitalAccountMetrics([input], today);
+  return pooledCapitalAccountMetrics([input], today, options);
+}
+
+/**
+ * The account converted into another currency: each flow at the rate of
+ * its own date (`flowRate`, units of the target per unit of the account's
+ * currency), the cost basis, which stands in for paid-in dated at the
+ * first valuation, at that date's rate; the valuations and the commitment
+ * at `valueRate`, the rate net worth values the asset at. Pooled accounts
+ * so converted measure the money as it was actually paid and received.
+ */
+export function convertCapitalAccountInput(
+  input: CapitalAccountInput,
+  flowRate: (date: string) => number,
+  valueRate: number,
+): CapitalAccountInput {
+  const first = firstValuationDate(input.valuations);
+  return {
+    valuations: input.valuations.map((v) => ({ date: v.date, value: v.value * valueRate })),
+    flows: input.flows.map((f) => ({ ...f, amount: f.amount * flowRate(f.date) })),
+    commitment: input.commitment != null ? input.commitment * valueRate : input.commitment,
+    costBasis:
+      input.costBasis != null
+        ? input.costBasis * (first ? flowRate(first) : valueRate)
+        : input.costBasis,
+  };
 }
 
 /**
  * The account with every amount multiplied by `factor`: into the base or
- * the display currency, so accounts in different currencies can be
- * pooled. Ratios and the IRR are unchanged by it.
+ * the display currency at one rate. Ratios and the IRR are unchanged by it.
  */
 export function scaleCapitalAccountInput(
   input: CapitalAccountInput,
   factor: number,
 ): CapitalAccountInput {
+  return convertCapitalAccountInput(input, () => factor, factor);
+}
+
+function firstValuationDate(valuations: readonly ManualValuation[]): string | null {
+  let first: string | null = null;
+  for (const v of valuations) if (first === null || v.date < first) first = v.date;
+  return first;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// In the base currency, and in the snapshots (ENG-406)
+// ═══════════════════════════════════════════════════════════════
+
+/** The fields of a stored private-equity asset the base conversion reads. */
+export interface CapitalAccountAssetLike {
+  currency: string;
+  valuations: readonly ManualValuation[];
+  costBasis?: number;
+  commitment?: number;
+  capitalFlows?: readonly CapitalFlow[];
+}
+
+/**
+ * A stored asset's capital account in the base currency (EUR): each flow,
+ * in whatever currency it was recorded, at the rate of its own date
+ * (`toBaseOn`), the cost basis at the rate of the first valuation's date
+ * (where effectiveFlows dates it), the valuations and the commitment at
+ * today's rate (`toBaseAmount`, as net worth). Null when a flow, the cost
+ * basis or the asset's currency today has no rate: a partial account
+ * would misstate both the pooled IRR and the snapshot flows.
+ */
+export function capitalAccountInBase(
+  asset: CapitalAccountAssetLike,
+  toBaseOn: ToBaseOn,
+  toBaseAmount: ToBaseAmount,
+): CapitalAccountInput | null {
+  const unit = toBaseAmount(1, asset.currency);
+  if (unit === null) return null;
+  const flows: CapitalAccountFlow[] = [];
+  for (const f of asset.capitalFlows ?? []) {
+    const amount = toBaseOn(f.amount, f.currency ?? asset.currency, f.date);
+    if (amount === null) return null;
+    flows.push({ date: f.date, type: f.type, amount });
+  }
+  let costBasis: number | null = null;
+  if (asset.costBasis != null) {
+    const first = firstValuationDate(asset.valuations);
+    costBasis = first
+      ? toBaseOn(asset.costBasis, asset.currency, first)
+      : asset.costBasis * unit;
+    if (costBasis === null) return null;
+  }
   return {
-    valuations: input.valuations.map((v) => ({ date: v.date, value: v.value * factor })),
-    flows: input.flows.map((f) => ({ ...f, amount: f.amount * factor })),
-    commitment: input.commitment != null ? input.commitment * factor : input.commitment,
-    costBasis: input.costBasis != null ? input.costBasis * factor : input.costBasis,
+    valuations: asset.valuations.map((v) => ({ date: v.date, value: v.value * unit })),
+    flows,
+    commitment: asset.commitment != null ? asset.commitment * unit : null,
+    costBasis,
   };
+}
+
+/**
+ * Net contributed capital: paid-in less distributed (the cost basis
+ * standing in for paid-in without a recorded call, as in the metrics).
+ * What a private-equity holding records in each snapshot, so the change
+ * between two snapshots is the money moved in or out of it. Null when the
+ * account records neither paid-in nor a distribution.
+ */
+export function netContributedCapital(input: CapitalAccountInput): number | null {
+  const { flows, source } = effectiveFlows(input);
+  if (source === "none") return null;
+  let net = 0;
+  for (const f of flows) net += f.type === "call" ? f.amount : -f.amount;
+  return net;
 }
 
 // ═══════════════════════════════════════════════════════════════

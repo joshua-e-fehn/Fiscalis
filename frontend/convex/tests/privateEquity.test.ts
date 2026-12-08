@@ -3,10 +3,11 @@
  * recorded, edited and removed on the user's own private-equity assets
  * only, survive an edit of the asset, and come back measured-ready from
  * getCapitalAccounts (a flow in another currency converted at its date's
- * rate) and from the team view.
+ * rate) and from the team view. A call or distribution is a snapshot
+ * flow (ENG-406), never a gain or loss of the day.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { INTRUDER, NOW, OWNER, newTest, seedUser, type TestConvex } from "./setup.helpers";
 import { capitalAccountMetrics } from "../../../services/portfolio/privateEquity";
@@ -180,8 +181,10 @@ describe("getCapitalAccounts", () => {
     const owner = t.withIdentity({ subject: OWNER });
     const assetId = await fund(t);
 
-    const [row, ...rest] = await owner.query(api.manualAssets.getCapitalAccounts, {});
-    expect(rest).toEqual([]);
+    const rows = await owner.query(api.manualAssets.getCapitalAccounts, {});
+    // The owner's fund and the demo data's, largest NAV first
+    expect(rows.map((r) => r.name)).toEqual(["Growth Fund III", "Demo Growth Fund III"]);
+    const [row] = rows;
     expect(row.assetId).toBe(assetId);
     expect(row.eurPerUnit).toBe(1);
     expect(row.account.commitment).toBe(100000);
@@ -223,6 +226,10 @@ describe("getCapitalAccounts", () => {
     const [row] = await owner.query(api.manualAssets.getCapitalAccounts, {});
     const usd = row.flows.find((f) => f.currency === "USD")!;
     expect(usd.amountInAssetCurrency).toBeCloseTo(1000, 6);
+    // In EUR for the pooled total: each flow at its own date's rate
+    const inBase = row.accountInBase!;
+    expect(inBase.flows.find((f) => f.date === "2026-10-01")!.amount).toBeCloseTo(1000, 6);
+    expect(inBase.flows.map((f) => f.amount).reduce((a, b) => a + b)).toBeCloseTo(76000, 6);
   });
 
   it("gives the account in EUR at each date's rate for the PME", async () => {
@@ -258,5 +265,50 @@ describe("getCapitalAccounts", () => {
   it("serves nothing to a signed-out caller", async () => {
     const t = await seeded();
     expect(await t.query(api.manualAssets.getCapitalAccounts, {})).toEqual([]);
+  });
+});
+
+describe("snapshot flows (ENG-406)", () => {
+  it("records a distribution as money out of private equity, not a loss", async () => {
+    const t = await seeded();
+    const owner = t.withIdentity({ subject: OWNER });
+    const assetId = await fund(t);
+    const snapshot = () =>
+      t.mutation(internal.portfolioSnapshots.takeSnapshot, { userId: OWNER, source: "manualAsset" });
+    const privateOf = async (date: string) => {
+      const row = await t.run((ctx) =>
+        ctx.db
+          .query("portfolioSnapshots")
+          .withIndex("by_user_date", (q) => q.eq("userId", OWNER).eq("date", date))
+          .first(),
+      );
+      const equities = row!.categoryBreakdown!.find((c) => c.category === "equities")!;
+      return equities.subcategories!.find((s) => s.subcategory === "private")!;
+    };
+
+    await snapshot();
+    // The next day: 10 000 distributed, the NAV down by as much
+    vi.setSystemTime(NOW + 86_400_000);
+    await owner.mutation(api.manualAssets.addCapitalFlow, {
+      assetId,
+      flow: { date: "2026-11-16", type: "distribution", amount: 10000 },
+    });
+    const asset = await t.run((ctx) => ctx.db.get(assetId));
+    await owner.mutation(api.manualAssets.update, {
+      assetId,
+      category: "equities",
+      subcategory: "private",
+      name: asset!.name,
+      currency: "EUR",
+      valuations: [...asset!.valuations, { date: "2026-11-16", value: 60000 }],
+      commitment: 100000,
+    });
+    await snapshot();
+
+    const before = await privateOf("2026-11-15");
+    const after = await privateOf("2026-11-16");
+    expect(after.value - before.value).toBeCloseTo(-10000, 6);
+    expect(after.netFlow).toBeCloseTo(-10000, 6);
+    expect(after.netFlowEstimated).toBeUndefined();
   });
 });

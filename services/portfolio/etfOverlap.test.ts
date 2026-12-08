@@ -19,13 +19,31 @@ describe("lookThroughHoldings", () => {
     expect(lt.totalValue).toBe(4_000);
     expect(lt.coveredValue).toBe(4_000);
     const aapl = lt.holdings[0];
-    expect(aapl.symbol).toBe("AAPL");
+    expect(aapl.symbols).toEqual(["AAPL"]);
     // 0.75 × 0.1 + 0.25 × 0.2
     expect(aapl.weight).toBeCloseTo(0.125);
     expect(aapl.value).toBeCloseTo(500);
     expect(aapl.funds).toEqual(["A", "B"]);
-    expect(lt.holdings.map((x) => x.symbol)).toEqual(["AAPL", "MSFT", "TSM"]);
+    expect(lt.holdings.map((x) => x.symbols[0])).toEqual(["AAPL", "MSFT", "TSM"]);
     expect(lt.explainedWeight).toBeCloseTo(0.125 + 0.0375 + 0.01);
+  });
+
+  it("combines an issuer's share classes (ENG-410)", () => {
+    const lt = lookThroughHoldings([
+      {
+        key: "A",
+        value: 1_000,
+        holdings: [h("GOOGL", 0.03, "Alphabet Inc Class A"), h("GOOG", 0.02, "Alphabet Inc Class C")],
+      },
+      { key: "B", value: 1_000, holdings: [h("GOOG", 0.04, "Alphabet Inc Class C")] },
+    ]);
+    expect(lt.holdings).toHaveLength(1);
+    expect(lt.holdings[0]).toMatchObject({
+      name: "Alphabet Inc",
+      symbols: ["GOOGL", "GOOG"],
+      funds: ["A", "B"],
+    });
+    expect(lt.holdings[0].weight).toBeCloseTo(0.5 * 0.05 + 0.5 * 0.04);
   });
 
   it("counts an ETF without holdings in the total but not as covered", () => {
@@ -56,6 +74,16 @@ describe("pairOverlap", () => {
       pairOverlap([h("AAPL", 0.05), h("MSFT", 0.04), h("X", 0.01)], [h("AAPL", 0.06), h("msft", 0.02)]),
     ).toBeCloseTo(0.05 + 0.02);
     expect(pairOverlap([h("A", 0.1)], [h("B", 0.1)])).toBe(0);
+  });
+
+  it("overlaps one ETF's GOOGL with another's GOOG", () => {
+    expect(
+      pairOverlap(
+        [h("GOOGL", 0.03, "Alphabet Inc Class A"), h("GOOG", 0.02, "Alphabet Inc Class C")],
+        [h("GOOG", 0.04, "Alphabet Inc Class C")],
+      ),
+    ).toBeCloseTo(0.04);
+    expect(pairOverlap([h("BRK-A", 0.02)], [h("BRK-B", 0.03)])).toBeCloseTo(0.02);
   });
 
   it("finds the recorded IWDA / VWCE top-10 overlap", () => {

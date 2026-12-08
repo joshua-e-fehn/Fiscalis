@@ -11,6 +11,8 @@ import {
   type SettingsPatch,
   type Theme,
 } from "../../services/settings/userSettings";
+import { investmentSettingsPatch } from "../../services/settings/investmentSettings";
+import { investmentSettingsValidator } from "./lib/investmentSettingsValidator";
 
 /**
  * Validate a date of birth before storing it: a real YYYY-MM-DD date, not in
@@ -543,6 +545,56 @@ export const updateSettings = mutation({
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+/**
+ * Save the user's investment thresholds (Settings > Investments, ENG-402):
+ * the complete set, validated against services/settings/investmentSettings.ts
+ * and stored as the values that differ from the defaults, so resetting a
+ * value to its default stores nothing for it. Applies to the user's own
+ * pages and to the team views they open. Creates the settings row with
+ * defaults (EUR, system theme) if none exists.
+ */
+export const updateInvestmentSettings = mutation({
+  args: {
+    largestPositionWarning: v.number(),
+    concentrationThreshold: v.number(),
+    stalePriceDays: v.number(),
+    staleValuationMonths: v.number(),
+    expiringSoonDays: v.number(),
+    etfOverlapThreshold: v.number(),
+    highTerThreshold: v.number(),
+  },
+  returns: investmentSettingsValidator,
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const result = investmentSettingsPatch(args);
+    if (!result.ok) throw new Error(result.error);
+    const investments = result.value;
+
+    const userId = identity.subject;
+    const now = Date.now();
+    const existing = await ctx.db
+      .query("userSettings")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, { investments, updatedAt: now });
+    } else {
+      await ctx.db.insert("userSettings", {
+        userId,
+        investments,
+        defaultCurrency: "EUR",
+        theme: "system",
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    return investments;
   },
 });
 

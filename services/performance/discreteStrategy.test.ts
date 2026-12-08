@@ -778,3 +778,107 @@ describe("DiscretePerformanceStrategy - cost line", () => {
     expect(category.dataPoints.every((p) => p.costBasis === 1_000)).toBe(true);
   });
 });
+
+describe("DiscretePerformanceStrategy - subcategory metric (ENG-348)", () => {
+  const END = Date.parse("2026-11-11T15:37:12.345Z");
+  const options: PerformanceCalculationOptions = {
+    timeRange: "Month",
+    endTimestamp: END,
+    includeDataPoints: true,
+    baseline: "firstPoint",
+  };
+  const STOCKS = { kind: "subcategory", category: "equities", subcategory: "stocks" } as const;
+  const day = (i: number) => END - (10 - i) * MS_PER_DAY;
+
+  /** Equities = stocks + ETFs; `subs` false writes a row from before ENG-348 */
+  function row(
+    i: number,
+    stocks: { value: number; costBasis?: number; netFlow?: number } | null,
+    etfs: number,
+    subs = true,
+  ): SnapshotData {
+    const stocksValue = stocks?.value ?? 0;
+    return {
+      timestamp: day(i),
+      date: new Date(day(i)).toISOString().split("T")[0],
+      totalAssets: stocksValue + etfs,
+      totalLiabilities: 0,
+      netWorth: stocksValue + etfs,
+      categoryBreakdown: [
+        {
+          category: "equities",
+          value: stocksValue + etfs,
+          ...(subs
+            ? {
+                subcategories: [
+                  ...(stocks
+                    ? [
+                        {
+                          subcategory: "stocks",
+                          value: stocks.value,
+                          ...(stocks.costBasis !== undefined
+                            ? { costBasis: stocks.costBasis, coveredValue: stocks.value }
+                            : {}),
+                          ...(stocks.netFlow !== undefined ? { netFlow: stocks.netFlow } : {}),
+                        },
+                      ]
+                    : []),
+                  { subcategory: "etfs", value: etfs },
+                ],
+              }
+            : {}),
+        },
+      ],
+    };
+  }
+
+  it("measures the subcategory alone, net of its stored flows", () => {
+    const result = calculateDiscretePerformance(
+      {
+        snapshots: [
+          row(0, { value: 1_000, costBasis: 900 }, 5_000),
+          // Bought 500 more and gained 100; the ETFs fell, which is not the stocks'
+          row(5, { value: 1_600, costBasis: 1_400, netFlow: 500 }, 4_000),
+        ],
+        metric: STOCKS,
+      },
+      options,
+    );
+    expect(result.metrics.startValue).toBe(1_000);
+    expect(result.metrics.endValue).toBe(1_600);
+    expect(result.metrics.flowCoverage).toBe("complete");
+    expect(result.metrics.profitLoss).toBe(100);
+    // The cost line is the subcategory's
+    expect(result.dataPoints.at(-1)!.costBasis).toBe(1_400);
+  });
+
+  it("starts the history with the first row that records subcategories", () => {
+    const result = calculateDiscretePerformance(
+      {
+        snapshots: [
+          row(0, { value: 1_000 }, 5_000, false),
+          row(5, { value: 1_100 }, 5_000),
+          row(8, { value: 1_200 }, 5_000),
+        ],
+        metric: STOCKS,
+      },
+      { ...options, baseline: "rangeStart" },
+    );
+    expect(result.metrics.firstPointTimestamp).toBe(day(5));
+    expect(result.metrics.insufficientHistory).toBe(true);
+  });
+
+  it("reads a subcategory missing from a row as empty, and its appearance as money in", () => {
+    const result = calculateDiscretePerformance(
+      {
+        snapshots: [row(0, null, 5_000), row(5, { value: 700 }, 5_000)],
+        metric: STOCKS,
+      },
+      options,
+    );
+    expect(result.metrics.startValue).toBe(0);
+    expect(result.metrics.endValue).toBe(700);
+    // Appeared at 700: a purchase, not a gain
+    expect(result.metrics.profitLoss).toBe(0);
+  });
+});

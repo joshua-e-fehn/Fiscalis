@@ -15,7 +15,6 @@
  *   vault's purchases are not flows of net worth).
  */
 
-import { isFlowAdjustedCategory } from "../../portfolio/aggregate";
 import type {
   CashFlow,
   PerformanceDataPoint,
@@ -27,7 +26,11 @@ import {
   assessDataQuality,
   withLiveEnd,
 } from "./base";
-import { DiscretePerformanceStrategy, getDiscreteStrategy } from "./discrete";
+import {
+  DiscretePerformanceStrategy,
+  getDiscreteStrategy,
+  isFlowAdjustedMetric,
+} from "./discrete";
 import {
   ContinuousPerformanceStrategy,
   getContinuousStrategy,
@@ -162,7 +165,7 @@ export class HybridPerformanceStrategy extends BasePerformanceStrategy<HybridPer
     const tracksFlows =
       metric === undefined
         ? continuousGen !== undefined
-        : metric.kind === "category" && isFlowAdjustedCategory(metric.category);
+        : isFlowAdjustedMetric(metric);
     const used = [
       parts.includes(discrete!) ? discreteGen : undefined,
       parts.includes(continuous!) ? continuousGen : undefined,

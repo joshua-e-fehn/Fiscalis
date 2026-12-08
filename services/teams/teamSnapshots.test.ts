@@ -80,3 +80,40 @@ describe("combineSnapshotSeries", () => {
     expect(combineSnapshotSeries([[], []])).toEqual([]);
   });
 });
+
+describe("combineSnapshotSeries - subcategories (ENG-348)", () => {
+  const equities = (subcategories?: { subcategory: string; value: number; netFlow?: number }[]) => ({
+    category: "equities",
+    value: (subcategories ?? []).reduce((t, s) => t + s.value, 0) || 100,
+    ...(subcategories ? { subcategories } : {}),
+  });
+
+  it("sums the members' subcategories, with no flow for a carried one", () => {
+    const rows = combineSnapshotSeries([
+      [
+        snap(0, 300, { categoryBreakdown: [equities([{ subcategory: "stocks", value: 300, netFlow: 50 }])] }),
+      ],
+      [
+        snap(0, 0, { categoryBreakdown: [equities([{ subcategory: "stocks", value: 100, netFlow: 10 }, { subcategory: "etfs", value: 200 }])] }),
+        snap(1, 0, { categoryBreakdown: [equities([{ subcategory: "stocks", value: 120, netFlow: 20 }, { subcategory: "etfs", value: 200 }])] }),
+      ],
+    ]);
+    expect(rows[0].categoryBreakdown![0].subcategories).toEqual([
+      { subcategory: "stocks", value: 400, netFlow: 60 },
+      { subcategory: "etfs", value: 200 },
+    ]);
+    // Day 1: member 1's day-0 row is carried, so only member 2's flow counts
+    expect(rows[1].categoryBreakdown![0].subcategories).toEqual([
+      { subcategory: "stocks", value: 420, netFlow: 20 },
+      { subcategory: "etfs", value: 200 },
+    ]);
+  });
+
+  it("drops the split when a member's row has none", () => {
+    const rows = combineSnapshotSeries([
+      [snap(0, 100, { categoryBreakdown: [equities([{ subcategory: "stocks", value: 100 }])] })],
+      [snap(0, 100, { categoryBreakdown: [equities()] })],
+    ]);
+    expect(rows[0].categoryBreakdown![0]).not.toHaveProperty("subcategories");
+  });
+});

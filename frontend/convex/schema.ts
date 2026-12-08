@@ -1272,6 +1272,9 @@ export default defineSchema({
 									v.array(
 										v.object({
 											key: v.string(), // identity across syncs
+											// Its subcategory, for the next day's
+											// per-subcategory flows; absent on old rows
+											subcategory: v.optional(v.string()),
 											value: v.number(),
 											cost: v.optional(v.number()), // base currency
 											costNative: v.optional(v.number()), // in `currency`
@@ -1287,6 +1290,21 @@ export default defineSchema({
 								coveredValue: v.optional(v.number()),
 								// External flow into the source since the
 								// previous day's snapshot
+								netFlow: v.optional(v.number()),
+								netFlowEstimated: v.optional(v.boolean()),
+							}),
+						),
+					),
+					// Value, cost and flow per subcategory, for the
+					// subcategory pages' history (aggregate.ts
+					// SnapshotSubcategoryEntry, ENG-348); absent on old rows
+					subcategories: v.optional(
+						v.array(
+							v.object({
+								subcategory: v.string(),
+								value: v.number(),
+								costBasis: v.optional(v.number()),
+								coveredValue: v.optional(v.number()),
 								netFlow: v.optional(v.number()),
 								netFlowEstimated: v.optional(v.boolean()),
 							}),

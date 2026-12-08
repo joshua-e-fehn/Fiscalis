@@ -288,6 +288,11 @@ export function aggregateNetWorth(
 export interface SnapshotHoldingEntry {
   /** NormalizedHolding.key (else its id) */
   key: string;
+  /**
+   * Its subcategory, so the next day's flows can be split by subcategory
+   * (subcategoryFlowsFromHoldings); absent on rows written before that
+   */
+  subcategory?: string;
   value: number;
   /** Cost basis in the base currency; absent without one */
   cost?: number;
@@ -324,6 +329,28 @@ export interface SnapshotSourceEntry {
   netFlowEstimated?: boolean;
 }
 
+/**
+ * One subcategory of a snapshot category entry (ENG-348): what a
+ * subcategory page's chart and YTD are read from
+ * (services/performance/strategies/discrete.ts, the "subcategory" metric).
+ */
+export interface SnapshotSubcategoryEntry {
+  subcategory: string;
+  value: number;
+  /** Cost of the holdings that have one; absent when none has */
+  costBasis?: number;
+  /** Value of the holdings costBasis covers; set with costBasis */
+  coveredValue?: number;
+  /**
+   * External flow into the subcategory since the previous day's snapshot
+   * (subcategoryFlowsFromHoldings); absent where the category entry has
+   * none, or the previous row's holdings carry no subcategory
+   */
+  netFlow?: number;
+  /** Part of netFlow is assumed (see holdingNetFlow) */
+  netFlowEstimated?: boolean;
+}
+
 /** One entry of a snapshot's categoryBreakdown (schema: portfolioSnapshots). */
 export interface SnapshotCategoryEntry {
   category: string;
@@ -334,6 +361,11 @@ export interface SnapshotCategoryEntry {
   coveredValue?: number;
   /** Value per source, e.g. vault vs Bitpanda metals */
   sources?: SnapshotSourceEntry[];
+  /**
+   * Value, cost and flow per subcategory (ENG-348); absent on rows written
+   * before, whose split by subcategory is unknown
+   */
+  subcategories?: SnapshotSubcategoryEntry[];
   /**
    * External flow into the category since the previous day's snapshot, the
    * sum of its sources' (categoryFlowFromHoldings). Absent on the first
@@ -350,10 +382,15 @@ export interface SnapshotCategoryEntry {
  * A holding's snapshot entry at its placed value. Its cost is the costBase
  * even when the value is the cost fallback: the flow reads cost changes.
  */
-function toHoldingEntry(h: NormalizedHolding, value: number): SnapshotHoldingEntry {
-  if (h.costBase === null) return { key: h.key ?? h.id, value };
+function toHoldingEntry(
+  h: NormalizedHolding,
+  at: { subcategory: string; value: number },
+): SnapshotHoldingEntry {
+  const { value, subcategory } = at;
+  if (h.costBase === null) return { key: h.key ?? h.id, subcategory, value };
   return {
     key: h.key ?? h.id,
+    subcategory,
     value,
     cost: h.costBase,
     ...(h.costNative
@@ -362,12 +399,19 @@ function toHoldingEntry(h: NormalizedHolding, value: number): SnapshotHoldingEnt
   };
 }
 
-/** Two holdings under one key (e.g. two wallets of a symbol) as one. */
+/**
+ * Two holdings under one key (e.g. two wallets of a symbol) as one, in the
+ * first one's subcategory.
+ */
 function mergeHoldingEntries(
   a: SnapshotHoldingEntry,
   b: SnapshotHoldingEntry,
 ): SnapshotHoldingEntry {
-  const merged: SnapshotHoldingEntry = { key: a.key, value: a.value + b.value };
+  const merged: SnapshotHoldingEntry = {
+    key: a.key,
+    ...(a.subcategory !== undefined ? { subcategory: a.subcategory } : {}),
+    value: a.value + b.value,
+  };
   // A key only partly covered by a cost basis counts as uncovered
   if (a.cost === undefined || b.cost === undefined) return merged;
   merged.cost = a.cost + b.cost;
@@ -421,7 +465,7 @@ function snapshotHoldings(
     const byKey: Map<string, SnapshotHoldingEntry> =
       bySource.get(h.source) ?? new Map();
     bySource.set(h.source, byKey);
-    const entry = toHoldingEntry(h, at.value);
+    const entry = toHoldingEntry(h, at);
     const existing = byKey.get(entry.key);
     byKey.set(entry.key, existing ? mergeHoldingEntries(existing, entry) : entry);
   }
@@ -493,6 +537,18 @@ export function buildSnapshotBreakdown(
         };
       },
     );
+    const subcategories = Object.entries(c.bySubcategory)
+      .filter(([, sub]) => sub.value !== 0 || (sub.costBasis ?? 0) > 0)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(
+        ([subcategory, sub]): SnapshotSubcategoryEntry => ({
+          subcategory,
+          value: sub.value,
+          ...(sub.costBasis !== null
+            ? { costBasis: sub.costBasis, coveredValue: sub.coveredValue }
+            : {}),
+        }),
+      );
     const entry: SnapshotCategoryEntry = {
       category,
       value: c.value,
@@ -500,6 +556,7 @@ export function buildSnapshotBreakdown(
         ? { costBasis: c.costBasis, coveredValue: c.coveredValue }
         : {}),
       sources,
+      subcategories,
     };
     if (previous && isFlowAdjustedCategory(category)) {
       const flow = categoryFlowFromHoldings(
@@ -515,6 +572,23 @@ export function buildSnapshotBreakdown(
           s.netFlow = f.amount;
           if (f.estimated) s.netFlowEstimated = true;
         }
+        const bySub = subcategoryFlowsFromHoldings(
+          previous.find((p) => p.category === category),
+          entry,
+          exact,
+        );
+        for (const [subcategory, f] of bySub ?? []) {
+          // A subcategory emptied since then keeps a zero entry for its
+          // outflow
+          let sub = subcategories.find((e) => e.subcategory === subcategory);
+          if (!sub) {
+            sub = { subcategory, value: 0 };
+            subcategories.push(sub);
+          }
+          sub.netFlow = f.amount;
+          if (f.estimated) sub.netFlowEstimated = true;
+        }
+        for (const sub of bySub ? subcategories : []) sub.netFlow ??= 0;
       }
     }
     categoryBreakdown.push(entry);
@@ -932,6 +1006,61 @@ export function categoryFlowFromHoldings(
     total.estimated ||= flow.estimated;
   }
   return { total, bySource };
+}
+
+/**
+ * Net external flow into each subcategory of a category between two
+ * snapshots, from the holdings both rows store (ENG-348), keyed by
+ * subcategory. A holding in the same subcategory at both ends takes its
+ * flow as in categoryFlowFromHoldings (exact when traded, else derived); a
+ * holding that moved to another subcategory (a reclassification) went out
+ * of the old one at its previous value and into the new one at its value
+ * now, so the move is never a gain or loss of either. Null when either row
+ * cannot be compared: a source without holdings, or a previous holding
+ * without a subcategory (rows written before subcategories).
+ */
+export function subcategoryFlowsFromHoldings(
+  prev: SnapshotCategoryEntry | undefined,
+  cur: SnapshotCategoryEntry | undefined,
+  exact?: ReadonlyMap<string, number>,
+): Map<string, NetFlow> | null {
+  const all = [...(prev?.sources ?? []), ...(cur?.sources ?? [])];
+  if ((prev && !prev.sources) || (cur && !cur.sources)) return null;
+  if (all.some((s) => !s.holdings)) return null;
+  if (prev?.sources?.some((s) => s.holdings!.some((h) => h.subcategory === undefined))) {
+    return null;
+  }
+  const flows = new Map<string, NetFlow>();
+  const add = (subcategory: string | undefined, flow: NetFlow) => {
+    if (subcategory === undefined) return;
+    const f = flows.get(subcategory) ?? { amount: 0, estimated: false };
+    f.amount += flow.amount;
+    f.estimated ||= flow.estimated;
+    flows.set(subcategory, f);
+  };
+  const names = new Set(all.map((s) => s.source));
+  for (const name of names) {
+    const before = prev?.sources?.find((s) => s.source === name)?.holdings ?? [];
+    const after = cur?.sources?.find((s) => s.source === name)?.holdings ?? [];
+    const keys = new Set([...before, ...after].map((h) => h.key));
+    for (const key of keys) {
+      const b = before.find((h) => h.key === key);
+      const a = after.find((h) => h.key === key);
+      if (b && a && b.subcategory !== a.subcategory) {
+        add(b.subcategory, holdingNetFlow(b, undefined));
+        add(a.subcategory, holdingNetFlow(undefined, a));
+        continue;
+      }
+      const traded = b && b.value !== 0 ? exact?.get(key) : undefined;
+      add(
+        (a ?? b)!.subcategory,
+        traded !== undefined
+          ? { amount: traded, estimated: false }
+          : holdingNetFlow(b, a),
+      );
+    }
+  }
+  return flows;
 }
 
 /**

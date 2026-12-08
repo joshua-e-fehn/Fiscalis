@@ -17,12 +17,22 @@ export interface SnapshotSourceLike {
   netFlowEstimated?: boolean;
 }
 
+export interface SnapshotSubcategoryLike {
+  subcategory: string;
+  value: number;
+  costBasis?: number;
+  coveredValue?: number;
+  netFlow?: number;
+  netFlowEstimated?: boolean;
+}
+
 export interface SnapshotCategoryLike {
   category: string;
   value: number;
   costBasis?: number;
   coveredValue?: number;
   sources?: SnapshotSourceLike[];
+  subcategories?: SnapshotSubcategoryLike[];
   netFlow?: number;
   netFlowEstimated?: boolean;
 }
@@ -51,24 +61,37 @@ function addOptional(a: number | undefined, b: number | undefined): number | und
   return a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
 }
 
-function mergeSources(
-  into: Map<string, SnapshotSourceLike>,
-  sources: readonly SnapshotSourceLike[],
+/**
+ * Adds the parts (sources or subcategories) of one member's category entry
+ * into the team's, by their `keyField`. Only the summed fields are kept.
+ */
+function mergeParts<K extends "source" | "subcategory">(
+  into: Map<string, PartLike<K>>,
+  parts: readonly PartLike<K>[],
   carried: boolean,
+  keyField: K,
 ) {
-  for (const s of sources) {
-    const prev = into.get(s.source);
+  for (const s of parts) {
+    const key = s[keyField];
+    const prev = into.get(key);
     const flow = carried ? 0 : s.netFlow;
-    into.set(s.source, {
-      source: s.source,
+    into.set(key, {
+      [keyField]: key,
       value: (prev?.value ?? 0) + s.value,
       costBasis: addOptional(prev?.costBasis, s.costBasis),
       coveredValue: addOptional(prev?.coveredValue, s.coveredValue),
       netFlow: addOptional(prev?.netFlow, flow),
       netFlowEstimated: (prev?.netFlowEstimated ?? false) || (!carried && (s.netFlowEstimated ?? false)) || undefined,
-    });
+    } as PartLike<K>);
   }
 }
+
+/** A source or subcategory entry, named by its key field. */
+type PartLike<K extends "source" | "subcategory"> = Omit<
+  SnapshotSubcategoryLike,
+  "subcategory"
+> &
+  Record<K, string>;
 
 /** Drops undefined fields, so results compare and serialise cleanly. */
 function compact<T extends object>(value: T): T {
@@ -86,6 +109,9 @@ function mergeCategories(
     row: SnapshotCategoryLike;
     sources: Map<string, SnapshotSourceLike>;
     hasSources: boolean;
+    subcategories: Map<string, SnapshotSubcategoryLike>;
+    /** Every member counted records subcategories (else the split is unknown) */
+    allSubcategories: boolean;
   };
   const byCategory = new Map<string, Entry>();
   for (const { snapshot, carried } of counted) {
@@ -94,6 +120,8 @@ function mergeCategories(
         row: { category: c.category, value: 0 },
         sources: new Map(),
         hasSources: false,
+        subcategories: new Map(),
+        allSubcategories: true,
       };
       const row = entry.row;
       row.value += c.value;
@@ -106,16 +134,25 @@ function mergeCategories(
       if (!carried && c.netFlowEstimated) row.netFlowEstimated = true;
       if (c.sources) {
         entry.hasSources = true;
-        mergeSources(entry.sources, c.sources, carried);
+        mergeParts(entry.sources, c.sources, carried, "source");
+      }
+      if (c.subcategories) {
+        mergeParts(entry.subcategories, c.subcategories, carried, "subcategory");
+      } else {
+        entry.allSubcategories = false;
       }
       byCategory.set(c.category, entry);
     }
   }
-  return [...byCategory.values()].map(({ row, sources, hasSources }) =>
-    compact({
-      ...row,
-      sources: hasSources ? [...sources.values()].map((s) => compact(s)) : undefined,
-    }),
+  return [...byCategory.values()].map(
+    ({ row, sources, hasSources, subcategories, allSubcategories }) =>
+      compact({
+        ...row,
+        sources: hasSources ? [...sources.values()].map((s) => compact(s)) : undefined,
+        subcategories: allSubcategories
+          ? [...subcategories.values()].map((s) => compact(s))
+          : undefined,
+      }),
   );
 }
 

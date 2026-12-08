@@ -32,7 +32,47 @@
       "holdings": "Posizioni"
     },
     "emptyBroker": "Collega un broker per vedere qui queste posizioni.",
-    "emptyManual": "Aggiungi un bene per seguirlo qui. Conta nel tuo patrimonio netto alla sua ultima valutazione."
+    "emptyManual": "Aggiungi un bene per seguirlo qui. Conta nel tuo patrimonio netto alla sua ultima valutazione.",
+    "concentration": {
+      "tab": "Concentrazione",
+      "warningTitle": "Posizione concentrata",
+      "warning": "{name} rappresenta il {share} di questa sottocategoria, oltre la soglia indicativa del {threshold} per una singola posizione.",
+      "effectiveTitle": "Posizioni effettive",
+      "effectiveCaption": "Diversificato quanto questo numero di posizioni uguali, su {count, plural, one {# posizione} other {# posizioni}}",
+      "largestTitle": "Posizione più grande",
+      "topTitle": "Quota delle prime {count}",
+      "topCaption": "Peso complessivo delle posizioni più grandi",
+      "weightsTitle": "Pesi delle posizioni",
+      "weightsDescription": "Quota di ogni posizione nella sottocategoria, dalla più grande. I pesi oltre il {threshold} sono evidenziati.",
+      "excluded": "{count, plural, one {# posizione senza valore positivo (ad es. una posizione corta) non è ponderata.} other {# posizioni senza valore positivo (ad es. posizioni corte) non sono ponderate.}}"
+    },
+    "expiry": {
+      "tab": "Scadenzario",
+      "totalTitle": "Valore delle opzioni",
+      "positions": "{count, plural, one {# posizione} other {# posizioni}}",
+      "nextTitle": "Prossima scadenza",
+      "noUpcoming": "Nessuna in arrivo",
+      "soonTitle": "In scadenza entro {days} giorni",
+      "today": "Scade oggi",
+      "inDays": "{days, plural, one {tra # giorno} other {tra # giorni}}",
+      "expiredAgo": "{days, plural, one {scaduta da # giorno} other {scaduta da # giorni}}",
+      "soonBadge": "In scadenza",
+      "expiredBadge": "Scaduta",
+      "unknownExpiry": "Scadenza sconosciuta",
+      "unknownHint": "Non è stato possibile leggere il simbolo di questi contratti, quindi scadenza, tipo e strike sono sconosciuti.",
+      "columns": {
+        "underlying": "Sottostante",
+        "right": "Tipo",
+        "strike": "Strike",
+        "side": "Posizione",
+        "contracts": "Contratti",
+        "value": "Valore"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Lunga",
+      "short": "Corta"
+    }
   },
   "realEstate": {
     "subtitle": "Segui i tuoi investimenti immobiliari: immobili residenziali, commerciali, REIT e altro ancora.",

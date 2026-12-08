@@ -5,3 +5,7 @@ export {
   SubcategoryHoldingsTab,
   type SubcategoryTabProps,
 } from "./SubcategoryTabs";
+export {
+  SubcategoryConcentrationTab,
+  SubcategoryExpiryTab,
+} from "./SubcategoryTypeTabs";

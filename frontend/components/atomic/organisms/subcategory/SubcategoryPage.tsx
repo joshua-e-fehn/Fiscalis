@@ -11,7 +11,15 @@
 import { useState, type ComponentType } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, LayoutDashboard, Link2, Plus, Wallet } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  LayoutDashboard,
+  Link2,
+  PieChart,
+  Plus,
+  Wallet,
+} from "lucide-react";
 import {
   Tabs,
   TabsContent,
@@ -28,6 +36,7 @@ import {
   getSubcategoryPage,
   type SubcategoryPageConfig,
   type SubcategoryTabId,
+  type SubcategoryTypeTab,
 } from "@/lib/config/subcategoryPages";
 import { useSubcategorySummary } from "@/hooks/convex/subcategorySummary";
 import { isManualAssetCategory } from "@/../services/portfolio/manualAssets";
@@ -36,17 +45,50 @@ import {
   SubcategoryOverviewTab,
   type SubcategoryTabProps,
 } from "./SubcategoryTabs";
+import {
+  SubcategoryConcentrationTab,
+  SubcategoryExpiryTab,
+} from "./SubcategoryTypeTabs";
 
-const TABS: Record<
-  SubcategoryTabId,
-  {
-    icon: ComponentType<{ className?: string }>;
-    Body: ComponentType<SubcategoryTabProps>;
-  }
-> = {
+interface TabView {
+  icon: ComponentType<{ className?: string }>;
+  Body: ComponentType<SubcategoryTabProps>;
+}
+
+const TABS: Record<Exclude<SubcategoryTabId, "analysis">, TabView> = {
   overview: { icon: LayoutDashboard, Body: SubcategoryOverviewTab },
   holdings: { icon: Wallet, Body: SubcategoryHoldingsTab },
 };
+
+/**
+ * What the "analysis" tab is, by the page's typeTab (ENG-350); its label
+ * is assets.subcategoryPage.<typeTab>.tab.
+ */
+const TYPE_TABS: Record<SubcategoryTypeTab, TabView> = {
+  concentration: { icon: PieChart, Body: SubcategoryConcentrationTab },
+  expiry: { icon: CalendarClock, Body: SubcategoryExpiryTab },
+};
+
+/** A tab as shown: the "analysis" tab resolved to its typeTab's view. */
+interface ResolvedTab extends TabView {
+  id: SubcategoryTabId;
+  /** Under assets.subcategoryPage */
+  labelKey: `tabs.${keyof typeof TABS}` | `${SubcategoryTypeTab}.tab`;
+}
+
+/**
+ * The tabs a page shows, in its config's order; an "analysis" tab only
+ * when the config names its typeTab.
+ */
+function pageTabs(config: SubcategoryPageConfig): ResolvedTab[] {
+  return config.tabs.flatMap((id): ResolvedTab[] => {
+    if (id !== "analysis") return [{ id, labelKey: `tabs.${id}`, ...TABS[id] }];
+    const { typeTab } = config;
+    return typeTab
+      ? [{ id, labelKey: `${typeTab}.tab`, ...TYPE_TABS[typeTab] }]
+      : [];
+  });
+}
 
 const BROKERS_ROUTE = "/integrations/brokers";
 
@@ -89,13 +131,14 @@ export function SubcategoryPage({
 }
 
 function SubcategoryPageView({ config }: { config: SubcategoryPageConfig }) {
-  const { category, slug, tabs } = config;
+  const { category, slug } = config;
+  const tabs = pageTabs(config);
   const t = useTranslations("assets.subcategoryPage");
   const tAction = useTranslations("assets.actions");
   const tManual = useTranslations("assets.manualAssets");
   const labels = useCategoryLabels();
   const data = useSubcategorySummary(category, slug);
-  const [activeTab, selectTab] = useActiveTab(tabs);
+  const [activeTab, selectTab] = useActiveTab(tabs.map((tab) => tab.id));
   const [adding, setAdding] = useState(false);
 
   const label = subcategoryLabel(category, slug);
@@ -123,25 +166,19 @@ function SubcategoryPageView({ config }: { config: SubcategoryPageConfig }) {
 
       <Tabs value={activeTab} onValueChange={selectTab} className="space-y-6">
         <TabsList>
-          {tabs.map((tab) => {
-            const Icon = TABS[tab].icon;
-            return (
-              <TabsTrigger key={tab} value={tab} className="gap-2">
-                <Icon className="h-4 w-4" />
-                {t(`tabs.${tab}`)}
-              </TabsTrigger>
-            );
-          })}
+          {tabs.map(({ id, icon: Icon, labelKey }) => (
+            <TabsTrigger key={id} value={id} className="gap-2">
+              <Icon className="h-4 w-4" />
+              {t(labelKey)}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        {tabs.map((tab) => {
-          const { Body } = TABS[tab];
-          return (
-            <TabsContent key={tab} value={tab} className="space-y-6">
-              <Body config={config} data={data} />
-            </TabsContent>
-          );
-        })}
+        {tabs.map(({ id, Body }) => (
+          <TabsContent key={id} value={id} className="space-y-6">
+            <Body config={config} data={data} />
+          </TabsContent>
+        ))}
       </Tabs>
 
       {manual && (

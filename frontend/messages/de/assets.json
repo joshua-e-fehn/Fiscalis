@@ -32,7 +32,47 @@
       "holdings": "Bestände"
     },
     "emptyBroker": "Verbinde einen Broker, um diese Bestände hier zu sehen.",
-    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen."
+    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen.",
+    "concentration": {
+      "tab": "Konzentration",
+      "warningTitle": "Konzentrierte Position",
+      "warning": "{name} macht {share} dieser Unterkategorie aus und liegt damit über dem Richtwert von {threshold} für eine einzelne Position.",
+      "effectiveTitle": "Effektive Positionen",
+      "effectiveCaption": "So breit gestreut wie diese Zahl gleich großer Positionen, von {count, plural, one {# Position} other {# Positionen}}",
+      "largestTitle": "Größte Position",
+      "topTitle": "Anteil der Top {count}",
+      "topCaption": "Gemeinsames Gewicht der größten Positionen",
+      "weightsTitle": "Gewichtung der Positionen",
+      "weightsDescription": "Anteil jeder Position an der Unterkategorie, größte zuerst. Gewichte über {threshold} sind hervorgehoben.",
+      "excluded": "{count, plural, one {# Position ohne positiven Wert (z. B. eine Short-Position) wird nicht gewichtet.} other {# Positionen ohne positiven Wert (z. B. Short-Positionen) werden nicht gewichtet.}}"
+    },
+    "expiry": {
+      "tab": "Verfallsleiter",
+      "totalTitle": "Wert der Optionen",
+      "positions": "{count, plural, one {# Position} other {# Positionen}}",
+      "nextTitle": "Nächster Verfall",
+      "noUpcoming": "Keiner anstehend",
+      "soonTitle": "Verfall innerhalb von {days} Tagen",
+      "today": "Verfällt heute",
+      "inDays": "{days, plural, one {in # Tag} other {in # Tagen}}",
+      "expiredAgo": "{days, plural, one {vor # Tag verfallen} other {vor # Tagen verfallen}}",
+      "soonBadge": "Verfällt bald",
+      "expiredBadge": "Verfallen",
+      "unknownExpiry": "Verfall unbekannt",
+      "unknownHint": "Das Symbol dieser Kontrakte konnte nicht gelesen werden, daher sind Verfall, Art und Basispreis unbekannt.",
+      "columns": {
+        "underlying": "Basiswert",
+        "right": "Art",
+        "strike": "Basispreis",
+        "side": "Position",
+        "contracts": "Kontrakte",
+        "value": "Wert"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Long",
+      "short": "Short"
+    }
   },
   "realEstate": {
     "subtitle": "Behalte deine Immobilienanlagen im Blick – Wohnimmobilien, Gewerbeimmobilien, REITs und mehr.",

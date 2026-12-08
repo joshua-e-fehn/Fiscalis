@@ -452,6 +452,8 @@ export function evaluateSingleAnnualCandidate(
 
   return {
     confidence: 0.52,
+    baseConfidence: 0.52,
+    learnedAdjustment: 0,
     confidenceTier: "review",
     confidenceReasons: ["possible_annual", "single_charge", ...(prior.isKnownMerchant ? ["known_merchant"] : [])],
     category: prior.category,

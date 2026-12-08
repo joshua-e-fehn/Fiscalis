@@ -1412,25 +1412,23 @@ export const refreshMerchantPriors = internalMutation({
   handler: async (ctx) => {
     const now = Date.now();
     const feedbackRows = await ctx.db.query("contractFeedback").collect();
-    const eligibleEvents = feedbackRows
-      .filter((f) => typeof f.globalKey === "string" && f.globalKey.length > 0)
-      .map((f) => ({
-        userId: f.userId,
-        contractId: String(f.contractId),
-        outcome: f.outcome,
-        merchantKey: f.merchantKey,
-        globalKey: f.globalKey,
-        direction: f.direction,
-        category: f.category,
-        amountModel: f.amountModel,
-        confidence: f.confidence,
-        baseConfidence: f.baseConfidence,
-        overrideCategory: f.overrideCategory,
-        overrideCadence: f.overrideCadence,
-        createdAt: f.createdAt,
-      }));
+    const allEvents = feedbackRows.map((f) => ({
+      userId: f.userId,
+      contractId: String(f.contractId),
+      outcome: f.outcome,
+      merchantKey: f.merchantKey,
+      globalKey: f.globalKey,
+      direction: f.direction,
+      category: f.category,
+      amountModel: f.amountModel,
+      confidence: f.confidence,
+      baseConfidence: f.baseConfidence,
+      overrideCategory: f.overrideCategory,
+      overrideCadence: f.overrideCadence,
+      createdAt: f.createdAt,
+    }));
 
-    const nextPriors = aggregateGlobalMerchantPriors(eligibleEvents, now);
+    const nextPriors = aggregateGlobalMerchantPriors(allEvents, now);
     const existingPriors = await ctx.db.query("merchantPriors").collect();
     const existingByKey = new Map(
       existingPriors.map((p) => [`${p.globalKey}|${p.direction}`, p]),

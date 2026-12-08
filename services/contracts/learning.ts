@@ -203,8 +203,12 @@ function reducePerContract(
     const prev = byContract.get(ev.contractId);
     const amountClass: "stable" | "variable" =
       ev.amountModel === "variable" ? "variable" : (prev?.amountClass ?? "stable");
+    const isVerdictEvent =
+      ev.outcome === "confirm" || ev.outcome === "dismiss";
     const baseConfidence = clamp(
-      ev.baseConfidence ?? prev?.baseConfidence ?? ev.confidence,
+      !isVerdictEvent && prev
+        ? prev.baseConfidence
+        : (ev.baseConfidence ?? ev.confidence),
       0.01,
       0.99,
     );
@@ -272,10 +276,11 @@ export function aggregateGlobalMerchantPriors(
   events: readonly FeedbackEvent[],
   asOfMs: number,
 ): GlobalMerchantPrior[] {
-  // Group events by userId so each user's per-contract history is reduced accurately
+  // Group ALL events per userId before checking globalKey so retractions (`restore`)
+  // without a globalKey still cancel an earlier dismissal on the same contractId.
   const byUser = new Map<string, FeedbackEvent[]>();
   for (const ev of events) {
-    if (!ev.userId || !ev.globalKey) continue;
+    if (!ev.userId) continue;
     const list = byUser.get(ev.userId) ?? [];
     list.push(ev);
     byUser.set(ev.userId, list);

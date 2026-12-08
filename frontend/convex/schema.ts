@@ -1661,6 +1661,7 @@ export default defineSchema({
 		kind: contractRuleKindValidator,
 		merchantKeys: v.array(v.string()),
 		targetContractId: v.optional(v.id("contracts")),
+		pinnedTxnKeys: v.optional(v.array(v.string())),
 		createdAt: v.number(),
 	})
 		.index("by_user", ["userId"])

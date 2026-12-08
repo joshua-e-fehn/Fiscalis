@@ -47,6 +47,17 @@ describe("regionCodeOfEnglishName", () => {
     expect(regionCodeOfEnglishName("Netherlands")).toBe("NL");
   });
 
+  it("finds names CLDR writes with '&', accents or a newer name", () => {
+    expect(regionCodeOfEnglishName("Bosnia and Herzegovina")).toBe("BA");
+    expect(regionCodeOfEnglishName("Trinidad and Tobago")).toBe("TT");
+    expect(regionCodeOfEnglishName("Saint Kitts and Nevis")).toBe("KN");
+    expect(regionCodeOfEnglishName("Curacao")).toBe("CW");
+    expect(regionCodeOfEnglishName("Cote d’Ivoire")).toBe("CI");
+    expect(regionCodeOfEnglishName("Turkey")).toBe("TR");
+    expect(regionCodeOfEnglishName("Myanmar")).toBe("MM");
+    expect(regionCodeOfEnglishName("Türkiye")).toBe("TR");
+  });
+
   it("is null for names it does not know", () => {
     expect(regionCodeOfEnglishName("Atlantis")).toBeNull();
     expect(regionCodeOfEnglishName("")).toBeNull();

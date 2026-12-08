@@ -6,6 +6,7 @@
  * config and the subcategory's data; none knows which category it is in.
  */
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   InsightsRow,
@@ -19,6 +20,9 @@ import {
   useSubcategoryInsights,
   type SubcategorySummaryResult,
 } from "@/hooks/convex/subcategorySummary";
+import { useSubcategoryDividends } from "@/hooks/convex/dividends";
+import type { ActivitySubcategory } from "@/../services/portfolio/activity";
+import { DividendFigures, UpcomingDividendsCard } from "./SubcategoryDividends";
 
 export interface SubcategoryTabProps {
   config: SubcategoryPageConfig;
@@ -28,8 +32,42 @@ export interface SubcategoryTabProps {
 /** Largest holdings listed on the Overview; Holdings lists all of them */
 const OVERVIEW_HOLDINGS = 5;
 
-/** KPIs, the insights, the allocation and the largest holdings. */
-export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
+/**
+ * KPIs, the insights, the allocation and the largest holdings; with
+ * `dividends` in the config also the dividend figures and calendar
+ * (SubcategoryDividends.tsx, ENG-378).
+ */
+export function SubcategoryOverviewTab(props: SubcategoryTabProps) {
+  return props.config.dividends ? (
+    <DividendsOverview {...props} />
+  ) : (
+    <OverviewBody {...props} />
+  );
+}
+
+/** The Overview with the dividend figures below the KPIs and the calendar below the charts. */
+function DividendsOverview(props: SubcategoryTabProps) {
+  const { config, data } = props;
+  const dividends = useSubcategoryDividends(
+    config.slug as ActivitySubcategory,
+    data.positions,
+    data.isLoading,
+  );
+  return (
+    <OverviewBody
+      {...props}
+      belowKpis={<DividendFigures dividends={dividends} />}
+      belowCharts={<UpcomingDividendsCard dividends={dividends} />}
+    />
+  );
+}
+
+function OverviewBody({
+  config,
+  data,
+  belowKpis,
+  belowCharts,
+}: SubcategoryTabProps & { belowKpis?: ReactNode; belowCharts?: ReactNode }) {
   const insights = useSubcategoryInsights(config.insights, data);
   return (
     <InvestmentDashboardSection
@@ -43,7 +81,13 @@ export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
         categoryValue: data.categoryValue,
       }}
       maxHoldingsPerSubcategory={OVERVIEW_HOLDINGS}
-      customContentBelowKPIs={<InsightsRow insights={insights} />}
+      customContentBelowKPIs={
+        <>
+          {belowKpis}
+          <InsightsRow insights={insights} />
+        </>
+      }
+      customContentBelowCharts={belowCharts}
       customAllocationChart={
         <PositionsAllocationChart
           positions={data.positions}

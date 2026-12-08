@@ -10,7 +10,9 @@ import { getUserId } from "./lib/auth";
 import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
 import { securityMetadataRowValidator } from "./lib/securityMetadataValidators";
 import { depotSecurityIsins } from "./assetPrices";
+import { loadFxRates } from "./fxRates";
 import { placeHolding } from "../../services/portfolio/aggregate";
+import { holdingDividends } from "../../services/portfolio/dividends";
 import {
   METADATA_SUBCATEGORIES,
   heldSecurity,
@@ -22,7 +24,8 @@ import {
 /**
  * Fund and security metadata (ENG-351, services/pricing/yahooFundMetadata.ts):
  * TER, accumulating/distributing, NAV, family, a stock's sector, a fund's
- * top-10 holdings and sector weights, one `securityMetadata` row per
+ * top-10 holdings and sector weights, its dividend rate and calendar
+ * (ENG-378), one `securityMetadata` row per
  * security. actions/securityMetadata.ts reads them from Yahoo, weekly for
  * every held security and after a user's sync for theirs; the queries
  * here say which securities are held and serve the rows a user's (or a
@@ -127,11 +130,20 @@ export const storeSecurityMetadata = internalMutation({
 // Reads for the app
 // ═══════════════════════════════════════════════════════════════
 
-/** A position's metadata: the unified position's `_id` and the row. */
+/**
+ * A position's metadata: the unified position's `_id`, the row, and the
+ * position's expected dividends in EUR (ENG-378,
+ * services/portfolio/dividends.ts holdingDividends): units × the annual
+ * rate, and units × the last dividend for the next payment.
+ */
 export type PositionMetadata = Omit<
   Doc<"securityMetadata">,
   "_id" | "_creationTime" | "source"
-> & { holdingId: string };
+> & {
+  holdingId: string;
+  annualDividendBase?: number;
+  nextDividendBase?: number;
+};
 
 /** The metadata key of a loaded holding; null for anything but a security. */
 function holdingMetadataKey(h: LoadedHolding): string | null {
@@ -151,9 +163,22 @@ function holdingMetadataKey(h: LoadedHolding): string | null {
   }
 }
 
+/** The units a security holding holds; 0 for anything else. */
+function holdingUnits(h: LoadedHolding): number {
+  switch (h.source) {
+    case "brokerPosition":
+    case "bitpanda":
+    case "bankDepot":
+      return h.doc.quantity;
+    default:
+      return 0;
+  }
+}
+
 /**
  * The stored metadata of these holdings' securities, per holding id (the
- * unified position's `_id`). Holdings without a row are left out.
+ * unified position's `_id`), with each position's expected dividends in
+ * EUR at today's rates. Holdings without a row are left out.
  */
 export async function positionMetadataView(
   ctx: QueryCtx,
@@ -161,6 +186,7 @@ export async function positionMetadataView(
 ): Promise<PositionMetadata[]> {
   const rows = new Map<string, Doc<"securityMetadata"> | null>();
   const out: PositionMetadata[] = [];
+  const rates = await loadFxRates(ctx);
   for (const h of holdings) {
     const key = holdingMetadataKey(h);
     if (!key) continue;
@@ -168,7 +194,15 @@ export async function positionMetadataView(
     const row = rows.get(key);
     if (!row) continue;
     const { _id, _creationTime, source, ...fields } = row;
-    out.push({ ...fields, holdingId: h.id });
+    const dividends = holdingDividends(holdingUnits(h), fields, rates);
+    out.push({
+      ...fields,
+      holdingId: h.id,
+      ...(dividends.annualBase !== undefined
+        ? { annualDividendBase: dividends.annualBase }
+        : {}),
+      ...(dividends.nextBase !== undefined ? { nextDividendBase: dividends.nextBase } : {}),
+    });
   }
   return out;
 }

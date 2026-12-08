@@ -13,10 +13,17 @@
  * "AAPL 2025-01-17 150 CALL"). Anything else is a contract with an
  * unknown expiry: listed, never dropped.
  *
- * Framework-free: the subcategory pages' Expiry ladder tab reads it.
+ * Against the underlying's last price (Yahoo, stored by the security
+ * price refresh, ENG-377) each contract is in, at or out of the money,
+ * with its intrinsic value, its distance to the strike and, for a short
+ * in the money close to expiry, an assignment-risk flag.
+ *
+ * Framework-free: the subcategory pages' Expiry ladder tab reads it, and
+ * the price refresh (convex/assetPrices.ts) for the underlyings to quote.
  */
 
 import { daysBetween, parseIsoDate } from "../contracts/calendar";
+import { sameCurrencyUnit } from "../pricing/livePrices";
 
 /** Contracts expiring within this many days are highlighted */
 export const EXPIRING_SOON_DAYS = 14;
@@ -190,4 +197,160 @@ export function expiryLadder<T extends OptionPositionInput>(
         value: rows.reduce((sum, r) => sum + r.position.value, 0),
       };
     });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Moneyness and assignment risk (ENG-377)
+// ═══════════════════════════════════════════════════════════════
+
+/** Shares one standard US equity or index option contract covers. */
+export const OPTION_MULTIPLIER = 100;
+
+/**
+ * An underlying within this fraction of the strike is at the money
+ * (1%: a $150 strike is ATM from $148.50 to $151.50).
+ */
+export const ATM_BAND = 0.01;
+
+/**
+ * A short contract in the money with this many days or fewer to expiry
+ * is flagged for assignment: it is likely to be exercised against the
+ * writer at expiry, and early for an American option.
+ */
+export const ASSIGNMENT_RISK_DAYS = 7;
+
+/**
+ * OCC index roots and the Yahoo index they settle on. The weekly and
+ * PM-settled roots (SPXW, NDXP, ...) track the same index.
+ */
+const INDEX_ROOTS: Record<string, string> = {
+  SPX: "^SPX",
+  SPXW: "^SPX",
+  NDX: "^NDX",
+  NDXP: "^NDX",
+  RUT: "^RUT",
+  RUTW: "^RUT",
+  VIX: "^VIX",
+  VIXW: "^VIX",
+};
+
+/**
+ * The Yahoo symbol an OCC root is quoted under: an index root its index,
+ * a class share with a dash (BRK.B → BRK-B). Null for an adjusted root
+ * (a trailing digit, GOOGL1 after a corporate action): its deliverable is
+ * not 100 shares of the plain underlying, so the plain quote would
+ * mislead.
+ */
+export function yahooUnderlyingSymbol(root: string): string | null {
+  const text = root.trim().toUpperCase();
+  if (!text || /\d$/.test(text)) return null;
+  return INDEX_ROOTS[text] ?? text.replace(/\./g, "-");
+}
+
+/**
+ * The Yahoo symbols of the underlyings of some option positions, each
+ * once, sorted: what the price refresh fetches a quote for. Positions
+ * whose contract cannot be read are left out.
+ */
+export function optionUnderlyingSymbols(
+  positions: readonly { symbol: string; name?: string | null }[],
+): string[] {
+  const symbols = new Set<string>();
+  for (const p of positions) {
+    const contract = parseOptionContract(p.symbol, p.name ?? undefined);
+    const symbol = contract ? yahooUnderlyingSymbol(contract.underlying) : null;
+    if (symbol) symbols.add(symbol);
+  }
+  return [...symbols].sort();
+}
+
+export type Moneyness = "itm" | "atm" | "otm";
+
+/** The stored last price of an underlying. */
+export interface UnderlyingQuote {
+  price: number;
+  currency: string;
+  /** When it was fetched (ms) */
+  fetchedAt?: number;
+}
+
+/** Where a contract stands against its underlying's last price. */
+export interface OptionMoneyness {
+  underlyingPrice: number;
+  /** The quote's currency: strike, intrinsic value and price are in it */
+  currency: string;
+  moneyness: Moneyness;
+  /** Exercise value of one share: max(0, S − K) for a call, max(0, K − S) for a put */
+  intrinsicPerShare: number;
+  /**
+   * The position's intrinsic value: per share × OPTION_MULTIPLIER ×
+   * contracts, negative for a short (what exercise would cost the writer)
+   */
+  intrinsicValue: number;
+  /** (S − K) / K: how far the underlying is above (+) or below (−) the strike */
+  distance: number;
+  /** Short, in the money, and expiring within ASSIGNMENT_RISK_DAYS (or today) */
+  assignmentRisk: boolean;
+}
+
+/**
+ * A contract's moneyness against its underlying's quote. Within ATM_BAND
+ * of the strike it is at the money; else a call is in the money above
+ * the strike and a put below. Null without a usable quote (none, not a
+ * positive price) or when the strike is not positive.
+ */
+export function optionMoneyness(
+  contract: OptionContract,
+  quantity: number,
+  quote: UnderlyingQuote | undefined,
+  daysToExpiry: number | null,
+  options?: { atmBand?: number; riskDays?: number },
+): OptionMoneyness | null {
+  if (!quote || !(quote.price > 0) || !(contract.strike > 0)) return null;
+  const atmBand = options?.atmBand ?? ATM_BAND;
+  const riskDays = options?.riskDays ?? ASSIGNMENT_RISK_DAYS;
+  const s = quote.price;
+  const k = contract.strike;
+  const distance = (s - k) / k;
+  const intrinsicPerShare = contract.right === "call" ? Math.max(0, s - k) : Math.max(0, k - s);
+  const above = contract.right === "call" ? s > k : s < k;
+  const moneyness: Moneyness =
+    Math.abs(distance) <= atmBand ? "atm" : above ? "itm" : "otm";
+  const side = optionSide(quantity);
+  return {
+    underlyingPrice: s,
+    currency: quote.currency,
+    moneyness,
+    intrinsicPerShare,
+    intrinsicValue: intrinsicPerShare * OPTION_MULTIPLIER * quantity,
+    distance,
+    assignmentRisk:
+      side === "short" &&
+      moneyness === "itm" &&
+      daysToExpiry !== null &&
+      daysToExpiry >= 0 &&
+      daysToExpiry <= riskDays,
+  };
+}
+
+/**
+ * The moneyness of a ladder row, from the quotes by Yahoo symbol
+ * (optionUnderlyingSymbols). Null when its contract is unknown, its
+ * underlying has no quote, or the quote is in another currency unit than
+ * the position (the strike is in the position's).
+ */
+export function ladderRowMoneyness<T extends OptionPositionInput & { currency?: string }>(
+  row: OptionLadderRow<T>,
+  daysToExpiry: number | null,
+  quotes: ReadonlyMap<string, UnderlyingQuote>,
+): OptionMoneyness | null {
+  const { contract, position } = row;
+  if (!contract) return null;
+  const symbol = yahooUnderlyingSymbol(contract.underlying);
+  const quote = symbol ? quotes.get(symbol) : undefined;
+  if (!quote) return null;
+  if (position.currency && !sameCurrencyUnit(position.currency, quote.currency)) {
+    return null;
+  }
+  return optionMoneyness(contract, position.quantity, quote, daysToExpiry);
 }

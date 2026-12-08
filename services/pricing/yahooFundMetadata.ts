@@ -15,6 +15,11 @@
  * - VWCE.DE: no TER at all, so it stays unknown and is never taken as 0
  * - VWRL.AS: yield 1.35%, a distributing fund
  * - AAPL: a stock, with sector / industry / country and a dividend yield
+ * - KO: a stock's dividend (ENG-378): the forward annual rate per share
+ *   (summaryDetail.dividendRate), the trailing one, the next ex-dividend
+ *   and payment dates (calendarEvents) and the last payment per share
+ *   (defaultKeyStatistics.lastDividendValue). An ETF has no rate or
+ *   calendar, only its yield, which with its NAV gives the rate.
  * - European `0P…` fund symbols: "Quote not found", no metadata
  *
  * The parser is null-safe throughout: a field Yahoo leaves out or changes
@@ -37,6 +42,8 @@ export const FUND_METADATA_MODULES = [
   "price",
   "assetProfile",
   "topHoldings",
+  "calendarEvents",
+  "defaultKeyStatistics",
 ] as const;
 
 /** Days between metadata refreshes: a TER or a top-10 changes rarely. */
@@ -116,6 +123,18 @@ export interface FundMetadata {
   topHoldings: FundHolding[];
   /** Sector (Yahoo's key, e.g. "technology") → share of the fund, 0..1 */
   sectorWeights: Record<string, number>;
+  /**
+   * Dividends a unit pays per year, in `currency` (ENG-378): the forward
+   * rate, else the trailing one, else a fund's yield × NAV; 0 for an
+   * accumulating fund; null when unknown
+   */
+  dividendRate: number | null;
+  /** The next (or latest) ex-dividend date Yahoo knows, YYYY-MM-DD */
+  exDividendDate: string | null;
+  /** The payment date of that dividend, YYYY-MM-DD */
+  dividendPayDate: string | null;
+  /** The latest dividend per unit, in `currency` */
+  lastDividendValue: number | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -189,6 +208,37 @@ function parseSectorWeights(value: unknown): Record<string, number> {
   return weights;
 }
 
+/** Epoch seconds (a Yahoo date) as YYYY-MM-DD in UTC; null when none. */
+function isoDay(value: unknown): string | null {
+  const seconds = raw(value);
+  return seconds !== null && seconds > 0
+    ? new Date(seconds * 1000).toISOString().slice(0, 10)
+    : null;
+}
+
+/**
+ * A unit's annual dividend: the forward rate, else the trailing rate,
+ * else (a fund) its yield times its NAV; an accumulating fund without
+ * either pays 0. Null when nothing says.
+ */
+export function annualDividendRate(input: {
+  forwardRate: number | null;
+  trailingRate: number | null;
+  yieldRate: number | null;
+  navPrice: number | null;
+  distribution: Distribution | null;
+}): number | null {
+  const positive = (n: number | null) => (n !== null && n > 0 ? n : null);
+  const rate = positive(input.forwardRate) ?? positive(input.trailingRate);
+  if (rate !== null) return rate;
+  if (input.yieldRate !== null && input.navPrice !== null && input.navPrice > 0) {
+    return Math.max(0, input.yieldRate) * input.navPrice;
+  }
+  if (input.distribution === "accumulating") return 0;
+  // A stock that reports a rate of 0 pays none
+  return input.forwardRate === 0 || input.trailingRate === 0 ? 0 : null;
+}
+
 /** A quoteSummary response's metadata; null when it has no result. */
 export function parseFundMetadata(payload: unknown): FundMetadata | null {
   const summary = isRecord(payload) ? payload.quoteSummary : undefined;
@@ -202,6 +252,8 @@ export function parseFundMetadata(payload: unknown): FundMetadata | null {
   const price = isRecord(result.price) ? result.price : {};
   const profile = isRecord(result.assetProfile) ? result.assetProfile : {};
   const top = isRecord(result.topHoldings) ? result.topHoldings : {};
+  const calendar = isRecord(result.calendarEvents) ? result.calendarEvents : {};
+  const stats = isRecord(result.defaultKeyStatistics) ? result.defaultKeyStatistics : {};
 
   const ter = raw(fees.annualReportExpenseRatio);
   const quoteType = text(price.quoteType)?.toUpperCase() ?? null;
@@ -209,11 +261,14 @@ export function parseFundMetadata(payload: unknown): FundMetadata | null {
   const yieldRate =
     raw(detail.yield) ?? raw(detail.dividendYield) ?? raw(detail.trailingAnnualDividendYield);
   const marketTime = raw(price.regularMarketTime);
+  const distribution = fundDistribution(quoteType, name, yieldRate);
+  const navPrice = raw(detail.navPrice);
+  const lastDividend = raw(stats.lastDividendValue);
 
   return {
     ter: ter !== null && ter >= 0 && ter < MAX_TER ? ter : null,
-    distribution: fundDistribution(quoteType, name, yieldRate),
-    navPrice: raw(detail.navPrice),
+    distribution,
+    navPrice,
     navDate: marketTime !== null ? marketTime * 1000 : null,
     currency: text(price.currency) ?? text(detail.currency),
     family: text(fund.family),
@@ -224,6 +279,16 @@ export function parseFundMetadata(payload: unknown): FundMetadata | null {
     country: text(profile.country),
     topHoldings: parseHoldings(top.holdings),
     sectorWeights: parseSectorWeights(top.sectorWeightings),
+    dividendRate: annualDividendRate({
+      forwardRate: raw(detail.dividendRate),
+      trailingRate: raw(detail.trailingAnnualDividendRate),
+      yieldRate: raw(detail.yield),
+      navPrice,
+      distribution,
+    }),
+    exDividendDate: isoDay(calendar.exDividendDate) ?? isoDay(detail.exDividendDate),
+    dividendPayDate: isoDay(calendar.dividendDate),
+    lastDividendValue: lastDividend !== null && lastDividend > 0 ? lastDividend : null,
   };
 }
 

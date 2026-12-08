@@ -86,6 +86,12 @@ export interface SubcategoryPageConfig<
    * top-10 holdings, sector look-through and pairwise overlap (ENG-373)
    */
   lookThrough?: boolean;
+  /**
+   * The Overview also shows the dividends (ENG-378): received over the
+   * last twelve months, the forward twelve-month estimate, and the
+   * dividends coming up (SubcategoryDividends.tsx)
+   */
+  dividends?: boolean;
 }
 
 /**
@@ -136,6 +142,7 @@ export const equitiesSubcategoryPages: {
     entry: "broker",
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
+    dividends: true,
   },
   etfs: {
     category: "equities",
@@ -148,6 +155,7 @@ export const equitiesSubcategoryPages: {
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
     lookThrough: true,
+    dividends: true,
   },
   funds: {
     category: "equities",

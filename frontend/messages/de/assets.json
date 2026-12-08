@@ -139,12 +139,25 @@
         "strike": "Basispreis",
         "side": "Position",
         "contracts": "Kontrakte",
-        "value": "Wert"
+        "value": "Wert",
+        "underlyingPrice": "Kurs Basiswert",
+        "moneyness": "Moneyness",
+        "distance": "Zum Basispreis",
+        "intrinsic": "Innerer Wert"
       },
       "call": "Call",
       "put": "Put",
       "long": "Long",
-      "short": "Short"
+      "short": "Short",
+      "assignmentTitle": "Ausübungsrisiko",
+      "assignmentWarning": "{count, plural, one {# Stillhalter-Kontrakt ist im Geld und verfällt} other {# Stillhalter-Kontrakte sind im Geld und verfallen}} innerhalb von {days} Tagen: Rechne mit einer Zuteilung zum Verfall, bei amerikanischen Optionen auch früher.",
+      "assignmentBadge": "Ausübungsrisiko",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "Die Moneyness beruht auf dem letzten Kurs des Basiswerts von Yahoo Finance, alle paar Stunden aktualisiert. Am Geld: innerhalb von 1 % des Basispreises. Der innere Wert geht von 100 Aktien je Kontrakt aus; bei Short-Positionen zeigt er, was eine Ausübung kosten würde. Ausübungsrisiko: short und im Geld innerhalb von {days} Tagen vor dem Verfall."
     },
     "insights": {
       "label": "Hinweise",
@@ -268,6 +281,28 @@
         "energy": "Energie",
         "healthcare": "Gesundheit"
       }
+    },
+    "dividends": {
+      "receivedTitle": "Dividenden, letzte 12 Monate",
+      "receivedCaption": "{count, plural, =0 {Keine Zahlungen erfasst} one {# Zahlung} other {# Zahlungen}}",
+      "receivedLeftOut": "{count, plural, one {# Zahlung} other {# Zahlungen}}, {leftOut} ohne Wechselkurs nicht berücksichtigt",
+      "forwardTitle": "Erwartet, nächste 12 Monate",
+      "forwardCaption": "Gehaltene Anteile × jährliche Dividende",
+      "coverage": "Deckt {share} des Werts ab; für den Rest ist keine Dividende bekannt",
+      "yieldTitle": "Erwartete Dividendenrendite",
+      "yieldCaption": "Erwartete Dividenden ÷ Wert der abgedeckten Positionen",
+      "unknown": "Unbekannt",
+      "upcomingTitle": "Anstehende Dividenden",
+      "upcomingDescription": "Nächste Ex-Tage und Zahltage deiner Positionen",
+      "upcomingEmpty": "Für diese Positionen sind keine Dividenden angekündigt.",
+      "earned": "Verdient",
+      "columns": {
+        "security": "Wertpapier",
+        "exDate": "Ex-Tag",
+        "payDate": "Zahltag",
+        "amount": "Erwartet"
+      },
+      "estimateNote": "Dividenden und Termine von Yahoo Finance. Erwartete Beträge sind gehaltene Anteile × letzte Dividende je Anteil, vor Steuern; erhaltene Dividenden sind die von deinem Broker gemeldeten."
     }
   },
   "realEstate": {

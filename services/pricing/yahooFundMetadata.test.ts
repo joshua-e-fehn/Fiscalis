@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "./fixtures/yahooQuoteSummary.json";
 import {
+  annualDividendRate,
   cookieHeader,
   fundDistribution,
   hasFundDetail,
@@ -145,7 +146,7 @@ describe("session handshake", () => {
   it("sends the modules and the crumb", () => {
     const url = yahooQuoteSummaryUrl("IWDA.AS", "a/b.c");
     expect(url).toBe(
-      "https://query2.finance.yahoo.com/v10/finance/quoteSummary/IWDA.AS?modules=fundProfile,summaryDetail,price,assetProfile,topHoldings&crumb=a%2Fb.c",
+      "https://query2.finance.yahoo.com/v10/finance/quoteSummary/IWDA.AS?modules=fundProfile,summaryDetail,price,assetProfile,topHoldings,calendarEvents,defaultKeyStatistics&crumb=a%2Fb.c",
     );
   });
 });
@@ -220,5 +221,36 @@ describe("storedFundMetadata", () => {
     expect("sector" in stored).toBe(false);
     expect(stored.distribution).toBe("accumulating");
     expect(stored.topHoldings).toHaveLength(10);
+  });
+});
+
+describe("dividends (ENG-378)", () => {
+  it("reads a stock's forward rate, calendar and last dividend", () => {
+    const m = parseFundMetadata(payload("KO"))!;
+    expect(m).toMatchObject({
+      dividendRate: 2.12,
+      exDividendDate: "2026-12-01",
+      dividendPayDate: "2026-12-15",
+      lastDividendValue: 0.53,
+      currency: "USD",
+    });
+  });
+
+  it("gives a distributing fund its yield × NAV, an accumulating one 0", () => {
+    expect(parseFundMetadata(payload("VWRL.AS"))!.dividendRate).toBeCloseTo(0.0135 * 176.1854, 10);
+    expect(parseFundMetadata(payload("IWDA.AS"))!.dividendRate).toBe(0);
+    expect(parseFundMetadata(payload("VWRL.AS"))!.exDividendDate).toBeNull();
+  });
+
+  it("falls back to the trailing rate and leaves an unknown rate null", () => {
+    expect(
+      annualDividendRate({ forwardRate: null, trailingRate: 1.06, yieldRate: null, navPrice: null, distribution: null }),
+    ).toBe(1.06);
+    expect(
+      annualDividendRate({ forwardRate: null, trailingRate: null, yieldRate: null, navPrice: null, distribution: null }),
+    ).toBeNull();
+    expect(
+      annualDividendRate({ forwardRate: 0, trailingRate: null, yieldRate: null, navPrice: null, distribution: null }),
+    ).toBe(0);
   });
 });

@@ -139,12 +139,25 @@
         "strike": "行权价",
         "side": "方向",
         "contracts": "合约数",
-        "value": "价值"
+        "value": "价值",
+        "underlyingPrice": "标的价格",
+        "moneyness": "价内/价外",
+        "distance": "距行权价",
+        "intrinsic": "内在价值"
       },
       "call": "看涨",
       "put": "看跌",
       "long": "多头",
-      "short": "空头"
+      "short": "空头",
+      "assignmentTitle": "行权指派风险",
+      "assignmentWarning": "{count} 份卖出合约处于价内，且将在 {days} 天内到期：预计到期时会被指派，美式期权可能更早。",
+      "assignmentBadge": "指派风险",
+      "moneyness": {
+        "itm": "价内",
+        "atm": "平价",
+        "otm": "价外"
+      },
+      "moneynessNote": "价内/价外按 Yahoo Finance 的标的最新价格计算，每隔几小时更新。平价：与行权价相差 1% 以内。内在价值按每份合约 100 股计算；空头头寸显示行权将产生的成本。指派风险：距到期 {days} 天以内的价内空头。"
     },
     "insights": {
       "label": "提示",
@@ -268,6 +281,28 @@
         "energy": "能源",
         "healthcare": "医疗保健"
       }
+    },
+    "dividends": {
+      "receivedTitle": "近 12 个月股息",
+      "receivedCaption": "{count, plural, =0 {暂无记录} other {# 笔派息}}",
+      "receivedLeftOut": "{count} 笔派息，{leftOut} 笔因无汇率未计入",
+      "forwardTitle": "未来 12 个月预计",
+      "forwardCaption": "持有份额 × 年度股息",
+      "coverage": "覆盖 {share} 的市值；其余未知股息",
+      "yieldTitle": "预期股息率",
+      "yieldCaption": "预计股息 ÷ 已覆盖持仓的市值",
+      "unknown": "未知",
+      "upcomingTitle": "即将派发的股息",
+      "upcomingDescription": "持仓的下一个除息日和派息日",
+      "upcomingEmpty": "这些持仓暂无已公布的股息。",
+      "earned": "已获得",
+      "columns": {
+        "security": "证券",
+        "exDate": "除息日",
+        "payDate": "派息日",
+        "amount": "预计"
+      },
+      "estimateNote": "股息和日期来自 Yahoo Finance。预计金额为持有份额 × 每股最近一次股息（税前）；已收股息为券商报告的金额。"
     }
   },
   "realEstate": {

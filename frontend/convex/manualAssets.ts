@@ -12,22 +12,42 @@
  */
 
 import { v } from "convex/values";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import {
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { getOwnedDoc, getUserId, requireUserId } from "./lib/auth";
 import { userError } from "./lib/userError";
 import { ensureSyncTarget } from "./lib/syncTargets";
-import { manualAssetFields } from "./lib/manualAssetValidators";
-import { scheduleSnapshot } from "./portfolioSnapshots";
+import {
+  capitalFlowInputValidator,
+  manualAssetFields,
+} from "./lib/manualAssetValidators";
 import { loadToBaseOn } from "./lib/netWorth";
+import { loadFxRates } from "./fxRates";
+import { scheduleSnapshot } from "./portfolioSnapshots";
+import { toBase } from "../../services/finance/currency";
 import {
   cleanAttributes,
+  latestValuation,
   manualAssetCurrency,
   normalizeValuations,
   validateManualAsset,
   valuationSteps,
   type ManualAssetInput,
 } from "../../services/portfolio/manualAssets";
+import {
+  CAPITAL_FLOW_MAX,
+  normalizeCapitalFlow,
+  sortCapitalFlows,
+  supportsCapitalAccount,
+  validateCapitalFlow,
+  type CapitalAccountFlow,
+  type CapitalFlow,
+} from "../../services/portfolio/privateEquity";
 
 /** The snapshot source of a manual asset change. */
 const SNAPSHOT_SOURCE = "manualAsset";
@@ -46,7 +66,9 @@ async function requireOwnedAsset(
 /**
  * The fields to store from the form's input: validated, the currency upper
  * case, valuations oldest first (one per date), only the subcategory's own
- * attributes. A linked loan must be the user's own.
+ * attributes, and a commitment only where a capital account is recorded
+ * (private equity; dropped on a move elsewhere). A linked loan must be the
+ * user's own.
  */
 async function toStoredFields(
   ctx: MutationCtx,
@@ -65,6 +87,9 @@ async function toStoredFields(
     currency: manualAssetCurrency(input.currency)!,
     valuations: normalizeValuations(input.valuations),
     costBasis: input.costBasis,
+    commitment: supportsCapitalAccount(input.category, input.subcategory)
+      ? input.commitment
+      : undefined,
     linkedLoanId: input.linkedLoanId,
     attributes: cleanAttributes(input.subcategory, input.attributes),
   };
@@ -147,7 +172,8 @@ export const create = mutation({
 
 /**
  * Replace an asset's editable fields with the form's: an optional field
- * left out (cost basis, linked loan, attributes) is cleared.
+ * left out (cost basis, commitment, linked loan, attributes) is cleared.
+ * Its capital flows are not form fields and are kept.
  */
 export const update = mutation({
   args: { assetId: v.id("manualAssets"), ...manualAssetFields },
@@ -165,6 +191,191 @@ export const remove = mutation({
     const { userId } = await requireOwnedAsset(ctx, assetId);
     await ctx.db.delete(assetId);
     await scheduleSnapshot(ctx, userId, SNAPSHOT_SOURCE);
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Private equity capital account (ENG-352)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * The user's private-equity asset: owned, and in a subcategory that
+ * records a capital account (services/portfolio/privateEquity.ts).
+ */
+async function requireCapitalAccount(
+  ctx: MutationCtx,
+  assetId: Id<"manualAssets">,
+) {
+  const owned = await requireOwnedAsset(ctx, assetId);
+  if (!supportsCapitalAccount(owned.asset.category, owned.asset.subcategory)) {
+    userError("capitalAccountNotSupported");
+  }
+  return owned;
+}
+
+/** The flow to store from the input: validated, its currency normalized. */
+function toStoredFlow(asset: Doc<"manualAssets">, flow: CapitalFlow): CapitalFlow {
+  const error = validateCapitalFlow(flow, Date.now());
+  if (error) userError(error);
+  return normalizeCapitalFlow(flow, asset.currency);
+}
+
+/** Record a capital call or a distribution; returns the new flow's id. */
+export const addCapitalFlow = mutation({
+  args: { assetId: v.id("manualAssets"), flow: capitalFlowInputValidator },
+  handler: async (ctx, { assetId, flow }) => {
+    const { asset } = await requireCapitalAccount(ctx, assetId);
+    const flows = asset.capitalFlows ?? [];
+    if (flows.length >= CAPITAL_FLOW_MAX) userError("capitalFlowTooMany");
+    const id = crypto.randomUUID();
+    await ctx.db.patch(assetId, {
+      capitalFlows: sortCapitalFlows([...flows, { id, ...toStoredFlow(asset, flow) }]),
+      updatedAt: Date.now(),
+    });
+    return id;
+  },
+});
+
+/** Replace one recorded flow (by its id) with the input. */
+export const updateCapitalFlow = mutation({
+  args: {
+    assetId: v.id("manualAssets"),
+    flowId: v.string(),
+    flow: capitalFlowInputValidator,
+  },
+  handler: async (ctx, { assetId, flowId, flow }) => {
+    const { asset } = await requireCapitalAccount(ctx, assetId);
+    const flows = asset.capitalFlows ?? [];
+    if (!flows.some((f) => f.id === flowId)) userError("capitalFlowNotFound");
+    const stored = toStoredFlow(asset, flow);
+    await ctx.db.patch(assetId, {
+      capitalFlows: sortCapitalFlows(
+        flows.map((f) => (f.id === flowId ? { id: flowId, ...stored } : f)),
+      ),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+export const removeCapitalFlow = mutation({
+  args: { assetId: v.id("manualAssets"), flowId: v.string() },
+  handler: async (ctx, { assetId, flowId }) => {
+    const { asset } = await requireCapitalAccount(ctx, assetId);
+    const flows = asset.capitalFlows ?? [];
+    if (!flows.some((f) => f.id === flowId)) userError("capitalFlowNotFound");
+    await ctx.db.patch(assetId, {
+      capitalFlows: flows.filter((f) => f.id !== flowId),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/**
+ * A private-equity asset's capital account, as the Capital tab reads it.
+ * `account` is in the asset's own currency (a flow in another currency
+ * converted at its date's rate; one without a rate is left out and
+ * counted in `unconvertedFlows`), so its multiples and IRR are the fund's
+ * own, unmoved by exchange rates. `eurPerUnit` is today's rate of that
+ * currency, the one net worth values it at; null without a rate.
+ */
+export interface CapitalAccountRow {
+  assetId: Id<"manualAssets">;
+  userId: string;
+  name: string;
+  currency: string;
+  eurPerUnit: number | null;
+  account: {
+    valuations: Doc<"manualAssets">["valuations"];
+    flows: CapitalAccountFlow[];
+    commitment: number | null;
+    costBasis: number | null;
+  };
+  /** The flows as recorded, each with its amount in the asset's currency */
+  flows: (NonNullable<Doc<"manualAssets">["capitalFlows"]>[number] & {
+    amountInAssetCurrency: number | null;
+  })[];
+  unconvertedFlows: number;
+}
+
+/**
+ * The capital accounts of the private-equity assets of `userIds` (one
+ * user, or a team's sharing members in teamViews.ts), largest NAV first.
+ */
+export async function capitalAccountsView(
+  ctx: QueryCtx,
+  userIds: readonly string[],
+): Promise<CapitalAccountRow[]> {
+  const assets = (
+    await Promise.all(
+      userIds.map((userId) =>
+        ctx.db
+          .query("manualAssets")
+          .withIndex("by_user", (q) => q.eq("userId", userId))
+          .collect(),
+      ),
+    )
+  )
+    .flat()
+    .filter((a) => supportsCapitalAccount(a.category, a.subcategory));
+  if (assets.length === 0) return [];
+
+  const rates = await loadFxRates(ctx);
+  // A flow in another currency: both currencies on its date
+  const foreign = assets.flatMap((a) =>
+    (a.capitalFlows ?? [])
+      .filter((f) => f.currency !== undefined && f.currency !== a.currency)
+      .flatMap((f) => [
+        { date: f.date, currency: f.currency! },
+        { date: f.date, currency: a.currency },
+      ]),
+  );
+  const toBaseOn = await loadToBaseOn(ctx, foreign);
+
+  const rows = assets.map((asset): CapitalAccountRow => {
+    const toEur = toBase(1, asset.currency, rates);
+    const flows = (asset.capitalFlows ?? []).map((f) => {
+      if (f.currency === undefined || f.currency === asset.currency) {
+        return { ...f, amountInAssetCurrency: f.amount };
+      }
+      const base = toBaseOn(f.amount, f.currency, f.date);
+      const unit = toBaseOn(1, asset.currency, f.date);
+      return {
+        ...f,
+        amountInAssetCurrency: base !== null && unit ? base / unit : null,
+      };
+    });
+    return {
+      assetId: asset._id,
+      userId: asset.userId,
+      name: asset.name,
+      currency: asset.currency,
+      eurPerUnit: toEur.ok ? toEur.value : null,
+      account: {
+        valuations: asset.valuations,
+        flows: flows.flatMap((f) =>
+          f.amountInAssetCurrency === null
+            ? []
+            : [{ date: f.date, type: f.type, amount: f.amountInAssetCurrency }],
+        ),
+        commitment: asset.commitment ?? null,
+        costBasis: asset.costBasis ?? null,
+      },
+      flows,
+      unconvertedFlows: flows.filter((f) => f.amountInAssetCurrency === null).length,
+    };
+  });
+  const navEur = (r: CapitalAccountRow) =>
+    (latestValuation(r.account.valuations)?.value ?? 0) * (r.eurPerUnit ?? 0);
+  return rows.sort((a, b) => navEur(b) - navEur(a));
+}
+
+/** The user's private-equity capital accounts (the Capital tab). */
+export const getCapitalAccounts = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getUserId(ctx);
+    if (!userId) return [];
+    return await capitalAccountsView(ctx, [userId]);
   },
 });
 

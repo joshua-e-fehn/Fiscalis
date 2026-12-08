@@ -16,6 +16,7 @@ import {
   CalendarClock,
   Coins,
   History,
+  Landmark,
   LayoutDashboard,
   Link2,
   PieChart,
@@ -43,6 +44,7 @@ import {
 import { useSubcategorySummary } from "@/hooks/convex/subcategorySummary";
 import { isManualAssetCategory } from "@/../services/portfolio/manualAssets";
 import {
+  SubcategoryCapitalTab,
   SubcategoryHoldingsTab,
   SubcategoryOverviewTab,
   type SubcategoryTabProps,
@@ -73,6 +75,7 @@ const TYPE_TABS: Record<SubcategoryTypeTab, TabView> = {
   concentration: { icon: PieChart, Body: SubcategoryConcentrationTab },
   expiry: { icon: CalendarClock, Body: SubcategoryExpiryTab },
   costs: { icon: Coins, Body: SubcategoryCostsTab },
+  capital: { icon: Landmark, Body: SubcategoryCapitalTab },
 };
 
 /** A tab as shown: the "analysis" tab resolved to its typeTab's view. */

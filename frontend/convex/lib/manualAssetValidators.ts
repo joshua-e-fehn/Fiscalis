@@ -26,6 +26,27 @@ export const manualAssetAttributesValidator = v.object({
   grade: v.optional(v.string()),
 });
 
+/**
+ * A private-equity cash flow as entered (services/portfolio/privateEquity.ts
+ * CapitalFlow): a capital call or a distribution, a positive amount, in the
+ * asset's currency unless `currency` says otherwise.
+ */
+export const capitalFlowInputValidator = v.object({
+  date: v.string(), // ISO date, YYYY-MM-DD
+  type: v.union(v.literal("call"), v.literal("distribution")),
+  amount: v.number(),
+  currency: v.optional(v.string()), // ISO code; unset = the asset's
+});
+
+/** A stored cash flow: the input with the id the edit and delete calls name. */
+export const capitalFlowValidator = v.object({
+  id: v.string(),
+  date: v.string(),
+  type: v.union(v.literal("call"), v.literal("distribution")),
+  amount: v.number(),
+  currency: v.optional(v.string()),
+});
+
 /** The editable fields of a manual asset, as the add/edit form sends them. */
 export const manualAssetFields = {
   category: v.string(),
@@ -35,5 +56,8 @@ export const manualAssetFields = {
   valuations: v.array(manualValuationValidator),
   costBasis: v.optional(v.number()), // In `currency`; unset = unknown
   linkedLoanId: v.optional(v.id("loans")), // The loan that financed it
+  // Private equity only (privateEquity.ts supportsCapitalAccount): what the
+  // investor committed to pay in, in `currency`; unset = not recorded
+  commitment: v.optional(v.number()),
   attributes: v.optional(manualAssetAttributesValidator),
 };

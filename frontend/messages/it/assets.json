@@ -185,6 +185,89 @@
       "stalePrice": "Il prezzo di {count, plural, one {# posizione} other {# posizioni}} non si aggiorna da {days, plural, one {# giorno} other {# giorni}}. Controlla il collegamento.",
       "staleValuation": "{count, plural, one {# valutazione risale} other {# valutazioni risalgono}} a più di {months, plural, one {# mese} other {# mesi}} fa. Aggiungi una valutazione aggiornata.",
       "concentration": "{name} rappresenta il {share, number, percent} di questa sottocategoria."
+    },
+    "capital": {
+      "tab": "Capitale",
+      "empty": "Aggiungi un investimento di private equity per vederne qui il conto capitale: versamenti, distribuzioni, TVPI, DPI, IRR e curva a J.",
+      "investment": "Investimento",
+      "allInvestments": "Tutti gli investimenti",
+      "addFlow": "Aggiungi richiamo o distribuzione",
+      "costBasisFallback": "Nessun richiamo registrato: il versato è il prezzo di acquisto, datato alla prima valutazione. Aggiungi i richiami per multipli e IRR esatti.",
+      "costBasisFallbackTotal": "Alcuni investimenti non hanno richiami registrati: il loro prezzo di acquisto conta come versato.",
+      "unpricedLeftOut": "Gli investimenti in una valuta senza tasso di cambio sono esclusi dal totale.",
+      "unconvertedFlows": "{count, plural, one {# flusso non ha un tasso di cambio per la sua data ed è escluso.} other {# flussi non hanno un tasso di cambio per la loro data e sono esclusi.}}",
+      "stale": "Valutazione obsoleta",
+      "staleHint": "L’ultima valutazione è del {date}, oltre 12 mesi fa.",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "IRR netto",
+        "paidIn": "Versato",
+        "tvpiCaption": "Valore totale {value}",
+        "dpiCaption": "Distribuito {value}",
+        "rvpiCaption": "Valore netto {value}",
+        "irrCaption": "Annuo, con l’ultima valutazione",
+        "paidInOfCommitment": "su {commitment} impegnati, {unfunded} da richiamare",
+        "noCommitment": "Nessun impegno registrato",
+        "noPaidIn": "Ancora nessun capitale versato"
+      },
+      "investments": "Investimenti",
+      "columns": {
+        "name": "Nome",
+        "paidIn": "Versato",
+        "distributed": "Distribuito",
+        "nav": "NAV"
+      },
+      "fromCostBasis": "Dal prezzo di acquisto",
+      "flows": "Richiami e distribuzioni",
+      "noFlows": "Nessun richiamo o distribuzione registrato.",
+      "flowsHint": "I richiami sono ciò che hai versato nel fondo, le distribuzioni ciò che ti ha restituito. Il valore netto deriva dalle valutazioni.",
+      "flowActions": "Azioni sul flusso",
+      "flowDeleted": "Flusso eliminato",
+      "noRate": "Nessun tasso di cambio",
+      "deleteFlow": {
+        "title": "Eliminare questo flusso?",
+        "description": "Non conterà più nel versato, nelle distribuzioni, nei multipli né nell’IRR. L’azione è irreversibile."
+      },
+      "flowTypes": {
+        "call": "Richiamo di capitale",
+        "distribution": "Distribuzione"
+      },
+      "commitment": "Impegno",
+      "commitmentHint": "Quanto ti sei impegnato a versare. Registra richiami e distribuzioni nella scheda Capitale.",
+      "flowDialog": {
+        "addTitle": "Aggiungi un flusso a {name}",
+        "editTitle": "Modifica flusso di {name}",
+        "description": "Un richiamo che hai versato o una distribuzione ricevuta, come nel rendiconto del fondo.",
+        "type": "Tipo",
+        "callHint": "Denaro che hai versato nel fondo.",
+        "distributionHint": "Denaro che il fondo ti ha restituito.",
+        "date": "Data",
+        "currency": "Valuta",
+        "amount": "Importo",
+        "saved": "Flusso di {name} salvato"
+      },
+      "chart": {
+        "title": "Capitale nel tempo",
+        "views": {
+          "jCurve": "Curva a J",
+          "valuations": "Valutazioni"
+        },
+        "empty": "Ancora nessun flusso o valutazione.",
+        "tooltipRow": "{series}: {amount}",
+        "series": {
+          "netCashFlow": "Flusso netto",
+          "netValue": "Flusso netto + NAV",
+          "nav": "Valore netto",
+          "paidIn": "Versato"
+        },
+        "hints": {
+          "jCurve": "Distribuzioni meno richiami: scende mentre il capitale viene richiamato e risale quando rientra.",
+          "valuations": "Il valore netto a ogni valutazione rispetto al capitale versato."
+        }
+      }
     }
   },
   "realEstate": {

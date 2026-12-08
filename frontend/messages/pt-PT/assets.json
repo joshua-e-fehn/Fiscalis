@@ -185,6 +185,89 @@
       "stalePrice": "O preço de {count, plural, one {# posição} other {# posições}} não é atualizado há {days, plural, one {# dia} other {# dias}}. Verifica a ligação.",
       "staleValuation": "{count, plural, one {# avaliação tem} other {# avaliações têm}} mais de {months, plural, one {# mês} other {# meses}}. Adiciona uma avaliação atual.",
       "concentration": "{name} representa {share, number, percent} desta subcategoria."
+    },
+    "capital": {
+      "tab": "Capital",
+      "empty": "Adiciona um investimento de private equity para veres aqui a sua conta de capital: realizações, distribuições, TVPI, DPI, TIR e curva J.",
+      "investment": "Investimento",
+      "allInvestments": "Todos os investimentos",
+      "addFlow": "Adicionar chamada ou distribuição",
+      "costBasisFallback": "Sem chamadas de capital registadas: o realizado é o preço de compra, datado na primeira avaliação. Adiciona as chamadas para múltiplos e TIR exatos.",
+      "costBasisFallbackTotal": "Alguns investimentos não têm chamadas de capital registadas: o preço de compra conta como realizado.",
+      "unpricedLeftOut": "Os investimentos numa moeda sem taxa de câmbio ficam fora do total.",
+      "unconvertedFlows": "{count, plural, one {# fluxo não tem taxa de câmbio para a sua data e fica excluído.} other {# fluxos não têm taxa de câmbio para a sua data e ficam excluídos.}}",
+      "stale": "Avaliação desatualizada",
+      "staleHint": "A última avaliação é de {date}, há mais de 12 meses.",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "TIR líquida",
+        "paidIn": "Realizado",
+        "tvpiCaption": "Valor total {value}",
+        "dpiCaption": "Distribuído {value}",
+        "rvpiCaption": "Valor líquido {value}",
+        "irrCaption": "Anual, com a última avaliação",
+        "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} por realizar",
+        "noCommitment": "Sem compromisso registado",
+        "noPaidIn": "Ainda sem capital realizado"
+      },
+      "investments": "Investimentos",
+      "columns": {
+        "name": "Nome",
+        "paidIn": "Realizado",
+        "distributed": "Distribuído",
+        "nav": "VL"
+      },
+      "fromCostBasis": "Do preço de compra",
+      "flows": "Chamadas e distribuições",
+      "noFlows": "Ainda sem chamadas ou distribuições registadas.",
+      "flowsHint": "As chamadas são o que pagaste ao fundo, as distribuições o que ele te devolveu. O valor líquido vem das avaliações.",
+      "flowActions": "Ações do fluxo",
+      "flowDeleted": "Fluxo eliminado",
+      "noRate": "Sem taxa de câmbio",
+      "deleteFlow": {
+        "title": "Eliminar este fluxo?",
+        "description": "Deixa de contar no realizado, nas distribuições, nos múltiplos e na TIR. Não é possível anular."
+      },
+      "flowTypes": {
+        "call": "Chamada de capital",
+        "distribution": "Distribuição"
+      },
+      "commitment": "Compromisso",
+      "commitmentHint": "O que te comprometeste a pagar. Regista chamadas e distribuições no separador Capital.",
+      "flowDialog": {
+        "addTitle": "Adicionar um fluxo a {name}",
+        "editTitle": "Editar fluxo de {name}",
+        "description": "Uma chamada de capital que pagaste ou uma distribuição que recebeste, como no extrato do fundo.",
+        "type": "Tipo",
+        "callHint": "Dinheiro que pagaste ao fundo.",
+        "distributionHint": "Dinheiro que o fundo te devolveu.",
+        "date": "Data",
+        "currency": "Moeda",
+        "amount": "Montante",
+        "saved": "Fluxo de {name} guardado"
+      },
+      "chart": {
+        "title": "Capital ao longo do tempo",
+        "views": {
+          "jCurve": "Curva J",
+          "valuations": "Avaliações"
+        },
+        "empty": "Ainda sem fluxos nem avaliações.",
+        "tooltipRow": "{series}: {amount}",
+        "series": {
+          "netCashFlow": "Fluxo líquido",
+          "netValue": "Fluxo líquido + VL",
+          "nav": "Valor líquido",
+          "paidIn": "Realizado"
+        },
+        "hints": {
+          "jCurve": "Distribuições menos chamadas: desce enquanto o capital é chamado e sobe à medida que regressa.",
+          "valuations": "O valor líquido em cada avaliação face ao capital realizado."
+        }
+      }
     }
   },
   "realEstate": {

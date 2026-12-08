@@ -31,12 +31,18 @@ export type SubcategoryTabId =
 /**
  * What a type's own "analysis" tab shows (ENG-350): the concentration of
  * a stock book, the expiry ladder of an options book, the costs of a
- * fund book (ENG-351: TER, yearly fees, the fee projection). Each kind has its
- * body, icon and label in SubcategoryPage's TYPE_TABS and its strings
- * under assets.subcategoryPage.<kind>; a new kind is one more entry in
- * each.
+ * fund book (ENG-351: TER, yearly fees, the fee projection), private
+ * equity's capital account (ENG-352: paid-in, distributions, TVPI/DPI/
+ * RVPI, IRR and the J-curve of the manual assets that record one). Each
+ * kind has its body, icon and label in SubcategoryPage's TYPE_TABS and
+ * its strings under assets.subcategoryPage.<kind>; a new kind is one more
+ * entry in each.
  */
-export type SubcategoryTypeTab = "concentration" | "expiry" | "costs";
+export type SubcategoryTypeTab =
+  | "concentration"
+  | "expiry"
+  | "costs"
+  | "capital";
 
 /** What the allocation chart on the Overview tab splits the value by. */
 export type AllocationDimension = "position" | "provider";
@@ -93,14 +99,8 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
   { type: "category-share" },
 ];
 
-const SYNCED_TABS = ["overview", "holdings", "activity"] as const;
-/** Synced, with the type's own analysis tab (`typeTab`) */
-const SYNCED_TABS_WITH_ANALYSIS = [
-  "overview",
-  "holdings",
-  "activity",
-  "analysis",
-] as const;
+/** Every page's tabs, ending with its type's own tab (`typeTab`) */
+const PAGE_TABS = ["overview", "holdings", "activity", "analysis"] as const;
 
 /**
  * Synced positions: partial P/L, prices that stopped updating, a manual
@@ -129,7 +129,7 @@ export const equitiesSubcategoryPages: {
   stocks: {
     category: "equities",
     slug: "stocks",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "concentration",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -140,7 +140,7 @@ export const equitiesSubcategoryPages: {
   etfs: {
     category: "equities",
     slug: "etfs",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -152,7 +152,7 @@ export const equitiesSubcategoryPages: {
   funds: {
     category: "equities",
     slug: "funds",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -163,7 +163,7 @@ export const equitiesSubcategoryPages: {
   options: {
     category: "equities",
     slug: "options",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "expiry",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -174,7 +174,8 @@ export const equitiesSubcategoryPages: {
   private: {
     category: "equities",
     slug: "private",
-    tabs: SYNCED_TABS,
+    tabs: PAGE_TABS,
+    typeTab: "capital",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "manual",

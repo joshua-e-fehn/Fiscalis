@@ -185,6 +185,89 @@
       "stalePrice": "{count, plural, other {# 个持仓}}的价格已有 {days, plural, other {# 天}}未更新。请检查连接。",
       "staleValuation": "{count, plural, other {# 项估值}}已超过 {months, plural, other {# 个月}}。请添加最新估值。",
       "concentration": "{name} 占该子类别的 {share, number, percent}。"
+    },
+    "capital": {
+      "tab": "资本",
+      "empty": "添加一笔私募股权投资，即可在此查看其资本账户：实缴、分配、TVPI、DPI、IRR 和 J 曲线。",
+      "investment": "投资",
+      "allInvestments": "全部投资",
+      "addFlow": "添加出资或分配",
+      "costBasisFallback": "未记录出资：实缴按买入价计算，日期为首次估值日。添加出资记录可得到准确的倍数和 IRR。",
+      "costBasisFallbackTotal": "部分投资未记录出资：其买入价计为实缴。",
+      "unpricedLeftOut": "没有汇率的货币计价的投资未计入合计。",
+      "unconvertedFlows": "{count} 笔现金流在其日期没有汇率，未计入。",
+      "stale": "估值过时",
+      "staleHint": "最新估值日期为 {date}，已超过 12 个月。",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "净 IRR",
+        "paidIn": "实缴",
+        "tvpiCaption": "总价值 {value}",
+        "dpiCaption": "已分配 {value}",
+        "rvpiCaption": "资产净值 {value}",
+        "irrCaption": "年化，含最新估值",
+        "paidInOfCommitment": "承诺 {commitment}，未出资 {unfunded}",
+        "noCommitment": "未记录承诺额",
+        "noPaidIn": "尚无实缴资本"
+      },
+      "investments": "投资",
+      "columns": {
+        "name": "名称",
+        "paidIn": "实缴",
+        "distributed": "已分配",
+        "nav": "净值"
+      },
+      "fromCostBasis": "按买入价",
+      "flows": "出资与分配",
+      "noFlows": "尚未记录出资或分配。",
+      "flowsHint": "出资是你投入基金的金额，分配是基金返还给你的金额。资产净值来自该资产的估值。",
+      "flowActions": "现金流操作",
+      "flowDeleted": "现金流已删除",
+      "noRate": "无汇率",
+      "deleteFlow": {
+        "title": "删除此现金流？",
+        "description": "它将不再计入实缴、分配、倍数和 IRR。此操作无法撤销。"
+      },
+      "flowTypes": {
+        "call": "出资",
+        "distribution": "分配"
+      },
+      "commitment": "承诺额",
+      "commitmentHint": "你承诺投入的金额。在“资本”选项卡中记录出资和分配。",
+      "flowDialog": {
+        "addTitle": "为 {name} 添加现金流",
+        "editTitle": "编辑 {name} 的现金流",
+        "description": "你实缴的出资或收到的分配，以基金报表为准。",
+        "type": "类型",
+        "callHint": "你投入基金的资金。",
+        "distributionHint": "基金返还给你的资金。",
+        "date": "日期",
+        "currency": "货币",
+        "amount": "金额",
+        "saved": "{name} 的现金流已保存"
+      },
+      "chart": {
+        "title": "资本随时间变化",
+        "views": {
+          "jCurve": "J 曲线",
+          "valuations": "估值"
+        },
+        "empty": "尚无现金流或估值。",
+        "tooltipRow": "{series}：{amount}",
+        "series": {
+          "netCashFlow": "净现金流",
+          "netValue": "净现金流 + 净值",
+          "nav": "资产净值",
+          "paidIn": "实缴"
+        },
+        "hints": {
+          "jCurve": "分配减去出资：出资期间下降，资金回流时回升。",
+          "valuations": "每次估值时的资产净值与实缴资本的对比。"
+        }
+      }
     }
   },
   "realEstate": {

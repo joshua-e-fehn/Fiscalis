@@ -104,7 +104,9 @@
       "noRate": "Нет курса на эту дату",
       "fee": "Комиссия {amount}",
       "valuation": "Оценка",
-      "firstValuation": "Первая оценка"
+      "firstValuation": "Первая оценка",
+      "loadMore": "Загрузить ещё",
+      "loadingMore": "Загрузка…"
     },
     "concentration": {
       "tab": "Концентрация",
@@ -169,6 +171,8 @@
       "costBasisFallbackTotal": "Для некоторых инвестиций взносы не записаны: внесённым считается их цена покупки.",
       "unpricedLeftOut": "Инвестиции в валюте без обменного курса не входят в итог.",
       "unconvertedFlows": "{count, plural, one {# платёж не имеет курса на свою дату и не учтён.} few {# платежа не имеют курса на свою дату и не учтены.} many {# платежей не имеют курса на свою дату и не учтены.} other {# платежа не имеют курса на свою дату и не учтены.}}",
+      "distributionsWithoutPaidIn": "Выплаты записаны, но нет ни одного взноса и цены покупки: без внесённого капитала их не с чем сравнить. Добавьте взносы, чтобы увидеть мультипликаторы и IRR.",
+      "distributionsWithoutPaidInTotal": "У некоторых инвестиций есть выплаты, но нет ни взносов, ни цены покупки: они не учитываются в мультипликаторах и IRR.",
       "stale": "Устаревшая оценка",
       "staleHint": "Последняя оценка от {date} — более {months, plural, one {# месяца} few {# месяцев} many {# месяцев} other {# месяца}} назад.",
       "multiple": "{value}×",
@@ -176,7 +180,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "Чистая IRR",
+        "irr": "IRR",
         "paidIn": "Внесено",
         "tvpiCaption": "Общая стоимость {value}",
         "dpiCaption": "Распределено {value}",
@@ -184,7 +188,8 @@
         "irrCaption": "Годовых, с последней оценкой",
         "paidInOfCommitment": "из {commitment} обязательств, {unfunded} не внесено",
         "noCommitment": "Обязательство не указано",
-        "noPaidIn": "Капитал ещё не внесён"
+        "noPaidIn": "Капитал ещё не внесён",
+        "noPaidInWithDistributions": "Добавьте взносы для расчёта"
       },
       "investments": "Инвестиции",
       "columns": {
@@ -273,6 +278,56 @@
         "energy": "Энергетика",
         "healthcare": "Здравоохранение"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} из {total, plural, one {# позиции} few {# позиций} many {# позиций} other {# позиции}}",
+      "shown": "{count, plural, one {Показана # позиция} few {Показаны # позиции} many {Показано # позиций} other {Показано # позиции}}",
+      "searchPlaceholder": "Поиск по названию, ISIN, брокеру или счёту...",
+      "broker": "Брокер",
+      "allBrokers": "Все брокеры",
+      "account": "Счёт",
+      "allAccounts": "Все счета",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Счёт без названия",
+      "noMatch": "Нет позиций, подходящих под эти фильтры.",
+      "weight": "Доля",
+      "expand": "Показать счета",
+      "collapse": "Скрыть счета",
+      "details": "Подробнее",
+      "accounts": "{count, plural, one {# счёт} few {# счёта} many {# счетов} other {# счёта}}",
+      "ofHolding": "{share} позиции",
+      "partialProfitLoss": "(частично)",
+      "partialProfitLossHint": "Прибыль/убыток только по позициям с известной стоимостью покупки",
+      "costSource": {
+        "broker": "Данные брокера",
+        "brokerFxEstimated": "Брокер, по сегодняшнему курсу",
+        "trades": "Среднее по синхронизированным сделкам",
+        "manual": "Введено вами",
+        "unknown": "Неизвестно"
+      },
+      "drawer": {
+        "value": "Стоимость по всем счетам",
+        "profitLoss": "нереализовано",
+        "profitLossPartial": "нереализовано, позиции с известной стоимостью",
+        "summary": "{quantity} шт. в {count, plural, one {# позиции} few {# позициях} many {# позициях} other {# позициях}}",
+        "positions": "Позиции по счетам",
+        "quantity": "Количество",
+        "cost": "Стоимость покупки",
+        "costSource": "Источник стоимости",
+        "lastSync": "Последняя синхронизация",
+        "details": "О бумаге",
+        "ter": "TER",
+        "distribution": "Накоп./Распр.",
+        "family": "Управляющая компания",
+        "sector": "Сектор",
+        "industry": "Отрасль",
+        "country": "Страна",
+        "metadataSource": "Из Yahoo Finance, обновляется еженедельно.",
+        "activity": "Последние операции",
+        "noActivity": "По этой бумаге пока нет операций.",
+        "activityHint": "Последние {count} операций; все они на вкладке «Активность»."
+      }
     }
   },
   "realEstate": {
@@ -328,7 +383,8 @@
         "dividend": "Дивиденд",
         "interest": "Проценты",
         "fee": "Комиссия"
-      }
+      },
+      "searchPlaceholder": "Поиск по символу или типу"
     },
     "allocation": {
       "title": "Распределение по позициям",

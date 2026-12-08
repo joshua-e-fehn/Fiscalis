@@ -104,7 +104,9 @@
       "noRate": "Sin tipo de cambio para esta fecha",
       "fee": "Comisión {amount}",
       "valuation": "Valoración",
-      "firstValuation": "Primera valoración"
+      "firstValuation": "Primera valoración",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando…"
     },
     "concentration": {
       "tab": "Concentración",
@@ -169,6 +171,8 @@
       "costBasisFallbackTotal": "Algunas inversiones no tienen desembolsos registrados: su precio de compra cuenta como desembolsado.",
       "unpricedLeftOut": "Las inversiones en una divisa sin tipo de cambio no se incluyen en el total.",
       "unconvertedFlows": "{count, plural, one {# flujo no tiene tipo de cambio para su fecha y queda excluido.} other {# flujos no tienen tipo de cambio para su fecha y quedan excluidos.}}",
+      "distributionsWithoutPaidIn": "Hay distribuciones registradas, pero ningún desembolso ni precio de compra: sin capital desembolsado no hay con qué compararlas. Añade los desembolsos para ver los múltiplos y la TIR.",
+      "distributionsWithoutPaidInTotal": "Algunas inversiones tienen distribuciones pero ningún desembolso ni precio de compra: quedan fuera de los múltiplos y la TIR.",
       "stale": "Valoración desactualizada",
       "staleHint": "La última valoración es del {date}, hace más de {months, plural, one {# mes} other {# meses}}.",
       "multiple": "{value}×",
@@ -176,7 +180,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "TIR neta",
+        "irr": "TIR",
         "paidIn": "Desembolsado",
         "tvpiCaption": "Valor total {value}",
         "dpiCaption": "Distribuido {value}",
@@ -184,7 +188,8 @@
         "irrCaption": "Anual, con la última valoración",
         "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} pendientes",
         "noCommitment": "Sin compromiso registrado",
-        "noPaidIn": "Aún sin capital desembolsado"
+        "noPaidIn": "Aún sin capital desembolsado",
+        "noPaidInWithDistributions": "Añade desembolsos para medir"
       },
       "investments": "Inversiones",
       "columns": {
@@ -273,6 +278,56 @@
         "energy": "Energía",
         "healthcare": "Salud"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} de {total, plural, one {# posición} other {# posiciones}}",
+      "shown": "{count, plural, one {# posición mostrada} other {# posiciones mostradas}}",
+      "searchPlaceholder": "Buscar nombre, ISIN, bróker o cuenta...",
+      "broker": "Bróker",
+      "allBrokers": "Todos los brókers",
+      "account": "Cuenta",
+      "allAccounts": "Todas las cuentas",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Sin nombre de cuenta",
+      "noMatch": "Ninguna posición coincide con estos filtros.",
+      "weight": "Peso",
+      "expand": "Mostrar cuentas",
+      "collapse": "Ocultar cuentas",
+      "details": "Detalles",
+      "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "ofHolding": "{share} de la posición",
+      "partialProfitLoss": "(parcial)",
+      "partialProfitLossHint": "P&G solo de las posiciones con coste conocido",
+      "costSource": {
+        "broker": "Informado por el bróker",
+        "brokerFxEstimated": "Bróker, al tipo de cambio de hoy",
+        "trades": "Media de las operaciones sincronizadas",
+        "manual": "Introducido por ti",
+        "unknown": "Desconocido"
+      },
+      "drawer": {
+        "value": "Valor en todas las cuentas",
+        "profitLoss": "no realizado",
+        "profitLossPartial": "no realizado, posiciones con coste conocido",
+        "summary": "{quantity} unidades en {count, plural, one {# posición} other {# posiciones}}",
+        "positions": "Posiciones por cuenta",
+        "quantity": "Cantidad",
+        "cost": "Coste base",
+        "costSource": "Origen del coste",
+        "lastSync": "Última sincronización",
+        "details": "Detalles del valor",
+        "ter": "TER",
+        "distribution": "Acum./Dist.",
+        "family": "Gestora",
+        "sector": "Sector",
+        "industry": "Industria",
+        "country": "País",
+        "metadataSource": "De Yahoo Finance, actualizado semanalmente.",
+        "activity": "Actividad reciente",
+        "noActivity": "Aún no hay transacciones de este valor.",
+        "activityHint": "Las últimas {count} transacciones; la pestaña Actividad las muestra todas."
+      }
     }
   },
   "realEstate": {
@@ -328,7 +383,8 @@
         "dividend": "Dividendo",
         "interest": "Intereses",
         "fee": "Comisión"
-      }
+      },
+      "searchPlaceholder": "Buscar por símbolo o tipo"
     },
     "allocation": {
       "title": "Distribución por posición",

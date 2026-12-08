@@ -14,7 +14,11 @@
 
 import { useMemo } from "react";
 import { createElement } from "react";
-import { useCategoryPositionsQuery, useCryptoTransactionsQuery } from "./workspace";
+import {
+  ACTIVITY_PAGE_SIZE,
+  useCategoryPositionsQuery,
+  useCryptoTransactionsQuery,
+} from "./workspace";
 import type { CategoryPosition } from "@/convex/categories";
 import {
   CategorySummary,
@@ -138,9 +142,20 @@ export function useHasCryptoHoldings(): boolean {
   return (data?.positions?.length ?? 0) > 0;
 }
 
-/** Unified crypto transactions across providers. */
-export function useCryptoTransactions(limit?: number) {
-  return useCryptoTransactionsQuery(limit);
+/**
+ * Unified crypto transactions across providers, newest first, a page at a
+ * time: `loadMore` reads the next ACTIVITY_PAGE_SIZE (absent once all
+ * are loaded).
+ */
+export function useCryptoTransactions() {
+  const result = useCryptoTransactionsQuery();
+  const { loadMore, status } = result;
+  return {
+    transactions: result.results,
+    isLoading: status === "LoadingFirstPage",
+    isLoadingMore: status === "LoadingMore",
+    loadMore: status === "CanLoadMore" ? () => loadMore(ACTIVITY_PAGE_SIZE) : undefined,
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════

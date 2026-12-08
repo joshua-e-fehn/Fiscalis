@@ -14,9 +14,17 @@ import {
   Trash2,
 } from "lucide-react";
 
+/** The kinds of a vault transaction, in the History tab's type filter order. */
+export const TRANSACTION_TYPES = [
+  "buy",
+  "sell",
+  "gift_received",
+  "gift_given",
+] as const;
+
 export interface Transaction {
   _id: string;
-  transactionType: "buy" | "sell" | "gift_received" | "gift_given";
+  transactionType: (typeof TRANSACTION_TYPES)[number];
   quantity: number;
   /** Null: unknown (an opening balance entered without a price) */
   pricePerUnit: number | null;

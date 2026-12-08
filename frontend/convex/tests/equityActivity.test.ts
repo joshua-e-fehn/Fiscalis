@@ -5,7 +5,7 @@
  * rate of their date; a team reads its sharing members' rows with owners.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { INTRUDER, NOW, OWNER, newTest, seedUser, type TestConvex } from "./setup.helpers";
 
 beforeEach(() => {
@@ -17,6 +17,7 @@ afterEach(() => {
 });
 
 const DAY = 86_400_000;
+const FIRST = { numItems: 100, cursor: null };
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 async function brokerAccount(t: TestConvex, userId = OWNER) {
@@ -98,7 +99,10 @@ describe("equities activity", () => {
     });
 
     const owner = t.withIdentity({ subject: OWNER });
-    const rows = await owner.query(api.categories.getEquitiesTransactions, {});
+    const { page: rows, isDone } = await owner.query(api.categories.getEquitiesTransactions, {
+      paginationOpts: FIRST,
+    });
+    expect(isDone).toBe(true);
 
     // Seeded: VWCE and SAP buys (SnapTrade), the depot fund buy; crypto
     // buys on Bitpanda are not equities
@@ -118,14 +122,26 @@ describe("equities activity", () => {
 
     const etfs = await owner.query(api.categories.getEquitiesTransactions, {
       subcategory: "etfs",
+      paginationOpts: FIRST,
     });
-    expect(etfs.map((r) => r.symbol)).toEqual(["VWCE"]);
-    expect(
-      await owner.query(api.categories.getEquitiesTransactions, { limit: 2 }),
-    ).toHaveLength(2);
+    expect(etfs.page.map((r) => r.symbol)).toEqual(["VWCE"]);
+
+    // Paged: two rows, then the rest after the cursor, every row once
+    const first = await owner.query(api.categories.getEquitiesTransactions, {
+      paginationOpts: { numItems: 2, cursor: null },
+    });
+    expect(first.page).toHaveLength(2);
+    expect(first.isDone).toBe(false);
+    const rest = await owner.query(api.categories.getEquitiesTransactions, {
+      paginationOpts: { numItems: 100, cursor: first.continueCursor },
+    });
+    expect([...first.page, ...rest.page].map((r) => r.id)).toEqual(rows.map((r) => r.id));
+    expect(rest.isDone).toBe(true);
 
     // Signed out: nothing
-    expect(await t.query(api.categories.getEquitiesTransactions, {})).toEqual([]);
+    expect(
+      (await t.query(api.categories.getEquitiesTransactions, { paginationOpts: FIRST })).page,
+    ).toEqual([]);
   });
 
   it("lists a manual subcategory's valuation history in EUR", async () => {
@@ -170,14 +186,141 @@ describe("equities activity", () => {
     const owner = t.withIdentity({ subject: OWNER, name: "Olivia" });
     const teamId = await owner.mutation(api.teams.createTeam, { name: "Household" });
 
-    expect(await owner.query(api.teamViews.getEquitiesTransactions, { teamId })).toEqual([]);
+    const args = { teamId, paginationOpts: FIRST };
+    expect((await owner.query(api.teamViews.getEquitiesTransactions, args)).page).toEqual([]);
     await owner.mutation(api.teams.setSharing, { teamId, sharing: true });
-    const rows = await owner.query(api.teamViews.getEquitiesTransactions, { teamId });
+    const { page: rows } = await owner.query(api.teamViews.getEquitiesTransactions, args);
     expect(rows).toHaveLength(3);
     expect(rows.every((r) => r.owner.isMe)).toBe(true);
 
+    // Paged across the merged list: one row a page, none lost or repeated
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    for (let i = 0; i < 5; i++) {
+      const page: { page: { id: string }[]; isDone: boolean; continueCursor: string } =
+        await owner.query(api.teamViews.getEquitiesTransactions, {
+          teamId,
+          paginationOpts: { numItems: 1, cursor },
+        });
+      seen.push(...page.page.map((r) => r.id));
+      if (page.isDone) break;
+      cursor = page.continueCursor;
+    }
+    expect(seen).toEqual(rows.map((r) => r.id));
+
     await expect(
-      t.withIdentity({ subject: INTRUDER }).query(api.teamViews.getEquitiesTransactions, { teamId }),
+      t.withIdentity({ subject: INTRUDER }).query(api.teamViews.getEquitiesTransactions, args),
     ).rejects.toThrow();
+  });
+
+  it("keeps sold-out and option rows on their sub-page and counts a reinvested dividend once", async () => {
+    const t = newTest();
+    await seedUser(t, OWNER);
+    const accountId = await brokerAccount(t);
+    const tx = (id: string, fields: Record<string, unknown>) =>
+      t.run((ctx) =>
+        ctx.db.insert("brokerTransactions", {
+          userId: OWNER,
+          accountId,
+          snaptradeActivityId: id,
+          type: "BUY",
+          amount: 100,
+          currency: "EUR",
+          tradeDate: iso(NOW - DAY),
+          createdAt: NOW,
+          ...fields,
+        }),
+      );
+    // Sold out: typed at sync, typed by its stored quote type, untyped
+    await tx("etf-sell", { type: "SELL", symbol: "IWDA", assetType: "etf" });
+    await tx("stock-sell", { type: "SELL", symbol: "OLDCO" });
+    await tx("mystery", { type: "SELL", symbol: "MYST" });
+    await t.run((ctx) =>
+      ctx.db.insert("securityMetadata", {
+        key: "OLDCO",
+        symbol: "OLDCO",
+        quoteType: "EQUITY",
+        topHoldings: [],
+        sectorWeights: {},
+        source: "yahoo",
+        fetchedAt: NOW,
+      }),
+    );
+    // A closed option: expired, by its contract
+    await tx("expiry", {
+      type: "OPTIONEXPIRATION",
+      optionSymbol: "AAPL  250117C00150000",
+      amount: 0,
+    });
+    // An exercise reported under the held underlying: still Options
+    await tx("exercise", { type: "OPTIONEXERCISE", symbol: "SAP", amount: 0 });
+    // SAP (held): dividend, its reinvestment and the broker's BUY of it
+    await tx("sap-div", { type: "DIVIDEND", symbol: "SAP", amount: 40, tradeDate: iso(NOW - 3 * DAY) });
+    await tx("sap-rei", { type: "REI", symbol: "SAP", amount: 40, quantity: 0.2, tradeDate: iso(NOW - 3 * DAY) });
+    await tx("sap-buy", { type: "BUY", symbol: "SAP", amount: -40, quantity: 0.2, tradeDate: iso(NOW - 3 * DAY) });
+
+    const owner = t.withIdentity({ subject: OWNER });
+    const read = async (subcategory?: "etfs" | "stocks" | "options" | "unknown") =>
+      (
+        await owner.query(api.categories.getEquitiesTransactions, {
+          ...(subcategory ? { subcategory } : {}),
+          paginationOpts: FIRST,
+        })
+      ).page;
+
+    expect((await read("etfs")).map((r) => r.symbol)).toContain("IWDA");
+    expect((await read("stocks")).map((r) => r.symbol)).toContain("OLDCO");
+    expect((await read("unknown")).map((r) => r.symbol)).toEqual(["MYST"]);
+    const options = await read("options");
+    expect(options.map((r) => [r.symbol, r.rawType]).sort()).toEqual([
+      ["AAPL  250117C00150000", "OPTIONEXPIRATION"],
+      ["SAP", "OPTIONEXERCISE"],
+    ]);
+
+    // The dividend counts once: the REI repeats the dividend's BUY
+    const sap = (await read("stocks")).filter(
+      (r) => r.symbol === "SAP" && r.date === iso(NOW - 3 * DAY),
+    );
+    expect(Object.fromEntries(sap.map((r) => [r.rawType, r.type]))).toEqual({
+      DIVIDEND: "dividend",
+      REI: "other",
+      BUY: "buy",
+    });
+  });
+
+  it("backfills a stored activity's type on the next sync", async () => {
+    const t = newTest();
+    await seedUser(t, OWNER);
+    const accountId = await brokerAccount(t);
+    const base = {
+      snaptradeActivityId: "old",
+      type: "SELL",
+      symbol: "IWDA",
+      amount: 10,
+      currency: "EUR",
+      tradeDate: iso(NOW - DAY),
+    };
+    await t.mutation(internal.brokers.upsertTransactions, {
+      userId: OWNER,
+      accountId,
+      activities: [base],
+    });
+    // Before the history is fetched with types: a whole fetch
+    expect(await t.query(internal.brokers.getNewestTransactionDate, { accountId })).toBeNull();
+    await t.mutation(internal.brokers.upsertTransactions, {
+      userId: OWNER,
+      accountId,
+      activities: [{ ...base, assetType: "etf" }],
+    });
+    await t.mutation(internal.brokers.markActivitiesTyped, { accountId });
+    const stored = await t.run((ctx) =>
+      ctx.db
+        .query("brokerTransactions")
+        .withIndex("by_snaptrade_id", (q) => q.eq("snaptradeActivityId", "old"))
+        .collect(),
+    );
+    expect(stored).toHaveLength(1);
+    expect(stored[0].assetType).toBe("etf");
+    expect(await t.query(internal.brokers.getNewestTransactionDate, { accountId })).not.toBeNull();
   });
 });

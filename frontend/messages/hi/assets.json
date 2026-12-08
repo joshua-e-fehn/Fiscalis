@@ -104,7 +104,9 @@
       "noRate": "इस तारीख की कोई विनिमय दर नहीं",
       "fee": "शुल्क {amount}",
       "valuation": "मूल्यांकन",
-      "firstValuation": "पहला मूल्यांकन"
+      "firstValuation": "पहला मूल्यांकन",
+      "loadMore": "और लोड करें",
+      "loadingMore": "लोड हो रहा है…"
     },
     "concentration": {
       "tab": "संकेंद्रण",
@@ -169,6 +171,8 @@
       "costBasisFallbackTotal": "कुछ निवेशों के लिए कोई कैपिटल कॉल दर्ज नहीं है: उनका खरीद मूल्य चुकाई गई पूंजी गिना गया है।",
       "unpricedLeftOut": "जिस मुद्रा की विनिमय दर नहीं है, उसमें किए निवेश कुल में शामिल नहीं हैं।",
       "unconvertedFlows": "{count, plural, one {# नकदी प्रवाह की तारीख के लिए कोई विनिमय दर नहीं है, इसलिए वह शामिल नहीं है।} other {# नकदी प्रवाहों की तारीख के लिए कोई विनिमय दर नहीं है, इसलिए वे शामिल नहीं हैं।}}",
+      "distributionsWithoutPaidIn": "वितरण दर्ज हैं, पर कोई कैपिटल कॉल या खरीद मूल्य नहीं: चुकाई गई पूंजी के बिना उन्हें मापने का कोई आधार नहीं है। मल्टीपल और IRR देखने के लिए कैपिटल कॉल जोड़ें।",
+      "distributionsWithoutPaidInTotal": "कुछ निवेशों में वितरण हैं, पर कोई कैपिटल कॉल या खरीद मूल्य नहीं: वे मल्टीपल और IRR में शामिल नहीं हैं।",
       "stale": "पुराना मूल्यांकन",
       "staleHint": "नवीनतम मूल्यांकन {date} का है, {months, plural, one {# महीने} other {# महीनों}} से अधिक पुराना।",
       "multiple": "{value}×",
@@ -176,7 +180,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "शुद्ध IRR",
+        "irr": "IRR",
         "paidIn": "चुकाई गई पूंजी",
         "tvpiCaption": "कुल मूल्य {value}",
         "dpiCaption": "वितरित {value}",
@@ -184,7 +188,8 @@
         "irrCaption": "प्रति वर्ष, नवीनतम मूल्यांकन सहित",
         "paidInOfCommitment": "{commitment} की प्रतिबद्धता में से, {unfunded} बाकी",
         "noCommitment": "कोई प्रतिबद्धता दर्ज नहीं",
-        "noPaidIn": "अभी कोई पूंजी नहीं चुकाई गई"
+        "noPaidIn": "अभी कोई पूंजी नहीं चुकाई गई",
+        "noPaidInWithDistributions": "मापने के लिए कैपिटल कॉल जोड़ें"
       },
       "investments": "निवेश",
       "columns": {
@@ -273,6 +278,56 @@
         "energy": "ऊर्जा",
         "healthcare": "स्वास्थ्य सेवा"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{total, plural, one {# होल्डिंग} other {# होल्डिंग्स}} में से {shown}",
+      "shown": "{count, plural, one {# होल्डिंग दिखाई गई} other {# होल्डिंग्स दिखाई गईं}}",
+      "searchPlaceholder": "नाम, ISIN, ब्रोकर या खाता खोजें...",
+      "broker": "ब्रोकर",
+      "allBrokers": "सभी ब्रोकर",
+      "account": "खाता",
+      "allAccounts": "सभी खाते",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "बिना नाम का खाता",
+      "noMatch": "इन फ़िल्टर से कोई होल्डिंग मेल नहीं खाती।",
+      "weight": "भार",
+      "expand": "खाते दिखाएँ",
+      "collapse": "खाते छिपाएँ",
+      "details": "विवरण",
+      "accounts": "{count, plural, one {# खाता} other {# खाते}}",
+      "ofHolding": "होल्डिंग का {share}",
+      "partialProfitLoss": "(आंशिक)",
+      "partialProfitLossHint": "केवल ज्ञात लागत वाली पोज़िशन का लाभ/हानि",
+      "costSource": {
+        "broker": "ब्रोकर द्वारा बताया गया",
+        "brokerFxEstimated": "ब्रोकर, आज की विनिमय दर पर",
+        "trades": "सिंक किए गए ट्रेड का औसत",
+        "manual": "आपके द्वारा दर्ज",
+        "unknown": "अज्ञात"
+      },
+      "drawer": {
+        "value": "सभी खातों में मूल्य",
+        "profitLoss": "अप्राप्त",
+        "profitLossPartial": "अप्राप्त, ज्ञात लागत वाली पोज़िशन",
+        "summary": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}} में {quantity} यूनिट",
+        "positions": "खाते के अनुसार पोज़िशन",
+        "quantity": "मात्रा",
+        "cost": "लागत आधार",
+        "costSource": "लागत का स्रोत",
+        "lastSync": "अंतिम सिंक",
+        "details": "प्रतिभूति विवरण",
+        "ter": "TER",
+        "distribution": "संचय/वितरण",
+        "family": "फ़ंड हाउस",
+        "sector": "सेक्टर",
+        "industry": "उद्योग",
+        "country": "देश",
+        "metadataSource": "Yahoo Finance से, साप्ताहिक रूप से अपडेट।",
+        "activity": "हाल की गतिविधि",
+        "noActivity": "इस प्रतिभूति का अभी कोई लेन-देन नहीं।",
+        "activityHint": "नवीनतम {count} लेन-देन; गतिविधि टैब में सभी हैं।"
+      }
     }
   },
   "realEstate": {
@@ -328,7 +383,8 @@
         "dividend": "लाभांश",
         "interest": "ब्याज",
         "fee": "शुल्क"
-      }
+      },
+      "searchPlaceholder": "प्रतीक या प्रकार से खोजें"
     },
     "allocation": {
       "title": "पोज़िशन के अनुसार आवंटन",

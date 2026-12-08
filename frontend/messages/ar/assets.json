@@ -104,7 +104,9 @@
       "noRate": "لا يوجد سعر صرف لهذا التاريخ",
       "fee": "رسوم {amount}",
       "valuation": "تقييم",
-      "firstValuation": "أول تقييم"
+      "firstValuation": "أول تقييم",
+      "loadMore": "تحميل المزيد",
+      "loadingMore": "جارٍ التحميل…"
     },
     "concentration": {
       "tab": "التركّز",
@@ -169,6 +171,8 @@
       "costBasisFallbackTotal": "بعض الاستثمارات بلا طلبات رأس مال مسجّلة: يُحتسب سعر شرائها مدفوعًا.",
       "unpricedLeftOut": "الاستثمارات بعملة لا يتوفر لها سعر صرف مستبعدة من الإجمالي.",
       "unconvertedFlows": "{count, plural, one {تدفق نقدي واحد بلا سعر صرف في تاريخه، فاستُبعد.} two {تدفقان نقديان بلا سعر صرف في تاريخهما، فاستُبعدا.} few {# تدفقات نقدية بلا سعر صرف في تواريخها، فاستُبعدت.} many {# تدفقًا نقديًا بلا سعر صرف في تواريخها، فاستُبعدت.} other {# تدفق نقدي بلا سعر صرف في تواريخها، فاستُبعدت.}}",
+      "distributionsWithoutPaidIn": "توجد توزيعات مسجّلة، لكن لا طلب رأس مال ولا سعر شراء: من دون رأس مال مدفوع لا يوجد ما تُقاس به. أضف طلبات رأس المال لرؤية المضاعفات وIRR.",
+      "distributionsWithoutPaidInTotal": "لبعض الاستثمارات توزيعات لكن بلا طلب رأس مال ولا سعر شراء: فهي مستبعدة من المضاعفات وIRR.",
       "stale": "تقييم قديم",
       "staleHint": "آخر تقييم بتاريخ {date}، أي قبل أكثر من {months, plural, zero {أقل من شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}.",
       "multiple": "{value}×",
@@ -176,7 +180,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "صافي IRR",
+        "irr": "IRR",
         "paidIn": "المدفوع",
         "tvpiCaption": "القيمة الإجمالية {value}",
         "dpiCaption": "الموزّع {value}",
@@ -184,7 +188,8 @@
         "irrCaption": "سنويًا، مع آخر تقييم",
         "paidInOfCommitment": "من {commitment} ملتزم بها، {unfunded} غير مدفوع",
         "noCommitment": "لا يوجد التزام مسجّل",
-        "noPaidIn": "لا يوجد رأس مال مدفوع بعد"
+        "noPaidIn": "لا يوجد رأس مال مدفوع بعد",
+        "noPaidInWithDistributions": "أضف طلبات رأس المال للقياس"
       },
       "investments": "الاستثمارات",
       "columns": {
@@ -273,6 +278,56 @@
         "energy": "الطاقة",
         "healthcare": "الرعاية الصحية"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} من {total, plural, zero {# مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}}",
+      "shown": "{count, plural, zero {لا مراكز معروضة} one {مركز واحد معروض} two {مركزان معروضان} few {# مراكز معروضة} many {# مركزًا معروضًا} other {# مركز معروض}}",
+      "searchPlaceholder": "ابحث بالاسم أو ISIN أو الوسيط أو الحساب...",
+      "broker": "الوسيط",
+      "allBrokers": "كل الوسطاء",
+      "account": "الحساب",
+      "allAccounts": "كل الحسابات",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "حساب بلا اسم",
+      "noMatch": "لا توجد مراكز تطابق هذه المرشحات.",
+      "weight": "الوزن",
+      "expand": "إظهار الحسابات",
+      "collapse": "إخفاء الحسابات",
+      "details": "التفاصيل",
+      "accounts": "{count, plural, zero {# حساب} one {حساب واحد} two {حسابان} few {# حسابات} many {# حسابًا} other {# حساب}}",
+      "ofHolding": "{share} من المركز",
+      "partialProfitLoss": "(جزئي)",
+      "partialProfitLossHint": "الربح/الخسارة للمراكز ذات التكلفة المعروفة فقط",
+      "costSource": {
+        "broker": "من الوسيط",
+        "brokerFxEstimated": "الوسيط، بسعر صرف اليوم",
+        "trades": "متوسط الصفقات المزامنة",
+        "manual": "أدخلتها أنت",
+        "unknown": "غير معروف"
+      },
+      "drawer": {
+        "value": "القيمة عبر كل الحسابات",
+        "profitLoss": "غير محقق",
+        "profitLossPartial": "غير محقق، المراكز ذات التكلفة المعروفة",
+        "summary": "{quantity} وحدة في {count, plural, zero {# مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}}",
+        "positions": "المراكز حسب الحساب",
+        "quantity": "الكمية",
+        "cost": "أساس التكلفة",
+        "costSource": "مصدر التكلفة",
+        "lastSync": "آخر مزامنة",
+        "details": "تفاصيل الورقة المالية",
+        "ter": "TER",
+        "distribution": "تراكمي/توزيعي",
+        "family": "شركة الإدارة",
+        "sector": "القطاع",
+        "industry": "الصناعة",
+        "country": "البلد",
+        "metadataSource": "من Yahoo Finance، تُحدَّث أسبوعيًا.",
+        "activity": "النشاط الأخير",
+        "noActivity": "لا توجد معاملات على هذه الورقة المالية بعد.",
+        "activityHint": "آخر {count} معاملات؛ تعرضها علامة تبويب النشاط كلها."
+      }
     }
   },
   "realEstate": {
@@ -328,7 +383,8 @@
         "dividend": "توزيعات أرباح",
         "interest": "فائدة",
         "fee": "رسوم"
-      }
+      },
+      "searchPlaceholder": "البحث حسب الرمز أو النوع"
     },
     "allocation": {
       "title": "التوزيع حسب المركز",

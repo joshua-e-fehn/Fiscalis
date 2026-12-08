@@ -13,14 +13,17 @@ import {
   type UnifiedPosition,
 } from "./portfolio";
 import {
-  activityLimit,
+  activityPageOptions,
   cashHoldingsView,
   categoryPositionsView,
   equitiesTransactionsArgs,
   liabilitiesView,
 } from "./categories";
-import { equitiesActivityView } from "./lib/equityActivity";
-import { compareActivityByDateDesc } from "../../services/portfolio/activity";
+import { convertActivityRows, equitiesActivityRows } from "./lib/equityActivity";
+import {
+  compareActivityByDateDesc,
+  pageActivity,
+} from "../../services/portfolio/activity";
 import { snapshotsOf } from "./portfolioSnapshots";
 import { positionMetadataView } from "./securityMetadata";
 import { capitalAccountsView, valuationHistoryView } from "./manualAssets";
@@ -90,12 +93,23 @@ function byHoldingId<T>(team: LoadedTeam, rows: T[], id: (row: T) => string) {
   return rows.map((row) => ({ ...row, owner: team.byHolding.get(id(row)) ?? null }));
 }
 
-/** No classification or valuation edits on another member's (or a team) row. */
-function readOnly(position: UnifiedPosition): UnifiedPosition {
-  const { classification: _classification, valuation, ...rest } = position;
-  return valuation
-    ? { ...rest, valuation: { kind: valuation.kind, canOverride: false } }
-    : rest;
+/**
+ * No valuation edits in a team workspace, and no classification edits on
+ * another member's row. The viewer's own rows keep their classification,
+ * so "Move to" on a subcategory page works on them (ENG-381); the
+ * mutations check ownership either way.
+ */
+function readOnly<P extends UnifiedPosition & { owner: RowOwner | null }>(
+  position: P,
+): P {
+  const { classification, valuation, ...rest } = position;
+  return {
+    ...rest,
+    ...(classification && position.owner?.isMe ? { classification } : {}),
+    ...(valuation
+      ? { valuation: { kind: valuation.kind, canOverride: false } }
+      : {}),
+  } as P;
 }
 
 // ─── Dashboard ─────────────────────────────────────────────────
@@ -129,7 +143,7 @@ export const getUnifiedPositions = query({
     if (!team) return [];
     const holdings = team.holdings.filter((h) => !args.provider || h.provider === args.provider);
     const positions = await unifiedPositionsView(ctx, team.userIds, holdings, args.limit);
-    return byHoldingId(team, positions.map(readOnly), (p) => p._id);
+    return byHoldingId(team, positions, (p) => p._id).map(readOnly);
   },
 });
 
@@ -233,23 +247,28 @@ export const getCapitalAccounts = query({
 
 /**
  * categories.getEquitiesTransactions for the team: each sharing member's
- * equities activity, classified by their own holdings, merged newest
- * first, every row with its owner.
+ * equities activity, classified by their own holdings, merged newest first
+ * and then paged as one list (so no member's rows are cut before the
+ * merge), every row with its owner. A row's id is prefixed with its
+ * member, so two members' copies of a shared depot's trade stay apart.
  */
 export const getEquitiesTransactions = query({
   args: { ...teamArgs, ...equitiesTransactionsArgs },
-  handler: async (ctx, { teamId, subcategory, limit }) => {
+  handler: async (ctx, { teamId, subcategory, paginationOpts }) => {
     const team = await loadTeam(ctx, teamId);
-    if (!team) return [];
-    const max = activityLimit(limit);
+    if (!team) return pageActivity([], paginationOpts);
     const perMember = await Promise.all(
       team.perMember.map(async (m) =>
-        (
-          await equitiesActivityView(ctx, m.userId, m.holdings, { subcategory, limit: max })
-        ).map((row) => ({ ...row, owner: m.owner })),
+        (await equitiesActivityRows(ctx, m.userId, m.holdings, subcategory)).map((row) => ({
+          ...row,
+          id: `${m.owner.memberId}:${row.id}`,
+          owner: m.owner,
+        })),
       ),
     );
-    return perMember.flat().sort(compareActivityByDateDesc).slice(0, max);
+    const merged = perMember.flat().sort(compareActivityByDateDesc);
+    const result = pageActivity(merged, activityPageOptions(paginationOpts));
+    return { ...result, page: await convertActivityRows(ctx, result.page) };
   },
 });
 

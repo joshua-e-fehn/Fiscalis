@@ -104,7 +104,9 @@
       "noRate": "Kein Wechselkurs für dieses Datum",
       "fee": "Gebühr {amount}",
       "valuation": "Bewertung",
-      "firstValuation": "Erste Bewertung"
+      "firstValuation": "Erste Bewertung",
+      "loadMore": "Mehr laden",
+      "loadingMore": "Wird geladen…"
     },
     "concentration": {
       "tab": "Konzentration",
@@ -169,6 +171,8 @@
       "costBasisFallbackTotal": "Für einige Beteiligungen sind keine Kapitalabrufe erfasst: Ihr Kaufpreis zählt als Einzahlung.",
       "unpricedLeftOut": "Beteiligungen in einer Währung ohne Wechselkurs sind in der Summe nicht enthalten.",
       "unconvertedFlows": "{count, plural, one {# Zahlung hat keinen Wechselkurs zu ihrem Datum und bleibt unberücksichtigt.} other {# Zahlungen haben keinen Wechselkurs zu ihrem Datum und bleiben unberücksichtigt.}}",
+      "distributionsWithoutPaidIn": "Ausschüttungen sind erfasst, aber kein Kapitalabruf und kein Kaufpreis: Ohne eingezahltes Kapital gibt es keine Bezugsgröße. Erfasse die Kapitalabrufe, um Multiples und IRR zu sehen.",
+      "distributionsWithoutPaidInTotal": "Einige Beteiligungen haben Ausschüttungen, aber keinen Kapitalabruf und keinen Kaufpreis: Sie fließen nicht in Multiples und IRR ein.",
       "stale": "Veraltete Bewertung",
       "staleHint": "Die letzte Bewertung ist vom {date}, also älter als {months, plural, one {# Monat} other {# Monate}}.",
       "multiple": "{value}×",
@@ -176,7 +180,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "Netto-IRR",
+        "irr": "IRR",
         "paidIn": "Eingezahlt",
         "tvpiCaption": "Gesamtwert {value}",
         "dpiCaption": "Ausgeschüttet {value}",
@@ -184,7 +188,8 @@
         "irrCaption": "Pro Jahr, mit der letzten Bewertung",
         "paidInOfCommitment": "von {commitment} zugesagt, {unfunded} offen",
         "noCommitment": "Keine Zusage erfasst",
-        "noPaidIn": "Noch kein eingezahltes Kapital"
+        "noPaidIn": "Noch kein eingezahltes Kapital",
+        "noPaidInWithDistributions": "Kapitalabrufe erfassen, um zu messen"
       },
       "investments": "Beteiligungen",
       "columns": {
@@ -273,6 +278,56 @@
         "energy": "Energie",
         "healthcare": "Gesundheit"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} von {total, plural, one {# Position} other {# Positionen}}",
+      "shown": "{count, plural, one {# Position angezeigt} other {# Positionen angezeigt}}",
+      "searchPlaceholder": "Name, ISIN, Broker oder Konto suchen...",
+      "broker": "Broker",
+      "allBrokers": "Alle Broker",
+      "account": "Konto",
+      "allAccounts": "Alle Konten",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Ohne Kontoname",
+      "noMatch": "Keine Positionen passen zu diesen Filtern.",
+      "weight": "Gewicht",
+      "expand": "Konten anzeigen",
+      "collapse": "Konten ausblenden",
+      "details": "Details",
+      "accounts": "{count, plural, one {# Konto} other {# Konten}}",
+      "ofHolding": "{share} der Position",
+      "partialProfitLoss": "(teilweise)",
+      "partialProfitLossHint": "G&V nur der Positionen mit bekanntem Einstand",
+      "costSource": {
+        "broker": "Vom Broker gemeldet",
+        "brokerFxEstimated": "Broker, zum heutigen Wechselkurs",
+        "trades": "Durchschnitt der synchronisierten Trades",
+        "manual": "Von dir eingegeben",
+        "unknown": "Unbekannt"
+      },
+      "drawer": {
+        "value": "Wert über alle Konten",
+        "profitLoss": "unrealisiert",
+        "profitLossPartial": "unrealisiert, Positionen mit bekanntem Einstand",
+        "summary": "{quantity} Stück in {count, plural, one {# Position} other {# Positionen}}",
+        "positions": "Positionen nach Konto",
+        "quantity": "Stückzahl",
+        "cost": "Einstandswert",
+        "costSource": "Herkunft des Einstands",
+        "lastSync": "Zuletzt synchronisiert",
+        "details": "Wertpapierdetails",
+        "ter": "TER",
+        "distribution": "Thes./Aussch.",
+        "family": "Fondsgesellschaft",
+        "sector": "Sektor",
+        "industry": "Branche",
+        "country": "Land",
+        "metadataSource": "Von Yahoo Finance, wöchentlich aktualisiert.",
+        "activity": "Letzte Aktivität",
+        "noActivity": "Noch keine Transaktionen dieses Wertpapiers.",
+        "activityHint": "Die letzten {count} Transaktionen; der Tab Aktivität listet alle."
+      }
     }
   },
   "realEstate": {
@@ -328,7 +383,8 @@
         "dividend": "Dividende",
         "interest": "Zinsen",
         "fee": "Gebühr"
-      }
+      },
+      "searchPlaceholder": "Nach Symbol oder Art suchen"
     },
     "allocation": {
       "title": "Aufteilung nach Position",

@@ -79,7 +79,13 @@ describe("team aggregate", () => {
     const names = new Set(rows.map((r) => r.owner?.displayName));
     expect(names).toEqual(new Set(["Olivia", "Pat"]));
     for (const row of rows) {
-      expect(row.classification).toBeUndefined();
+      // The viewer may re-classify their own rows only (ENG-381)
+      if (row.owner?.isMe) {
+        const own = personal.find((p) => p._id === row._id);
+        expect(row.classification).toEqual(own?.classification);
+      } else {
+        expect(row.classification).toBeUndefined();
+      }
       if (row.valuation) expect(row.valuation.canOverride).toBe(false);
     }
     const mineInTeam = rows.filter((r) => r.owner?.isMe).map((r) => r._id).sort();

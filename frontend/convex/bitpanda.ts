@@ -24,6 +24,7 @@ import {
   isInSyncWindow,
   syncWindowIndexLowerBound,
 } from "../../services/banking/transactionSync";
+import { resolveUnknownAssetTypes } from "../../services/bitpanda/normalize";
 
 // ═══════════════════════════════════════════════════════════════
 // CONNECTION QUERIES
@@ -494,17 +495,31 @@ export const syncTransactions = internalMutation({
     const connection = await ctx.db.get(args.connectionId);
     if (!connection || connection.userId !== args.userId) return;
 
-    if (args.cutoff === undefined) {
-      const existing = await ctx.db
+    // A stock or ETF trade arrives untyped: type it from the holdings and
+    // from the types stored before, so it keeps its type once sold out
+    const [holdings, stored] = await Promise.all([
+      ctx.db
+        .query("bitpandaHoldings")
+        .withIndex("by_connection", (q) => q.eq("connectionId", args.connectionId))
+        .collect(),
+      ctx.db
         .query("bitpandaTransactions")
-        .withIndex("by_connection", (q) =>
-          q.eq("connectionId", args.connectionId),
-        )
-        .collect();
-      for (const tx of existing) {
+        .withIndex("by_connection", (q) => q.eq("connectionId", args.connectionId))
+        .collect(),
+    ]);
+    const knownTypes = new Map<string, string>();
+    for (const row of [...stored, ...holdings]) {
+      if (row.assetType && row.assetType !== "unknown") {
+        knownTypes.set(row.symbol.toUpperCase(), row.assetType);
+      }
+    }
+    const transactions = resolveUnknownAssetTypes(args.transactions, knownTypes);
+
+    if (args.cutoff === undefined) {
+      for (const tx of stored) {
         await ctx.db.delete(tx._id);
       }
-      for (const tx of args.transactions) {
+      for (const tx of transactions) {
         await ctx.db.insert("bitpandaTransactions", {
           userId: args.userId,
           connectionId: args.connectionId,
@@ -519,7 +534,7 @@ export const syncTransactions = internalMutation({
     const cutoff = args.cutoff;
     // Older incoming rows are skipped: their cross-endpoint copies may lie
     // outside what this sync read, so they could not be deduplicated
-    const incoming = args.transactions.filter((tx) =>
+    const incoming = transactions.filter((tx) =>
       isInSyncWindow(tx.transactionDate, cutoff),
     );
     const incomingIds = new Set(incoming.map((tx) => tx.bitpandaTransactionId));

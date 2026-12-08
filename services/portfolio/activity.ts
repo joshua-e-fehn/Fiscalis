@@ -331,7 +331,7 @@ function sameQuantity(a: number | null, b: number | null): boolean {
  * An REI pairs with a SnapTrade DIVIDEND of the same symbol and currency
  * and the same amount (to the cent or 2 %) within
  * REINVESTMENT_WINDOW_DAYS, and with a BUY of the same symbol and units in
- * that window; each DIVIDEND and BUY pairs with one REI at most. Rows of
+ * that window (of the same amount when either has no units); each DIVIDEND and BUY pairs with one REI at most. Rows of
  * other providers and types are returned as they are, in the same order.
  */
 export function reconcileReinvestments<T extends ReconcilableRow>(rows: readonly T[]): T[] {
@@ -359,7 +359,13 @@ export function reconcileReinvestments<T extends ReconcilableRow>(rows: readonly
       (d) => d.currency.toUpperCase() === row.currency.toUpperCase() && sameAmount(d.amount, row.amount),
     );
     if (!dividend) return row;
-    const bought = pairOf(row, "BUY", usedBuys, (b) => sameQuantity(b.quantity, row.quantity));
+    // The BUY of the same units; a broker that sends the REI without its
+    // units is matched by the BUY's amount instead
+    const bought = pairOf(row, "BUY", usedBuys, (b) =>
+      row.quantity !== null && b.quantity !== null
+        ? sameQuantity(b.quantity, row.quantity)
+        : b.currency.toUpperCase() === row.currency.toUpperCase() && sameAmount(b.amount, row.amount),
+    );
     return { ...row, type: bought ? "other" : "buy" };
   });
 }
@@ -389,13 +395,16 @@ function compareKeys(a: ActivityKey, b: ActivityKey): number {
 /** The cursor past every row: a page bound by it takes rows added at the end. */
 const END_CURSOR = "end";
 
+/** The cursor before the first row: an empty first page continues from it. */
+const START_CURSOR = "start";
+
 function encodeCursor(key: ActivityKey): string {
   return JSON.stringify([key.time, key.id]);
 }
 
 /** A cursor's key; null for the start (or an unreadable cursor), "end" past the last row. */
 function decodeCursor(cursor: string | null | undefined): ActivityKey | "end" | null {
-  if (!cursor) return null;
+  if (!cursor || cursor === START_CURSOR) return null;
   if (cursor === END_CURSOR) return "end";
   try {
     const [time, id] = JSON.parse(cursor) as [unknown, unknown];
@@ -451,7 +460,12 @@ export function pageActivity<T extends { date: string | null; id: string }>(
   return {
     page,
     isDone,
-    continueCursor: isDone || !last ? END_CURSOR : encodeCursor(keyOf(last)),
+    // An empty page that is not the end continues where it started
+    continueCursor: isDone
+      ? END_CURSOR
+      : last
+        ? encodeCursor(keyOf(last))
+        : (options.cursor ?? START_CURSOR),
   };
 }
 

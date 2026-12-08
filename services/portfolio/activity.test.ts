@@ -332,6 +332,19 @@ describe("reconcileReinvestments (ENG-399)", () => {
     ]);
   });
 
+  it("pairs an REI sent without units with its BUY by amount", () => {
+    const rows = [row("div", "DIVIDEND"), row("buy", "BUY"), row("rei", "REI", { quantity: null })];
+    expect(types(rows)).toEqual([
+      ["div", "dividend"],
+      ["buy", "buy"],
+      ["rei", "other"],
+    ]);
+    // Without units, a BUY of another amount is another purchase
+    expect(
+      types([row("div", "DIVIDEND"), row("buy", "BUY", { amount: 500 }), row("rei", "REI", { quantity: null })])[2][1],
+    ).toBe("buy");
+  });
+
   it("leaves other providers' rows alone", () => {
     const bitpanda = row("bp", "REI", { provider: "bitpanda", type: "other" });
     expect(reconcileReinvestments([row("div", "DIVIDEND"), bitpanda])[1]).toBe(bitpanda);
@@ -394,6 +407,19 @@ describe("pageActivity (ENG-401)", () => {
     expect(pageActivity(merged, { numItems: 3, cursor: page.continueCursor }).page.map((r) => r.id)).toEqual([
       "m1:3",
     ]);
+  });
+
+  it("continues an empty page from where it started, losing no row", () => {
+    const empty = pageActivity(rows, { numItems: 0, cursor: null });
+    expect(empty).toMatchObject({ page: [], isDone: false });
+    expect(pageActivity(rows, { numItems: 2, cursor: empty.continueCursor }).page.map((r) => r.id)).toEqual([
+      "a",
+      "b",
+    ]);
+    const first = pageActivity(rows, { numItems: 2, cursor: null });
+    expect(pageActivity(rows, { numItems: 0, cursor: first.continueCursor }).continueCursor).toBe(
+      first.continueCursor,
+    );
   });
 
   it("starts over on an unreadable cursor", () => {

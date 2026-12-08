@@ -91,6 +91,14 @@ export function useCategoryPositionsQuery(category: PositionCategory) {
   return pending ? undefined : teamId ? team : personal;
 }
 
+/** Private-equity capital accounts (manualAssets.getCapitalAccounts), or the team's. */
+export function useCapitalAccountsQuery() {
+  const { teamId, pending } = useWorkspaceTarget();
+  const personal = useQuery(api.manualAssets.getCapitalAccounts, teamId || pending ? "skip" : {});
+  const team = useQuery(api.teamViews.getCapitalAccounts, teamId ? { teamId } : "skip");
+  return pending ? undefined : teamId ? team : personal;
+}
+
 /** Crypto transactions are personal only: a team workspace shows none. */
 export function useCryptoTransactionsQuery(limit: number | undefined) {
   const { teamId, pending } = useWorkspaceTarget();

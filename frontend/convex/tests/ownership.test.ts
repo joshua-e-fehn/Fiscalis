@@ -115,6 +115,20 @@ const ARG_OVERRIDES: Record<string, (ids: SeedIds) => Args> = {
     currency: "EUR",
     valuations: [{ date: "2026-11-01", value: 350000 }],
   }),
+  // The owner's private-equity fund (seededTest), not the demo's flat
+  "manualAssets:addCapitalFlow": (ids) => ({
+    assetId: ids.privateEquity[0],
+    flow: { date: "2026-11-01", type: "call", amount: 5000 },
+  }),
+  "manualAssets:updateCapitalFlow": (ids) => ({
+    assetId: ids.privateEquity[0],
+    flowId: "call-1",
+    flow: { date: "2026-11-01", type: "call", amount: 25000, currency: "USD" },
+  }),
+  "manualAssets:removeCapitalFlow": (ids) => ({
+    assetId: ids.privateEquity[0],
+    flowId: "call-1",
+  }),
   "valuationOverrides:set": (ids) => ({
     holding: { source: "brokerPosition", id: ids.brokerPositions[0] },
     kind: "markToModel",
@@ -182,7 +196,10 @@ const OWNER_NOOP = new Set<string>([
   "contracts:requestRedetect",
 ]);
 
-/** Owner document ids by table, plus `metalCatalog` and the Plaid `plaidItemId`. */
+/**
+ * Owner document ids by table, plus `metalCatalog`, the Plaid `plaidItemId`
+ * and the owner's private-equity fund (`privateEquity`, a manualAssets id).
+ */
 type SeedIds = Record<string, string[]>;
 
 // ── Teams (ENG-197) ───────────────────────────────────────────
@@ -433,6 +450,20 @@ async function seededTest(): Promise<{ t: TestConvex; ids: SeedIds }> {
       return { contractId: c1, secondContractId: c2, contractTxnId: ct };
     },
   );
+  const privateEquityId = await t.run((ctx) =>
+    ctx.db.insert("manualAssets", {
+      userId: OWNER,
+      category: "equities",
+      subcategory: "private",
+      name: "Growth Fund III",
+      currency: "EUR",
+      valuations: [{ date: "2026-06-30", value: 70000 }],
+      commitment: 100000,
+      capitalFlows: [{ id: "call-1", date: "2025-01-15", type: "call", amount: 60000 }],
+      createdAt: NOW,
+      updatedAt: NOW,
+    }),
+  );
   const plaidItemId = await t.run(async (ctx) => {
     const item = await ctx.db.get(owner.plaidItems![0]);
     return item!.itemId;
@@ -441,6 +472,7 @@ async function seededTest(): Promise<{ t: TestConvex; ids: SeedIds }> {
     ...(owner as SeedIds),
     metalCatalog: [catalogId],
     plaidItemId: [plaidItemId],
+    privateEquity: [privateEquityId],
     contracts: [contractId, secondContractId],
     contractTransactions: [contractTxnId],
     ...teams,

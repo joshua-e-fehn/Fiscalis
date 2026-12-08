@@ -153,6 +153,89 @@
       "stalePrice": "The price of {count, plural, one {# position} other {# positions}} has not updated for {days, plural, one {# day} other {# days}}. Check the connection.",
       "staleValuation": "{count, plural, one {# valuation is} other {# valuations are}} older than {months, plural, one {# month} other {# months}}. Add a current valuation.",
       "concentration": "{name} makes up {share, number, percent} of this subcategory."
+    },
+    "capital": {
+      "tab": "Capital",
+      "empty": "Add a private equity investment to see its capital account here: paid-in, distributions, TVPI, DPI, IRR and the J-curve.",
+      "investment": "Investment",
+      "allInvestments": "All investments",
+      "addFlow": "Add call or distribution",
+      "costBasisFallback": "No capital calls recorded: paid-in is the purchase price, dated at the first valuation. Add the calls for exact multiples and IRR.",
+      "costBasisFallbackTotal": "Some investments have no capital calls recorded: their purchase price counts as paid-in.",
+      "unpricedLeftOut": "Investments in a currency without an exchange rate are left out of the total.",
+      "unconvertedFlows": "{count, plural, one {# cash flow has no exchange rate for its date and is left out.} other {# cash flows have no exchange rate for their dates and are left out.}}",
+      "stale": "Stale valuation",
+      "staleHint": "The latest valuation is from {date}, more than 12 months ago.",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "Net IRR",
+        "paidIn": "Paid-in",
+        "tvpiCaption": "Total value {value}",
+        "dpiCaption": "Distributed {value}",
+        "rvpiCaption": "Net asset value {value}",
+        "irrCaption": "A year, with the latest valuation",
+        "paidInOfCommitment": "of {commitment} committed, {unfunded} unfunded",
+        "noCommitment": "No commitment recorded",
+        "noPaidIn": "No paid-in capital yet"
+      },
+      "investments": "Investments",
+      "columns": {
+        "name": "Name",
+        "paidIn": "Paid-in",
+        "distributed": "Distributed",
+        "nav": "NAV"
+      },
+      "fromCostBasis": "From purchase price",
+      "flows": "Calls and distributions",
+      "noFlows": "No calls or distributions recorded yet.",
+      "flowsHint": "Calls are what you paid into the fund, distributions what it paid back. The net asset value comes from the asset’s valuations.",
+      "flowActions": "Cash flow actions",
+      "flowDeleted": "Cash flow deleted",
+      "noRate": "No exchange rate",
+      "deleteFlow": {
+        "title": "Delete this cash flow?",
+        "description": "It no longer counts in paid-in, distributions, the multiples or the IRR. This can’t be undone."
+      },
+      "flowTypes": {
+        "call": "Capital call",
+        "distribution": "Distribution"
+      },
+      "commitment": "Commitment",
+      "commitmentHint": "What you committed to pay in. Record calls and distributions on the Capital tab.",
+      "flowDialog": {
+        "addTitle": "Add a cash flow to {name}",
+        "editTitle": "Edit cash flow of {name}",
+        "description": "A capital call you paid in or a distribution you received, as on the fund’s statement.",
+        "type": "Type",
+        "callHint": "Money you paid into the fund.",
+        "distributionHint": "Money the fund paid back to you.",
+        "date": "Date",
+        "currency": "Currency",
+        "amount": "Amount",
+        "saved": "Cash flow of {name} saved"
+      },
+      "chart": {
+        "title": "Capital over time",
+        "views": {
+          "jCurve": "J-curve",
+          "valuations": "Valuations"
+        },
+        "empty": "No cash flows or valuations yet.",
+        "tooltipRow": "{series}: {amount}",
+        "series": {
+          "netCashFlow": "Net cash flow",
+          "netValue": "Net cash flow + NAV",
+          "nav": "Net asset value",
+          "paidIn": "Paid-in"
+        },
+        "hints": {
+          "jCurve": "Distributions minus calls: it dips while capital is called and climbs as it comes back.",
+          "valuations": "The net asset value at each valuation against the capital paid in."
+        }
+      }
     }
   },
   "realEstate": {

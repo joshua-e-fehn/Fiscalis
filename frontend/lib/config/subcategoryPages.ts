@@ -31,12 +31,18 @@ export type SubcategoryTabId =
 /**
  * What a type's own "analysis" tab shows (ENG-350): the concentration of
  * a stock book, the expiry ladder of an options book, the costs of a
- * fund book (ENG-351: TER, yearly fees, the fee projection). Each kind has its
- * body, icon and label in SubcategoryPage's TYPE_TABS and its strings
- * under assets.subcategoryPage.<kind>; a new kind is one more entry in
- * each.
+ * fund book (ENG-351: TER, yearly fees, the fee projection), private
+ * equity's capital account (ENG-352: paid-in, distributions, TVPI/DPI/
+ * RVPI, IRR and the J-curve of the manual assets that record one). Each
+ * kind has its body, icon and label in SubcategoryPage's TYPE_TABS and
+ * its strings under assets.subcategoryPage.<kind>; a new kind is one more
+ * entry in each.
  */
-export type SubcategoryTypeTab = "concentration" | "expiry" | "costs";
+export type SubcategoryTypeTab =
+  | "concentration"
+  | "expiry"
+  | "costs"
+  | "capital";
 
 /** What the allocation chart on the Overview tab splits the value by. */
 export type AllocationDimension = "position" | "provider";
@@ -168,7 +174,8 @@ export const equitiesSubcategoryPages: {
   private: {
     category: "equities",
     slug: "private",
-    tabs: SYNCED_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "capital",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "manual",

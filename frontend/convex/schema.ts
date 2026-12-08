@@ -5,7 +5,10 @@ import {
 	metalPriceCoreFields,
 	metalPriceSnapshotFields,
 } from "./lib/metalPriceValidators";
-import { manualAssetFields } from "./lib/manualAssetValidators";
+import {
+	capitalFlowValidator,
+	manualAssetFields,
+} from "./lib/manualAssetValidators";
 import { pieFields } from "./lib/pieValidators";
 import { securityMetadataFields } from "./lib/securityMetadataValidators";
 import {
@@ -556,6 +559,9 @@ export default defineSchema({
 	manualAssets: defineTable({
 		userId: v.string(), // Clerk user ID
 		...manualAssetFields, // category, subcategory, name, currency, valuations, ...
+		// Private equity's capital calls and distributions, oldest first
+		// (ENG-352, manualAssets.ts addCapitalFlow); unset = none recorded
+		capitalFlows: v.optional(v.array(capitalFlowValidator)),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})

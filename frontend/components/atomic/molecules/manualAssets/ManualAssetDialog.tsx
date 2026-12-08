@@ -5,8 +5,10 @@
  *
  * The one add/edit form for manual assets (convex/manualAssets.ts): the
  * category and subcategory, a name, the currency, dated valuations, an
- * optional purchase price and financing loan, and the details the
- * subcategory records (artist, vintage, reference number, ...). The input is
+ * optional purchase price and financing loan, the details the subcategory
+ * records (artist, vintage, reference number, ...) and, for private equity,
+ * the commitment of its capital account (the calls and distributions are
+ * recorded on the Capital tab, CapitalFlowDialog). The input is
  * checked with the server's rules (services/portfolio/manualAssets.ts)
  * before it is sent.
  */
@@ -45,6 +47,7 @@ import { todayLocalISO } from "@/lib/utils/date";
 import {
   attributesFor,
   MANUAL_ASSET_ATTRIBUTE_KINDS,
+  MANUAL_ASSET_CURRENCIES,
   MANUAL_ASSET_SUBCATEGORIES,
   validateManualAsset,
   type ManualAssetAttribute,
@@ -55,20 +58,14 @@ import {
   parseTypedAmount,
   typedAmountText,
 } from "@/../services/i18n/typedAmount";
-import {
-  BASE_CURRENCY,
-  MIRRORED_CURRENCIES,
-} from "@/../services/finance/currency";
+import { BASE_CURRENCY } from "@/../services/finance/currency";
+import { supportsCapitalAccount } from "@/../services/portfolio/privateEquity";
 
 const CATEGORIES = Object.keys(
   MANUAL_ASSET_SUBCATEGORIES,
 ) as ManualAssetCategory[];
 
-/** The currencies offered: the base currency first, then every mirrored one. */
-const CURRENCIES = [
-  BASE_CURRENCY,
-  ...MIRRORED_CURRENCIES.filter((c) => c !== BASE_CURRENCY),
-];
+const CURRENCIES = MANUAL_ASSET_CURRENCIES;
 
 const NO_LOAN = "none";
 
@@ -111,6 +108,7 @@ function ManualAssetForm({
   const t = useTranslations("assets.manualAssets");
   const tActions = useTranslations("common.actions");
   const tErrors = useTranslations("common.errors");
+  const tCapital = useTranslations("assets.subcategoryPage.capital");
   const errorMessage = useErrorMessage();
   const labels = useCategoryLabels();
   const locale = useLocale();
@@ -142,6 +140,11 @@ function ManualAssetForm({
   );
   const [costBasis, setCostBasis] = useState(
     asset?.costBasis !== undefined ? typedAmountText(asset.costBasis, locale) : "",
+  );
+  const [commitment, setCommitment] = useState(
+    asset?.commitment !== undefined
+      ? typedAmountText(asset.commitment, locale)
+      : "",
   );
   const [linkedLoanId, setLinkedLoanId] = useState<string>(
     asset?.linkedLoanId ?? NO_LOAN,
@@ -194,6 +197,8 @@ function ManualAssetForm({
     return typed as ManualAssetAttributes;
   };
 
+  const hasCapitalAccount = supportsCapitalAccount(category, subcategory);
+
   const handleSave = async () => {
     setError(null);
     const input = {
@@ -206,6 +211,9 @@ function ManualAssetForm({
         value: parseTypedAmount(r.value, locale) ?? Number.NaN,
       })),
       costBasis: parseTypedAmount(costBasis, locale),
+      commitment: hasCapitalAccount
+        ? parseTypedAmount(commitment, locale)
+        : undefined,
       linkedLoanId:
         linkedLoanId === NO_LOAN ? undefined : (linkedLoanId as Id<"loans">),
       attributes: typedAttributes(),
@@ -409,6 +417,24 @@ function ManualAssetForm({
         <p className="-mt-2 text-xs text-muted-foreground">
           {t("fields.costBasisHint")}
         </p>
+
+        {hasCapitalAccount && (
+          <div className="grid gap-2">
+            <Label htmlFor="manual-asset-commitment">
+              {tCapital("commitment")}
+            </Label>
+            <Input
+              id="manual-asset-commitment"
+              inputMode="decimal"
+              value={commitment}
+              onChange={(e) => setCommitment(e.target.value)}
+              placeholder={t("fields.optional")}
+            />
+            <p className="text-xs text-muted-foreground">
+              {tCapital("commitmentHint")}
+            </p>
+          </div>
+        )}
 
         {error && (
           <p className="text-sm text-destructive" role="alert">

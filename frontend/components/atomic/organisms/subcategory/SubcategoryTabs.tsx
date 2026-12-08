@@ -13,6 +13,7 @@ import {
   PositionsAllocationChart,
   UnifiedPositionsTable,
 } from "@/components/atomic/molecules/investments";
+import { CapitalAccountSection } from "@/components/atomic/molecules/privateEquity/CapitalAccountSection";
 import type { SubcategoryPageConfig } from "@/lib/config/subcategoryPages";
 import {
   useSubcategoryInsights,
@@ -66,4 +67,13 @@ export function SubcategoryHoldingsTab({ config }: SubcategoryTabProps) {
       }
     />
   );
+}
+
+/**
+ * Private equity's capital account (ENG-352): TVPI, DPI, RVPI, IRR,
+ * paid-in against commitment and the J-curve of the subcategory's manual
+ * assets, with their calls and distributions.
+ */
+export function SubcategoryCapitalTab() {
+  return <CapitalAccountSection />;
 }

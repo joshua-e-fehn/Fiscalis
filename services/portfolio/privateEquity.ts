@@ -1,0 +1,494 @@
+/**
+ * Private equity capital accounts (ENG-352): what an investor in a fund or
+ * a direct stake has paid in, got back and still holds, and what that
+ * made, measured the way fund statements report it.
+ *
+ * A private-equity manual asset (equities / private, manualAssets.ts) is
+ * valued by its dated valuations, the NAV. It may also carry a capital
+ * account: the commitment (what the investor promised to pay in) and the
+ * dated cash flows between investor and fund, capital calls (paid in) and
+ * distributions (paid out). From those:
+ *
+ * - paid-in = Σ calls, distributed = Σ distributions, NAV = latest valuation;
+ * - DPI = distributed / paid-in (realised), RVPI = NAV / paid-in
+ *   (unrealised), TVPI = (distributed + NAV) / paid-in = DPI + RVPI;
+ * - unfunded commitment = commitment − paid-in, never below 0;
+ * - net IRR: the XIRR of the calls (out), the distributions (in) and the
+ *   NAV as if paid out on its date;
+ * - the J-curve: the cumulative net cash flow (distributions − calls) over
+ *   time, which dips while capital is called and climbs as it comes back,
+ *   with the NAV beside it;
+ * - a stale-valuation flag when the NAV is more than 12 months old.
+ *
+ * Without any recorded call the asset's cost basis stands in for paid-in,
+ * dated at its first valuation (paidInSource "costBasis"), so an asset
+ * entered before the capital account still gets its multiples; the UI says
+ * so. Without either, paid-in is unknown and the ratios are null.
+ *
+ * Every amount of one account is in one currency (the asset's own; flows in
+ * another currency are converted at their date's rate before they get
+ * here, convex/privateEquity.ts). The ratios and the IRR do not depend on
+ * the currency; a portfolio total takes accounts already scaled into one
+ * currency (scaleCapitalAccountInput).
+ *
+ * Framework-free: imported by Convex functions, the app and vitest.
+ */
+
+import { addMonthsClamped, formatIsoDate, parseIsoDate } from "../contracts/calendar";
+import type { UserErrorCode } from "../i18n/userErrorCodes";
+import {
+  isIsoDate,
+  latestValuation,
+  manualAssetCurrency,
+  type ManualValuation,
+} from "./manualAssets";
+
+// ═══════════════════════════════════════════════════════════════
+// Which assets have a capital account
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * The (category, subcategory) pairs whose manual assets record a capital
+ * account: private equity only. Elsewhere the capital-account mutations
+ * refuse it; an asset moved out keeps what it recorded, unused, so moving
+ * it back restores it.
+ */
+const CAPITAL_ACCOUNT_SUBCATEGORIES: Readonly<Record<string, readonly string[]>> = {
+  equities: ["private"],
+};
+
+/** Whether a manual asset in this subcategory records a capital account. */
+export function supportsCapitalAccount(category: string, subcategory: string): boolean {
+  return (
+    Object.hasOwn(CAPITAL_ACCOUNT_SUBCATEGORIES, category) &&
+    CAPITAL_ACCOUNT_SUBCATEGORIES[category].includes(subcategory)
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Cash flows
+// ═══════════════════════════════════════════════════════════════
+
+export const CAPITAL_FLOW_TYPES = ["call", "distribution"] as const;
+
+/** A capital call (investor pays in) or a distribution (investor is paid). */
+export type CapitalFlowType = (typeof CAPITAL_FLOW_TYPES)[number];
+
+/**
+ * One cash flow as stored (convex/lib/manualAssetValidators.ts
+ * capitalFlowValidator): always a positive amount, its direction is
+ * `type`. Without `currency` it is in the asset's currency.
+ */
+export interface CapitalFlow {
+  /** ISO date, YYYY-MM-DD */
+  date: string;
+  type: CapitalFlowType;
+  amount: number;
+  /** ISO code, upper case; absent = the asset's currency */
+  currency?: string;
+}
+
+/** Most cash flows one asset keeps. */
+export const CAPITAL_FLOW_MAX = 500;
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The first rule a flow breaks, as a user error code, or null when it is
+ * valid. A date up to a day ahead of UTC `now` (ms) is accepted, for time
+ * zones ahead of it (as for valuations, manualAssets.ts).
+ */
+export function validateCapitalFlow(flow: CapitalFlow, now: number): UserErrorCode | null {
+  if (!isIsoDate(flow.date)) return "capitalFlowInvalidDate";
+  if (Date.parse(`${flow.date}T00:00:00Z`) > now + DAY_MS) return "capitalFlowDateInFuture";
+  if (!CAPITAL_FLOW_TYPES.includes(flow.type)) return "capitalFlowTypeInvalid";
+  if (!Number.isFinite(flow.amount) || flow.amount <= 0) return "capitalFlowAmountInvalid";
+  if (flow.currency !== undefined && !manualAssetCurrency(flow.currency)) {
+    return "capitalFlowCurrencyInvalid";
+  }
+  return null;
+}
+
+/**
+ * A flow as stored: the currency upper case, and left out when it is the
+ * asset's own (so a change of the asset's currency carries such flows
+ * with it, as its valuations).
+ */
+export function normalizeCapitalFlow(flow: CapitalFlow, assetCurrency: string): CapitalFlow {
+  const currency = flow.currency !== undefined ? manualAssetCurrency(flow.currency) : null;
+  return {
+    date: flow.date,
+    type: flow.type,
+    amount: flow.amount,
+    ...(currency && currency !== assetCurrency ? { currency } : {}),
+  };
+}
+
+/**
+ * The flows oldest first; flows on the same date keep the order they were
+ * given in (unlike valuations, two calls on one day are two calls).
+ */
+export function sortCapitalFlows<T extends { date: string }>(flows: readonly T[]): T[] {
+  return flows
+    .map((flow, i) => ({ flow, i }))
+    .sort((a, b) =>
+      a.flow.date < b.flow.date ? -1 : a.flow.date > b.flow.date ? 1 : a.i - b.i,
+    )
+    .map(({ flow }) => flow);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// XIRR
+// ═══════════════════════════════════════════════════════════════
+
+/** A signed, dated amount: negative paid out by the investor, positive received. */
+export interface DatedAmount {
+  /** ISO date, YYYY-MM-DD */
+  date: string;
+  amount: number;
+}
+
+const XIRR_TOLERANCE = 1e-7;
+const XIRR_MAX_ITERATIONS = 100;
+/** Lowest rate tried: −99.9999 % a year (the NPV is undefined at −100 %) */
+const XIRR_MIN_RATE = -0.999999;
+/** Highest rate tried before giving up: 10^6 = 100 million % a year */
+const XIRR_MAX_RATE = 1e6;
+
+function daysSinceEpoch(date: string): number {
+  return Date.parse(`${date}T00:00:00Z`) / DAY_MS;
+}
+
+/**
+ * The annual rate at which the flows' net present value is 0 (Excel's
+ * XIRR, years of 365 days from the first flow), or null when there is
+ * none: no flow both ways, an unreadable date, or no root in range.
+ *
+ * Newton's method from 10 % converges in a few steps for ordinary flows;
+ * when it leaves the domain (≤ −100 %), stalls or diverges, a bisection
+ * over a bracket where the NPV changes sign takes over, which always
+ * converges once a bracket is found.
+ */
+export function xirr(flows: readonly DatedAmount[]): number | null {
+  const valid = flows.filter((f) => Number.isFinite(f.amount) && f.amount !== 0);
+  if (!valid.some((f) => f.amount > 0) || !valid.some((f) => f.amount < 0)) return null;
+  const days = valid.map((f) => daysSinceEpoch(f.date));
+  if (days.some((d) => !Number.isFinite(d))) return null;
+  const start = Math.min(...days);
+  const years = days.map((d) => (d - start) / 365);
+  const amounts = valid.map((f) => f.amount);
+
+  const npv = (rate: number) =>
+    amounts.reduce((sum, a, i) => sum + a / Math.pow(1 + rate, years[i]), 0);
+  const dNpv = (rate: number) =>
+    amounts.reduce(
+      (sum, a, i) => sum - (years[i] * a) / Math.pow(1 + rate, years[i] + 1),
+      0,
+    );
+
+  // Newton
+  let rate = 0.1;
+  for (let i = 0; i < XIRR_MAX_ITERATIONS; i++) {
+    const value = npv(rate);
+    const slope = dNpv(rate);
+    if (!Number.isFinite(value) || !Number.isFinite(slope) || slope === 0) break;
+    const next = rate - value / slope;
+    if (!Number.isFinite(next) || next <= XIRR_MIN_RATE || next > XIRR_MAX_RATE) break;
+    if (Math.abs(next - rate) < XIRR_TOLERANCE) {
+      return Math.abs(npv(next)) < 1e-6 * Math.max(1, ...amounts.map(Math.abs))
+        ? next
+        : bisect(npv);
+    }
+    rate = next;
+  }
+  return bisect(npv);
+}
+
+/**
+ * Rates the bisection brackets a root between: a sign change of the NPV
+ * between two neighbours is a bracket. Ordered, from just above −100 %.
+ */
+const BRACKET_RATES = [
+  XIRR_MIN_RATE, -0.99, -0.9, -0.5, 0, 0.5, 1, 10, 100, 1e3, 1e4, 1e5, XIRR_MAX_RATE,
+];
+
+/**
+ * A root of `npv` by bisection inside the first bracket where it changes
+ * sign (the root nearest −100 %, which for ordinary flows is the only
+ * one), or null when it changes sign nowhere in range.
+ */
+function bisect(npv: (rate: number) => number): number | null {
+  for (let b = 0; b < BRACKET_RATES.length - 1; b++) {
+    let lo = BRACKET_RATES[b];
+    let hi = BRACKET_RATES[b + 1];
+    let fLo = npv(lo);
+    const fHi = npv(hi);
+    if (!Number.isFinite(fLo) || !Number.isFinite(fHi)) continue;
+    if (fLo === 0) return lo;
+    if (fHi === 0) return hi;
+    if (Math.sign(fLo) === Math.sign(fHi)) continue;
+    for (let i = 0; i < 200 && hi - lo > XIRR_TOLERANCE * Math.max(1, Math.abs(lo)); i++) {
+      const mid = (lo + hi) / 2;
+      const fMid = npv(mid);
+      if (fMid === 0) return mid;
+      if (Math.sign(fMid) === Math.sign(fLo)) {
+        lo = mid;
+        fLo = fMid;
+      } else {
+        hi = mid;
+      }
+    }
+    return (lo + hi) / 2;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Capital account metrics
+// ═══════════════════════════════════════════════════════════════
+
+/** A flow already in the account's currency (converted where it was not). */
+export interface CapitalAccountFlow {
+  date: string;
+  type: CapitalFlowType;
+  amount: number;
+}
+
+/** One investment's capital account, every amount in one currency. */
+export interface CapitalAccountInput {
+  valuations: readonly ManualValuation[];
+  flows: readonly CapitalAccountFlow[];
+  commitment?: number | null;
+  /** The asset's purchase price: paid-in when no flow is recorded */
+  costBasis?: number | null;
+}
+
+/** Where paid-in comes from: the recorded calls, the cost basis, or nowhere. */
+export type PaidInSource = "flows" | "costBasis" | "none";
+
+/** A point of the J-curve and the valuation timeline. */
+export interface JCurvePoint {
+  /** ISO date */
+  date: string;
+  /** Σ calls up to and including the date */
+  paidIn: number;
+  /** Σ distributions up to and including the date */
+  distributed: number;
+  /** distributed − paidIn: the J-curve proper */
+  netCashFlow: number;
+  /** The latest valuation on or before the date (0 before the first) */
+  nav: number;
+  /** netCashFlow + nav: what the investor is up or down, all told */
+  netValue: number;
+}
+
+export interface CapitalAccountMetrics {
+  paidIn: number;
+  distributed: number;
+  /** The latest valuation (summed over accounts for a total) */
+  nav: number;
+  /** Its date; for a total, the oldest of the accounts' NAV dates */
+  navDate: string | null;
+  /** null when no commitment is recorded */
+  commitment: number | null;
+  /** commitment − paid-in, not below 0; null without a commitment */
+  unfunded: number | null;
+  /** distributed / paid-in; null while paid-in is 0 or unknown */
+  dpi: number | null;
+  /** NAV / paid-in */
+  rvpi: number | null;
+  /** (distributed + NAV) / paid-in */
+  tvpi: number | null;
+  /** Net IRR as a fraction (0.12 = 12 % a year); null when undefined */
+  irr: number | null;
+  /** For a total: "costBasis" when any account fell back to its cost basis */
+  paidInSource: PaidInSource;
+  /** The NAV (any account's, for a total) is more than 12 months old */
+  isStale: boolean;
+  /** Cumulative cash flows and NAV over time, oldest first */
+  jCurve: JCurvePoint[];
+}
+
+/** How old a NAV may get before it is flagged, in months. */
+export const STALE_VALUATION_MONTHS = 12;
+
+/** Whether a NAV dated `navDate` is more than 12 months old on `today`. */
+export function isValuationStale(navDate: string | null, today: string): boolean {
+  const day = parseIsoDate(today);
+  if (!navDate || !day) return false;
+  return navDate < formatIsoDate(addMonthsClamped(day, -STALE_VALUATION_MONTHS));
+}
+
+/** The account's flows and where its paid-in comes from (the cost basis fallback). */
+function effectiveFlows(input: CapitalAccountInput): {
+  flows: CapitalAccountFlow[];
+  source: PaidInSource;
+} {
+  if (input.flows.some((f) => f.type === "call")) {
+    return { flows: sortCapitalFlows(input.flows), source: "flows" };
+  }
+  const first = [...input.valuations].sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+  if (input.costBasis != null && input.costBasis > 0 && first) {
+    return {
+      flows: sortCapitalFlows([
+        { date: first.date, type: "call", amount: input.costBasis },
+        ...input.flows,
+      ]),
+      source: "costBasis",
+    };
+  }
+  return { flows: sortCapitalFlows(input.flows), source: input.flows.length ? "flows" : "none" };
+}
+
+/** The latest valuation on or before `date` (valuations sorted oldest first). */
+function navOn(sorted: readonly ManualValuation[], date: string): number {
+  let nav = 0;
+  for (const v of sorted) {
+    if (v.date > date) break;
+    nav = v.value;
+  }
+  return nav;
+}
+
+/**
+ * The J-curve of one or more accounts: a point on every date with a flow
+ * or a valuation, the cumulative flows and the NAVs summed across them.
+ */
+export function jCurveSeries(
+  accounts: readonly { flows: readonly CapitalAccountFlow[]; valuations: readonly ManualValuation[] }[],
+): JCurvePoint[] {
+  const sorted = accounts.map((a) => ({
+    flows: sortCapitalFlows(a.flows),
+    valuations: [...a.valuations].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0)),
+  }));
+  const dates = [
+    ...new Set(sorted.flatMap((a) => [...a.flows, ...a.valuations].map((x) => x.date))),
+  ].sort();
+  return dates.map((date) => {
+    let paidIn = 0;
+    let distributed = 0;
+    let nav = 0;
+    for (const a of sorted) {
+      for (const f of a.flows) {
+        if (f.date > date) break;
+        if (f.type === "call") paidIn += f.amount;
+        else distributed += f.amount;
+      }
+      nav += navOn(a.valuations, date);
+    }
+    const netCashFlow = distributed - paidIn;
+    return { date, paidIn, distributed, netCashFlow, nav, netValue: netCashFlow + nav };
+  });
+}
+
+/**
+ * The metrics of a set of accounts taken together (a single account is a
+ * set of one): flows and NAVs summed, the IRR of all their flows pooled,
+ * each NAV a final inflow on the later of its date and its account's last
+ * flow (an IRR as of the valuation, not of today, so it does not decay
+ * while a NAV waits for its next statement). An account without any
+ * paid-in (no call, no cost basis) still adds its NAV and distributions
+ * to the sums shown, but not to the multiples or the IRR: a value with
+ * nothing paid in for it would read as pure gain.
+ */
+export function pooledCapitalAccountMetrics(
+  inputs: readonly CapitalAccountInput[],
+  today: string,
+): CapitalAccountMetrics {
+  let paidIn = 0;
+  let distributed = 0;
+  let nav = 0;
+  let navDate: string | null = null;
+  let commitment: number | null = null;
+  let unfunded: number | null = null;
+  let isStale = false;
+  let anyFallback = false;
+  let anyPaidIn = false;
+  // Distributions and NAV of the accounts with a paid-in: the multiples' numerators
+  let measuredDistributed = 0;
+  let measuredNav = 0;
+  const cashFlows: DatedAmount[] = [];
+  const curves: { flows: CapitalAccountFlow[]; valuations: readonly ManualValuation[] }[] = [];
+
+  for (const input of inputs) {
+    const { flows, source } = effectiveFlows(input);
+    if (source === "costBasis") anyFallback = true;
+    let accountPaidIn = 0;
+    let accountDistributed = 0;
+    for (const f of flows) {
+      if (f.type === "call") accountPaidIn += f.amount;
+      else accountDistributed += f.amount;
+    }
+    const measured = accountPaidIn > 0;
+    if (measured) {
+      anyPaidIn = true;
+      for (const f of flows) {
+        cashFlows.push({ date: f.date, amount: f.type === "call" ? -f.amount : f.amount });
+      }
+      measuredDistributed += accountDistributed;
+    }
+    paidIn += accountPaidIn;
+    distributed += accountDistributed;
+
+    const latest = latestValuation(input.valuations);
+    if (latest) {
+      nav += latest.value;
+      if (navDate === null || latest.date < navDate) navDate = latest.date;
+      if (isValuationStale(latest.date, today)) isStale = true;
+      if (measured) {
+        measuredNav += latest.value;
+        const lastFlow = flows.at(-1)?.date;
+        const at = lastFlow && lastFlow > latest.date ? lastFlow : latest.date;
+        if (latest.value > 0) cashFlows.push({ date: at, amount: latest.value });
+      }
+    }
+
+    if (input.commitment != null) {
+      commitment = (commitment ?? 0) + input.commitment;
+      unfunded = (unfunded ?? 0) + Math.max(0, input.commitment - accountPaidIn);
+    }
+    curves.push({ flows, valuations: input.valuations });
+  }
+
+  const ratio = (x: number) => (paidIn > 0 ? x / paidIn : null);
+  return {
+    paidIn,
+    distributed,
+    nav,
+    navDate,
+    commitment,
+    unfunded,
+    dpi: ratio(measuredDistributed),
+    rvpi: ratio(measuredNav),
+    tvpi: ratio(measuredDistributed + measuredNav),
+    irr: xirr(cashFlows),
+    paidInSource: anyFallback ? "costBasis" : anyPaidIn || distributed > 0 ? "flows" : "none",
+    isStale,
+    jCurve: jCurveSeries(curves),
+  };
+}
+
+/** One account's metrics (pooledCapitalAccountMetrics of one). */
+export function capitalAccountMetrics(
+  input: CapitalAccountInput,
+  today: string,
+): CapitalAccountMetrics {
+  return pooledCapitalAccountMetrics([input], today);
+}
+
+/**
+ * The account with every amount multiplied by `factor`: into the base or
+ * the display currency, so accounts in different currencies can be
+ * pooled. Ratios and the IRR are unchanged by it.
+ */
+export function scaleCapitalAccountInput(
+  input: CapitalAccountInput,
+  factor: number,
+): CapitalAccountInput {
+  return {
+    valuations: input.valuations.map((v) => ({ date: v.date, value: v.value * factor })),
+    flows: input.flows.map((f) => ({ ...f, amount: f.amount * factor })),
+    commitment: input.commitment != null ? input.commitment * factor : input.commitment,
+    costBasis: input.costBasis != null ? input.costBasis * factor : input.costBasis,
+  };
+}

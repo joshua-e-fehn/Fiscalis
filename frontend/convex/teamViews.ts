@@ -265,6 +265,13 @@ export const getCapitalAccounts = query({
  * and then paged as one list (so no member's rows are cut before the
  * merge), every row with its owner. A row's id is prefixed with its
  * member, so two members' copies of a shared depot's trade stay apart.
+ *
+ * Two members who both import one joint bank depot each list its trades,
+ * one row per owner, not deduplicated (ENG-404): the team holdings and net
+ * worth (loadTeam) count each member's copy of the depot's positions too,
+ * so the activity explains the holdings it sits beside. Merging only the
+ * activity would hide whose import a row is while the positions still
+ * show both.
  */
 export const getEquitiesTransactions = query({
   args: { ...teamArgs, ...equitiesTransactionsArgs },

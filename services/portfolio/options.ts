@@ -232,6 +232,12 @@ const INDEX_ROOTS: Record<string, string> = {
   RUTW: "^RUT",
   VIX: "^VIX",
   VIXW: "^VIX",
+  // Yahoo has no plain-ticker price for these (XSP, DJX: a quote without
+  // a price; OEX: not found), only the index (read 2026-12-08)
+  XSP: "^XSP",
+  OEX: "^OEX",
+  XEO: "^OEX",
+  DJX: "^DJX",
 };
 
 /**
@@ -289,7 +295,10 @@ export interface OptionMoneyness {
   intrinsicValue: number;
   /** (S − K) / K: how far the underlying is above (+) or below (−) the strike */
   distance: number;
-  /** Short, in the money, and expiring within ASSIGNMENT_RISK_DAYS (or today) */
+  /**
+   * Short, with intrinsic value (in the money, or at the money on the
+   * in-the-money side), and expiring within ASSIGNMENT_RISK_DAYS (or today)
+   */
   assignmentRisk: boolean;
 }
 
@@ -324,9 +333,11 @@ export function optionMoneyness(
     intrinsicPerShare,
     intrinsicValue: intrinsicPerShare * OPTION_MULTIPLIER * quantity,
     distance,
+    // Any intrinsic value counts, inside the ATM band too: OCC exercises
+    // a contract $0.01 in the money at expiry
     assignmentRisk:
       side === "short" &&
-      moneyness === "itm" &&
+      intrinsicPerShare > 0 &&
       daysToExpiry !== null &&
       daysToExpiry >= 0 &&
       daysToExpiry <= riskDays,

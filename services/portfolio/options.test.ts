@@ -166,6 +166,9 @@ describe("yahooUnderlyingSymbol", () => {
     expect(yahooUnderlyingSymbol("AAPL")).toBe("AAPL");
     expect(yahooUnderlyingSymbol("spxw")).toBe("^SPX");
     expect(yahooUnderlyingSymbol("NDX")).toBe("^NDX");
+    expect(yahooUnderlyingSymbol("XSP")).toBe("^XSP");
+    expect(yahooUnderlyingSymbol("XEO")).toBe("^OEX");
+    expect(yahooUnderlyingSymbol("DJX")).toBe("^DJX");
     expect(yahooUnderlyingSymbol("BRK.B")).toBe("BRK-B");
   });
 
@@ -236,7 +239,10 @@ describe("optionMoneyness", () => {
     expect(risk(-1, 160, null)).toBe(false);
     expect(risk(1, 160, 2)).toBe(false); // long: the holder decides
     expect(risk(-1, 140, 2)).toBe(false); // out of the money
-    expect(risk(-1, 150.5, 2)).toBe(false); // at the money
+    // At the money but with intrinsic value: exercised at expiry all the same
+    expect(risk(-1, 150.5, 2)).toBe(true);
+    expect(risk(-1, 149.5, 2)).toBe(false); // at the money, no intrinsic value
+    expect(risk(-1, 150, 2)).toBe(false); // exactly at the strike
   });
 
   it("is null without a usable quote or strike", () => {

@@ -54,6 +54,7 @@ export function HistoryRelinkModal({
   const items = usePlaidItems();
   const [dismissed, setDismissed] = useState<boolean>(readSessionDismissed);
   const [upgradedEntries, setUpgradedEntries] = useState<UpgradedEntry[]>([]);
+  const [plaidLinkActive, setPlaidLinkActive] = useState(false);
 
   const affectedItems = useMemo(() => {
     if (!items) return [];
@@ -88,8 +89,31 @@ export function HistoryRelinkModal({
   const allUpgraded = remainingCount === 0 && upgradedEntries.length > 0;
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+    <>
+      {isOpen && !plaidLinkActive && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-black/80"
+          onClick={() => handleOpenChange(false)}
+        />
+      )}
+      <Dialog open={isOpen} onOpenChange={handleOpenChange} modal={false}>
+        <DialogContent
+          className={
+            plaidLinkActive
+              ? "sm:max-w-lg opacity-0 pointer-events-none"
+              : "sm:max-w-lg"
+          }
+          onInteractOutside={(e) => {
+            if (plaidLinkActive) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (plaidLinkActive) e.preventDefault();
+          }}
+          onEscapeKeyDown={(e) => {
+            if (plaidLinkActive) e.preventDefault();
+          }}
+        >
         <DialogHeader>
           <div className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
@@ -143,7 +167,9 @@ export function HistoryRelinkModal({
                   showIcon={false}
                   variant="default"
                   size="sm"
+                  onLinkOpenChange={setPlaidLinkActive}
                   onConnected={() => {
+                    setPlaidLinkActive(false);
                     setUpgradedEntries((prev) =>
                       prev.some((e) => e.itemId === item.itemId)
                         ? prev
@@ -192,5 +218,6 @@ export function HistoryRelinkModal({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

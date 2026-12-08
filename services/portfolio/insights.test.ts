@@ -80,6 +80,16 @@ describe("missingCostBasis", () => {
     ]);
   });
 
+  it("says nothing when the P/L covers (nearly) all of the value", () => {
+    // 99.9 % would read "covers only 100 %"; the P/L KPI calls it full too
+    const positions = [
+      position({ value: 9990 }),
+      position({ value: 10, hasProfitLoss: false }),
+    ];
+    expect(missingCostBasis(context(positions, 0.999))).toEqual([]);
+    expect(missingCostBasis(context(positions))).toEqual([]);
+  });
+
   it("ignores empty positions", () => {
     const positions = [position(), position({ value: 0, hasProfitLoss: false })];
     expect(missingCostBasis(context(positions, 1))).toEqual([]);

@@ -23,6 +23,7 @@
  */
 
 import { isIsoDate } from "./manualAssets";
+import { partialCoveragePercent } from "./unrealizedProfitLoss";
 
 /** How strongly a card asks for attention. */
 export type InsightSeverity = "info" | "warning";
@@ -135,7 +136,9 @@ export const missingCostBasis: InsightRule = ({
     profitLossCoverage ??
     holding.filter((p) => p.hasProfitLoss).reduce((s, p) => s + p.value, 0) /
       total;
-  if (coverage >= 1) return [];
+  // Covering (nearly) all of it is a full P/L, as on the P/L KPI: never
+  // "covers only 100 %"
+  if (partialCoveragePercent(coverage) === null) return [];
   return [
     {
       id: "missing-cost-basis",

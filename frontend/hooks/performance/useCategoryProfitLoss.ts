@@ -23,7 +23,11 @@ import {
   type ResolvedProfitLoss,
 } from "@/../services/portfolio/categorySummary";
 import { isFlowAdjustedCategory } from "@/../services/portfolio/aggregate";
-import { toPeriodChange, useCategoryPerformance } from "./useCategoryPerformance";
+import {
+  categoryMeasure,
+  toPeriodChange,
+  useCategoryPerformance,
+} from "./useCategoryPerformance";
 
 // ═══════════════════════════════════════════════════════════════
 // Types
@@ -39,6 +43,8 @@ export interface CategoryProfitLossResult extends ResolvedProfitLoss {
 export interface UseCategoryProfitLossOptions {
   /** The category to calculate P/L for */
   category: string;
+  /** One subcategory of it alone (a subcategory page) */
+  subcategory?: string;
   /** Current value of the category (from live data), in the display currency */
   currentValue: number;
   /** Cost basis and P/L of the holdings, from the category summary (display currency) */
@@ -72,7 +78,8 @@ export interface UseCategoryProfitLossOptions {
 export function useCategoryProfitLoss(
   options: UseCategoryProfitLossOptions,
 ): CategoryProfitLossResult {
-  const { category, currentValue, holdings, enabled = true } = options;
+  const { category, subcategory, currentValue, holdings, enabled = true } =
+    options;
 
   // History is only needed when the holdings carry no cost basis, and only
   // investment categories report performance (cash is a plain balance)
@@ -82,8 +89,8 @@ export function useCategoryProfitLoss(
     (holdings?.costBasis == null || holdings.profitLoss == null);
 
   const measure = useMemo(
-    () => ({ kind: "category" as const, category }),
-    [category],
+    () => categoryMeasure(category, subcategory),
+    [category, subcategory],
   );
   const { metrics, currency, isLoading } = useCategoryPerformance(measure, "ALL", {
     baseline: "firstPoint",

@@ -8,6 +8,7 @@
 import { useMemo } from "react";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import {
+  categoryMeasure,
   portfolioLiveEnd,
   toPeriodChange,
   useCategoryPerformance,
@@ -79,16 +80,18 @@ export function useNetWorthYTD(options?: {
 }
 
 /**
- * YTD performance of one category (vault metals valued at market prices):
- * flow-adjusted for the investment categories, a plain change otherwise.
+ * YTD performance of one category (vault metals valued at market prices),
+ * or of one of its subcategories: flow-adjusted for the investment
+ * categories, a plain change otherwise.
  */
 export function useCategoryYTD(
   category: string,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; subcategory?: string },
 ): PortfolioYTDResult {
+  const subcategory = options?.subcategory;
   const measure = useMemo(
-    () => ({ kind: "category" as const, category }),
-    [category],
+    () => categoryMeasure(category, subcategory),
+    [category, subcategory],
   );
   const { metrics, currency, isLoading } = useCategoryPerformance(measure, "YTD", {
     enabled: options?.enabled ?? true,

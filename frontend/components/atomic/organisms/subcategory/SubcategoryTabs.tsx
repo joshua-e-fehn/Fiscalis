@@ -32,7 +32,10 @@ export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
       currency={data.currency}
       isLoading={data.isLoading}
       kpiCards={config.kpis}
-      subcategoryScope={{ categoryValue: data.categoryValue }}
+      subcategoryScope={{
+        subcategory: config.slug,
+        categoryValue: data.categoryValue,
+      }}
       maxHoldingsPerSubcategory={OVERVIEW_HOLDINGS}
       customAllocationChart={
         <PositionsAllocationChart

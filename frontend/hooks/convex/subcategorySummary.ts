@@ -30,8 +30,9 @@ const CARDS = Object.fromEntries(
 export interface SubcategorySummaryResult {
   /**
    * The category summary narrowed to the subcategory: its value and P/L
-   * and itself as the only subcategory. No YTD (per-subcategory history
-   * does not exist yet).
+   * and itself as the only subcategory. Its YTD is left null, as on the
+   * category summary: InvestmentDashboardSection reads it from the
+   * subcategory's history (subcategoryScope).
    */
   summary: CategorySummary | null;
   /** The whole category's value, for the subcategory's share of it */

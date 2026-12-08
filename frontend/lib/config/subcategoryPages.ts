@@ -35,20 +35,20 @@ export interface SubcategoryPageConfig<
   category: C;
   slug: SubcategoryByCategory[C];
   tabs: readonly SubcategoryTabId[];
-  /** The Overview's three KPI cards (InvestmentDashboardSection) */
-  kpis: [KPICardConfig, KPICardConfig, KPICardConfig];
+  /** The Overview's KPI cards (InvestmentDashboardSection), three or four */
+  kpis: readonly KPICardConfig[];
   allocationBy: AllocationDimension;
   entry: SubcategoryEntry;
 }
 
 /**
- * Value, P/L and the subcategory's share of its category. The YTD card
- * waits for per-subcategory history (ENG-348): the category's YTD would
- * pass for the subcategory's.
+ * Value, P/L, YTD (from the snapshots' per-subcategory history, ENG-348)
+ * and the subcategory's share of its category.
  */
-const VALUE_PL_SHARE: SubcategoryPageConfig["kpis"] = [
+const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
   { type: "total-value" },
   { type: "profit-loss" },
+  { type: "ytd-performance" },
   { type: "category-share" },
 ];
 
@@ -64,7 +64,7 @@ export const equitiesSubcategoryPages: {
     category: "equities",
     slug: "stocks",
     tabs: SYNCED_TABS,
-    kpis: VALUE_PL_SHARE,
+    kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
   },
@@ -72,7 +72,7 @@ export const equitiesSubcategoryPages: {
     category: "equities",
     slug: "etfs",
     tabs: SYNCED_TABS,
-    kpis: VALUE_PL_SHARE,
+    kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
   },
@@ -80,7 +80,7 @@ export const equitiesSubcategoryPages: {
     category: "equities",
     slug: "funds",
     tabs: SYNCED_TABS,
-    kpis: VALUE_PL_SHARE,
+    kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
   },
@@ -88,7 +88,7 @@ export const equitiesSubcategoryPages: {
     category: "equities",
     slug: "options",
     tabs: SYNCED_TABS,
-    kpis: VALUE_PL_SHARE,
+    kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
   },
@@ -96,7 +96,7 @@ export const equitiesSubcategoryPages: {
     category: "equities",
     slug: "private",
     tabs: SYNCED_TABS,
-    kpis: VALUE_PL_SHARE,
+    kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "manual",
   },

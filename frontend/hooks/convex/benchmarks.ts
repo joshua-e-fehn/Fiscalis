@@ -3,9 +3,10 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { ChartPoint } from "@/lib/performance";
 import {
+  BENCHMARK_CLOSE_UTC_HOURS,
   benchmarkChoice,
+  benchmarkLevelAt,
   benchmarkOverlay,
-  closeOnOrBefore,
   type BenchmarkChoice,
 } from "@/../services/portfolio/benchmark";
 import { utcDay } from "@/../services/goals/input";
@@ -65,8 +66,9 @@ export function useBenchmarkCloses(
 /**
  * The benchmark laid over a chart's return series (benchmarkOverlay), one
  * value per point in %, or null for none, while loading, or without a
- * return series (a measure that is not flow-adjusted). The closes are
- * converted into the display currency at each day's rate, as the
+ * return series (a measure that is not flow-adjusted). Each point is
+ * compared with the last close known at its time (benchmarkLevelAt). The
+ * closes are converted into the display currency at each day's rate, as the
  * snapshots the series comes from (useSnapshots).
  */
 export function useBenchmarkOverlay(
@@ -76,9 +78,12 @@ export function useBenchmarkOverlay(
   const active =
     choice !== "none" && points.some((p) => p.returnPercent != null);
   const first = active ? points[0]?.timestamp : undefined;
+  // From the session whose close the first point holds (benchmarkLevelAt)
   const closes = useBenchmarkCloses(
     active ? choice : "none",
-    first === undefined ? undefined : utcDay(first),
+    first === undefined
+      ? undefined
+      : utcDay(first - BENCHMARK_CLOSE_UTC_HOURS * 3_600_000),
   );
   const rates = useDisplayRateHistory(first);
   const { rateOn } = rates;
@@ -92,7 +97,7 @@ export function useBenchmarkOverlay(
         returnPercent: p.returnPercent ?? null,
       })),
       (timestamp) => {
-        const close = closeOnOrBefore(closes, utcDay(timestamp));
+        const close = benchmarkLevelAt(closes, timestamp);
         return close === null ? null : close * rateOn(timestamp);
       },
     );

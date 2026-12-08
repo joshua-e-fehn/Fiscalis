@@ -4,6 +4,7 @@ import {
   DEFAULT_BENCHMARK,
   benchmarkChoice,
   benchmarkFetchRange,
+  benchmarkLevelAt,
   benchmarkOverlay,
   closeOnOrBefore,
   isBenchmarkChoice,
@@ -51,6 +52,33 @@ describe("closeOnOrBefore", () => {
   it("is null before the first close", () => {
     expect(closeOnOrBefore(closes, "2026-12-01")).toBeNull();
     expect(closeOnOrBefore([], "2026-12-01")).toBeNull();
+  });
+});
+
+describe("benchmarkLevelAt", () => {
+  const closes = [
+    { date: "2026-12-03", close: 100 },
+    { date: "2026-12-04", close: 101 },
+    { date: "2026-12-07", close: 102 },
+  ];
+  const at = (iso: string) => benchmarkLevelAt(closes, Date.parse(iso));
+
+  it("takes the previous close for a snapshot before the session ended", () => {
+    // The 06:00 UTC daily sync holds the prices of the day before
+    expect(at("2026-12-04T06:00:00Z")).toBe(100);
+    expect(at("2026-12-07T06:00:00Z")).toBe(101);
+    expect(at("2026-12-04T16:59:00Z")).toBe(100);
+  });
+
+  it("takes the day's close once its session ended", () => {
+    expect(at("2026-12-04T17:00:00Z")).toBe(101);
+    expect(at("2026-12-04T22:00:00Z")).toBe(101);
+    // Over the weekend the Friday close holds
+    expect(at("2026-12-06T12:00:00Z")).toBe(101);
+  });
+
+  it("is null before the first close is known", () => {
+    expect(at("2026-12-03T06:00:00Z")).toBeNull();
   });
 });
 

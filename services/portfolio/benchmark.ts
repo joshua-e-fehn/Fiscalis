@@ -110,6 +110,32 @@ export function closeOnOrBefore(closes: readonly DailyClose[], day: string): num
 }
 
 /**
+ * Hours after UTC midnight by which a benchmark's close is known: Xetra
+ * closes at 17:30 CET (16:30 UTC; 15:30 UTC in summer). Before that a
+ * day's snapshot still holds the previous close.
+ */
+export const BENCHMARK_CLOSE_UTC_HOURS = 17;
+
+/**
+ * The benchmark's level at a moment: the last close of a session that had
+ * ended by then (closeOnOrBefore of the day BENCHMARK_CLOSE_UTC_HOURS
+ * earlier). A snapshot taken by the 06:00 UTC daily sync holds the market
+ * prices of the day before, so it is compared with that day's close, not
+ * with the close of a session that had not yet opened.
+ *
+ * @param closes oldest first
+ */
+export function benchmarkLevelAt(
+  closes: readonly DailyClose[],
+  timestamp: number,
+): number | null {
+  const day = new Date(timestamp - BENCHMARK_CLOSE_UTC_HOURS * 3_600_000)
+    .toISOString()
+    .slice(0, 10);
+  return closeOnOrBefore(closes, day);
+}
+
+/**
  * The benchmark laid over a return series, in % since the series' start:
  * rebased where the series and the benchmark are first both known, to the
  * series' return there (0 at the range start), then moving with the

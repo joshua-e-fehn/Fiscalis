@@ -32,7 +32,47 @@
       "holdings": "Holdings"
     },
     "emptyBroker": "Connect a broker to see these holdings here.",
-    "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation."
+    "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation.",
+    "concentration": {
+      "tab": "Concentration",
+      "warningTitle": "Concentrated position",
+      "warning": "{name} is {share} of this subcategory, above the {threshold} guideline for a single position.",
+      "effectiveTitle": "Effective holdings",
+      "effectiveCaption": "As diversified as this many equal positions, out of {count, plural, one {# position} other {# positions}}",
+      "largestTitle": "Largest position",
+      "topTitle": "Top {count} share",
+      "topCaption": "Combined weight of the largest positions",
+      "weightsTitle": "Position weights",
+      "weightsDescription": "Each position’s share of the subcategory, largest first. Weights above {threshold} are highlighted.",
+      "excluded": "{count, plural, one {# position without a positive value (e.g. a short) is not weighted.} other {# positions without a positive value (e.g. shorts) are not weighted.}}"
+    },
+    "expiry": {
+      "tab": "Expiry ladder",
+      "totalTitle": "Options value",
+      "positions": "{count, plural, one {# position} other {# positions}}",
+      "nextTitle": "Next expiry",
+      "noUpcoming": "None upcoming",
+      "soonTitle": "Expiring within {days} days",
+      "today": "Expires today",
+      "inDays": "{days, plural, one {in # day} other {in # days}}",
+      "expiredAgo": "{days, plural, one {expired # day ago} other {expired # days ago}}",
+      "soonBadge": "Expiring soon",
+      "expiredBadge": "Expired",
+      "unknownExpiry": "Unknown expiry",
+      "unknownHint": "These contracts’ symbols could not be read, so their expiry, type and strike are unknown.",
+      "columns": {
+        "underlying": "Underlying",
+        "right": "Type",
+        "strike": "Strike",
+        "side": "Position",
+        "contracts": "Contracts",
+        "value": "Value"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Long",
+      "short": "Short"
+    }
   },
   "realEstate": {
     "subtitle": "Track your real estate investments - residential properties, commercial holdings, REITs, and more.",

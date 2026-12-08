@@ -32,7 +32,47 @@
       "holdings": "Posiciones"
     },
     "emptyBroker": "Conecta un bróker para ver aquí estas posiciones.",
-    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración."
+    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración.",
+    "concentration": {
+      "tab": "Concentración",
+      "warningTitle": "Posición concentrada",
+      "warning": "{name} supone el {share} de esta subcategoría, por encima de la referencia del {threshold} para una sola posición.",
+      "effectiveTitle": "Posiciones efectivas",
+      "effectiveCaption": "Tan diversificado como este número de posiciones iguales, de {count, plural, one {# posición} other {# posiciones}}",
+      "largestTitle": "Mayor posición",
+      "topTitle": "Peso de las {count} mayores",
+      "topCaption": "Peso conjunto de las mayores posiciones",
+      "weightsTitle": "Peso de las posiciones",
+      "weightsDescription": "Peso de cada posición en la subcategoría, de mayor a menor. Se resaltan los pesos superiores al {threshold}.",
+      "excluded": "{count, plural, one {# posición sin valor positivo (p. ej., una posición corta) no se pondera.} other {# posiciones sin valor positivo (p. ej., posiciones cortas) no se ponderan.}}"
+    },
+    "expiry": {
+      "tab": "Escalera de vencimientos",
+      "totalTitle": "Valor de las opciones",
+      "positions": "{count, plural, one {# posición} other {# posiciones}}",
+      "nextTitle": "Próximo vencimiento",
+      "noUpcoming": "Ninguno próximo",
+      "soonTitle": "Vencen en {days} días o menos",
+      "today": "Vence hoy",
+      "inDays": "{days, plural, one {en # día} other {en # días}}",
+      "expiredAgo": "{days, plural, one {venció hace # día} other {venció hace # días}}",
+      "soonBadge": "Vence pronto",
+      "expiredBadge": "Vencida",
+      "unknownExpiry": "Vencimiento desconocido",
+      "unknownHint": "No se pudo leer el símbolo de estos contratos, así que se desconocen su vencimiento, tipo y precio de ejercicio.",
+      "columns": {
+        "underlying": "Subyacente",
+        "right": "Tipo",
+        "strike": "Ejercicio",
+        "side": "Posición",
+        "contracts": "Contratos",
+        "value": "Valor"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Larga",
+      "short": "Corta"
+    }
   },
   "realEstate": {
     "subtitle": "Sigue tus inversiones inmobiliarias: viviendas, inmuebles comerciales, SOCIMI y más.",

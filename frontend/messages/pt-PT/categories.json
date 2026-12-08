@@ -286,6 +286,8 @@
   },
   "override": {
     "action": "Alterar categoria",
+    "moveTo": "Mover para {type}",
+    "moved": "{name} movido para {type}",
     "reset": "Repor automática",
     "manual": "Manual",
     "manualHint": "Escolheste esta categoria. Mantém-se quando o fornecedor sincroniza.",

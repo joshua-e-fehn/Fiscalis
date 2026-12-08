@@ -8,6 +8,7 @@ import { equitiesActivityView } from "./lib/equityActivity";
 import {
   aggregateNetWorth,
   CREDIT_BALANCE_SUBCATEGORY,
+  isAccountLevelHolding,
   placeHolding,
   profitLossCostBase,
   type CategoryAggregate,
@@ -81,8 +82,10 @@ function toCategoryPositions(holdings: LoadedHolding[]): CategoryPosition[] {
  * the aggregate counts them (lib/netWorth.ts): vault items at the spot
  * mirror and cost, named like the vault pages (custom name, else the
  * catalog name), manual assets at their latest valuation, bank depot
- * securities (derived from bank transactions, no provider row) and PayPal
- * balances (one row per currency, named after the connection).
+ * securities (derived from bank transactions, no provider row), PayPal
+ * balances (one row per currency, named after the connection) and bank
+ * accounts counted in an investment category (a Plaid investment account,
+ * known only by its balance: isAccountLevelHolding, ENG-384).
  */
 async function toManualHoldings(
   ctx: QueryCtx,
@@ -101,7 +104,8 @@ async function toManualHoldings(
       if (
         h.source === "manualAsset" ||
         h.source === "bankDepot" ||
-        h.source === "paypal"
+        h.source === "paypal" ||
+        isAccountLevelHolding(h)
       ) {
         return [Promise.resolve(row(h.name))];
       }
@@ -130,22 +134,13 @@ function subcategoryTotals(
   );
 }
 
-function sourceTotal(
-  category: CategoryAggregate,
-  sources: HoldingSource[],
-): number {
-  return sources.reduce((sum, s) => sum + (category.bySource[s] ?? 0), 0);
-}
-
 /**
  * All positions in a category across providers, with the category summary
  * (value, cost-covered P&L and coverage, per subcategory too) from the
- * shared aggregator. Vault items (manual metals, commodities only) and
- * manual assets have no position row and come as manualHoldings. The
- * summary also counts account-level holdings that have no row (a Plaid
- * investment account classified into the category); accountLevelValue is
- * their total, so the positions and manualHoldings sum to summary.value −
- * accountLevelValue.
+ * shared aggregator. Vault items (manual metals, commodities only), manual
+ * assets and account-level holdings (a Plaid investment account classified
+ * into the category) have no position row and come as manualHoldings, so
+ * the positions and manualHoldings sum to summary.value.
  */
 async function getCategoryPositions(
   ctx: QueryCtx,
@@ -172,7 +167,6 @@ export async function categoryPositionsView(
     positions: toCategoryPositions(holdings),
     manualHoldings: await toManualHoldings(ctx, holdings),
     summary,
-    accountLevelValue: sourceTotal(summary, ["bank"]),
   };
 }
 

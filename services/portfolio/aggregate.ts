@@ -181,6 +181,21 @@ export function placeHolding(h: NormalizedHolding): {
   return { category: h.category, subcategory: h.subcategory, value: h.valueBase };
 }
 
+/**
+ * A holding known only by its balance, with no positions under it: a bank
+ * (Plaid) account counted in an investment category, which the
+ * classification engine does for a Plaid investment account
+ * (default_investment: equities/stocks). It is one opaque row ("account
+ * balance, no position detail") and counts once, like any holding.
+ */
+export function isAccountLevelHolding(
+  h: Pick<NormalizedHolding, "source" | "category">,
+): boolean {
+  return (
+    h.source === "bank" && h.category !== "cash" && h.category !== "liabilities"
+  );
+}
+
 // ═══════════════════════════════════════════════════════════════
 // Aggregation
 // ═══════════════════════════════════════════════════════════════

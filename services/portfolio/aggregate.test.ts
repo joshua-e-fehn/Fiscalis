@@ -18,6 +18,7 @@ import {
   snapshotPartial,
   withoutSnapshotHoldings,
   HOLDING_CATEGORIES,
+  isAccountLevelHolding,
   placeHolding,
   positionOwed,
   profitLossCostBase,
@@ -94,6 +95,27 @@ describe("placeHolding", () => {
     expect(
       placeHolding(holding({ source: "loan", category: "liabilities", subcategory: "loans", valueBase: 5 })),
     ).toEqual({ category: "liabilities", subcategory: "loans", value: 5 });
+  });
+});
+
+describe("isAccountLevelHolding", () => {
+  it("is a bank account counted in an investment category", () => {
+    expect(isAccountLevelHolding({ source: "bank", category: "equities" })).toBe(true);
+    expect(isAccountLevelHolding({ source: "bank", category: "cash" })).toBe(false);
+    expect(isAccountLevelHolding({ source: "bank", category: "liabilities" })).toBe(false);
+    expect(isAccountLevelHolding({ source: "brokerPosition", category: "equities" })).toBe(false);
+  });
+
+  it("counts a Plaid investment account once, in its subcategory and net worth", () => {
+    const account = holding({ source: "bank", category: "equities", subcategory: "stocks", valueBase: 12_000 });
+    const stock = holding({ source: "brokerPosition", category: "equities", subcategory: "stocks", valueBase: 3_000, costBase: 2_000 });
+    const checking = holding({ source: "bank", category: "cash", subcategory: "checking-accounts", valueBase: 1_000 });
+    const agg = aggregateNetWorth([account, stock, checking]);
+    expect(agg.byCategory.equities.bySubcategory.stocks.value).toBe(15_000);
+    expect(agg.byCategory.equities.bySubcategory.stocks.count).toBe(2);
+    expect(agg.byCategory.equities.bySource.bank).toBe(12_000);
+    expect(agg.totalAssets).toBe(16_000);
+    expect(agg.netWorth).toBe(16_000);
   });
 });
 

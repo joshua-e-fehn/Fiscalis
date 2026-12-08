@@ -132,7 +132,8 @@
     "shown": "{count, plural, one {# Position angezeigt} other {# Positionen angezeigt}}",
     "total": "Gesamt: {amount}",
     "costFxEstimated": "(geschätzt)",
-    "costFxEstimatedHint": "Kosten zum heutigen Wechselkurs umgerechnet: die Kaufdaten sind unbekannt"
+    "costFxEstimatedHint": "Kosten zum heutigen Wechselkurs umgerechnet: die Kaufdaten sind unbekannt",
+    "accountLevel": "Kontostand – keine Positionsdetails"
   },
   "cashHoldings": {
     "bankAccount": "Bankkonto",

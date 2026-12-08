@@ -90,12 +90,23 @@ function byHoldingId<T>(team: LoadedTeam, rows: T[], id: (row: T) => string) {
   return rows.map((row) => ({ ...row, owner: team.byHolding.get(id(row)) ?? null }));
 }
 
-/** No classification or valuation edits on another member's (or a team) row. */
-function readOnly(position: UnifiedPosition): UnifiedPosition {
-  const { classification: _classification, valuation, ...rest } = position;
-  return valuation
-    ? { ...rest, valuation: { kind: valuation.kind, canOverride: false } }
-    : rest;
+/**
+ * No valuation edits in a team workspace, and no classification edits on
+ * another member's row. The viewer's own rows keep their classification,
+ * so "Move to" on a subcategory page works on them (ENG-381); the
+ * mutations check ownership either way.
+ */
+function readOnly<P extends UnifiedPosition & { owner: RowOwner | null }>(
+  position: P,
+): P {
+  const { classification, valuation, ...rest } = position;
+  return {
+    ...rest,
+    ...(classification && position.owner?.isMe ? { classification } : {}),
+    ...(valuation
+      ? { valuation: { kind: valuation.kind, canOverride: false } }
+      : {}),
+  } as P;
 }
 
 // ─── Dashboard ─────────────────────────────────────────────────
@@ -129,7 +140,7 @@ export const getUnifiedPositions = query({
     if (!team) return [];
     const holdings = team.holdings.filter((h) => !args.provider || h.provider === args.provider);
     const positions = await unifiedPositionsView(ctx, team.userIds, holdings, args.limit);
-    return byHoldingId(team, positions.map(readOnly), (p) => p._id);
+    return byHoldingId(team, positions, (p) => p._id).map(readOnly);
   },
 });
 

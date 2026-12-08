@@ -35,6 +35,7 @@
     "emptyBroker": "Liga uma corretora para veres aqui estas posições.",
     "emptyManual": "Adiciona um ativo para o acompanhares aqui. Conta para o teu património líquido pela avaliação mais recente.",
     "costs": {
+      "tab": "Custos",
       "yearlyFees": "Custos anuais",
       "yearlyFeesCaption": "Valor × TER dos fundos com TER conhecido",
       "weightedTer": "TER ponderado",
@@ -71,40 +72,7 @@
         "accumulating": "Acumulação",
         "distributing": "Distribuição"
       },
-      "source": "TER, política de distribuição e gestora do Yahoo Finance, atualizados semanalmente. Um TER em falta aparece como desconhecido, nunca como 0.",
-      "tab": "Custos"
-    },
-    "lookThrough": {
-      "caveat": "Baseado apenas nas 10 maiores posições de cada ETF (Yahoo Finance): um mínimo, não a exposição total.",
-      "empty": "Ainda não há dados de posições do Yahoo para estes ETF.",
-      "holdings": {
-        "title": "Principais posições subjacentes",
-        "description": "Combinadas entre os teus ETF; os top 10 explicam {explained} do seu valor",
-        "holding": "Posição",
-        "exposure": "Peso nos ETF",
-        "value": "Valor",
-        "via": "Através de"
-      },
-      "overlap": {
-        "title": "Sobreposição de ETF",
-        "description": "Peso comum a dois ETF: soma do menor peso de cada posição partilhada no top 10",
-        "empty": "A sobreposição precisa de dois ETF com dados de posições."
-      },
-      "sectorsTitle": "Setores subjacentes",
-      "sectorsDescription": "Ponderado pelo valor nos ETF que reportam setores",
-      "sectors": {
-        "realestate": "Imobiliário",
-        "consumer_cyclical": "Consumo cíclico",
-        "basic_materials": "Materiais básicos",
-        "consumer_defensive": "Consumo defensivo",
-        "technology": "Tecnologia",
-        "communication_services": "Serviços de comunicação",
-        "financial_services": "Serviços financeiros",
-        "utilities": "Serviços públicos",
-        "industrials": "Indústria",
-        "energy": "Energia",
-        "healthcare": "Saúde"
-      }
+      "source": "TER, política de distribuição e gestora do Yahoo Finance, atualizados semanalmente. Um TER em falta aparece como desconhecido, nunca como 0."
     },
     "activity": {
       "summary": {
@@ -267,6 +235,38 @@
           "jCurve": "Distribuições menos chamadas: desce enquanto o capital é chamado e sobe à medida que regressa.",
           "valuations": "O valor líquido em cada avaliação face ao capital realizado."
         }
+      }
+    },
+    "lookThrough": {
+      "caveat": "Baseado apenas nas 10 maiores posições de cada ETF (Yahoo Finance): um mínimo, não a exposição total.",
+      "empty": "Ainda não há dados de posições do Yahoo para estes ETF.",
+      "holdings": {
+        "title": "Principais posições subjacentes",
+        "description": "Combinadas entre os teus ETF; os top 10 explicam {explained} do seu valor",
+        "holding": "Posição",
+        "exposure": "Peso nos ETF",
+        "value": "Valor",
+        "via": "Através de"
+      },
+      "overlap": {
+        "title": "Sobreposição de ETF",
+        "description": "Peso comum a dois ETF: soma do menor peso de cada posição partilhada no top 10",
+        "empty": "A sobreposição precisa de dois ETF com dados de posições."
+      },
+      "sectorsTitle": "Setores subjacentes",
+      "sectorsDescription": "Ponderado pelo valor nos ETF que reportam setores",
+      "sectors": {
+        "realestate": "Imobiliário",
+        "consumer_cyclical": "Consumo cíclico",
+        "basic_materials": "Materiais básicos",
+        "consumer_defensive": "Consumo defensivo",
+        "technology": "Tecnologia",
+        "communication_services": "Serviços de comunicação",
+        "financial_services": "Serviços financeiros",
+        "utilities": "Serviços públicos",
+        "industrials": "Indústria",
+        "energy": "Energia",
+        "healthcare": "Saúde"
       }
     }
   },

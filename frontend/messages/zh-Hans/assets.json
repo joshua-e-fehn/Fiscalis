@@ -35,6 +35,7 @@
     "emptyBroker": "连接券商即可在此查看这些持仓。",
     "emptyManual": "添加资产即可在这里追踪。它会按最新估值计入你的净资产。",
     "costs": {
+      "tab": "费用",
       "yearlyFees": "年度费用",
       "yearlyFeesCaption": "已知 TER 的基金：市值 × TER",
       "weightedTer": "加权 TER",
@@ -71,40 +72,7 @@
         "accumulating": "累积型",
         "distributing": "派息型"
       },
-      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。",
-      "tab": "费用"
-    },
-    "lookThrough": {
-      "caveat": "仅基于每只 ETF 的前 10 大持仓（Yahoo Finance）：只是下限，并非完整敞口。",
-      "empty": "暂无这些 ETF 的 Yahoo 持仓数据。",
-      "holdings": {
-        "title": "主要底层持仓",
-        "description": "合并你的所有 ETF；前 10 大持仓解释了其价值的 {explained}",
-        "holding": "持仓",
-        "exposure": "占 ETF 比例",
-        "value": "市值",
-        "via": "来自"
-      },
-      "overlap": {
-        "title": "ETF 重叠度",
-        "description": "两只 ETF 的共同权重：每个共同前 10 大持仓取较小权重后求和",
-        "empty": "计算重叠度需要至少两只有持仓数据的 ETF。"
-      },
-      "sectorsTitle": "穿透后的行业分布",
-      "sectorsDescription": "按市值加权，仅计入报告行业数据的 ETF",
-      "sectors": {
-        "realestate": "房地产",
-        "consumer_cyclical": "周期性消费",
-        "basic_materials": "基础材料",
-        "consumer_defensive": "必需消费",
-        "technology": "科技",
-        "communication_services": "通信服务",
-        "financial_services": "金融服务",
-        "utilities": "公用事业",
-        "industrials": "工业",
-        "energy": "能源",
-        "healthcare": "医疗保健"
-      }
+      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。"
     },
     "activity": {
       "summary": {
@@ -267,6 +235,38 @@
           "jCurve": "分配减去出资：出资期间下降，资金回流时回升。",
           "valuations": "每次估值时的资产净值与实缴资本的对比。"
         }
+      }
+    },
+    "lookThrough": {
+      "caveat": "仅基于每只 ETF 的前 10 大持仓（Yahoo Finance）：只是下限，并非完整敞口。",
+      "empty": "暂无这些 ETF 的 Yahoo 持仓数据。",
+      "holdings": {
+        "title": "主要底层持仓",
+        "description": "合并你的所有 ETF；前 10 大持仓解释了其价值的 {explained}",
+        "holding": "持仓",
+        "exposure": "占 ETF 比例",
+        "value": "市值",
+        "via": "来自"
+      },
+      "overlap": {
+        "title": "ETF 重叠度",
+        "description": "两只 ETF 的共同权重：每个共同前 10 大持仓取较小权重后求和",
+        "empty": "计算重叠度需要至少两只有持仓数据的 ETF。"
+      },
+      "sectorsTitle": "穿透后的行业分布",
+      "sectorsDescription": "按市值加权，仅计入报告行业数据的 ETF",
+      "sectors": {
+        "realestate": "房地产",
+        "consumer_cyclical": "周期性消费",
+        "basic_materials": "基础材料",
+        "consumer_defensive": "必需消费",
+        "technology": "科技",
+        "communication_services": "通信服务",
+        "financial_services": "金融服务",
+        "utilities": "公用事业",
+        "industrials": "工业",
+        "energy": "能源",
+        "healthcare": "医疗保健"
       }
     }
   },

@@ -35,6 +35,7 @@
     "emptyBroker": "Verbinde einen Broker, um diese Bestände hier zu sehen.",
     "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen.",
     "costs": {
+      "tab": "Kosten",
       "yearlyFees": "Jährliche Kosten",
       "yearlyFeesCaption": "Wert × TER der Fonds mit bekannter TER",
       "weightedTer": "Gewichtete TER",
@@ -71,40 +72,7 @@
         "accumulating": "Thesaurierend",
         "distributing": "Ausschüttend"
       },
-      "source": "TER, Ausschüttungsart und Fondsgesellschaft von Yahoo Finance, wöchentlich aktualisiert. Eine fehlende TER gilt als unbekannt, nie als 0.",
-      "tab": "Kosten"
-    },
-    "lookThrough": {
-      "caveat": "Nur auf Basis der Top-10-Positionen jedes ETFs (Yahoo Finance): eine Untergrenze, nicht das volle Exposure.",
-      "empty": "Noch keine Positionsdaten von Yahoo für diese ETFs.",
-      "holdings": {
-        "title": "Größte zugrunde liegende Positionen",
-        "description": "Über deine ETFs zusammengefasst; die Top 10 erklären {explained} ihres Werts",
-        "holding": "Position",
-        "exposure": "Anteil an ETFs",
-        "value": "Wert",
-        "via": "Über"
-      },
-      "overlap": {
-        "title": "ETF-Überschneidung",
-        "description": "Gemeinsames Gewicht zweier ETFs: Summe des kleineren Gewichts jeder gemeinsamen Top-10-Position",
-        "empty": "Für eine Überschneidung braucht es zwei ETFs mit Positionsdaten."
-      },
-      "sectorsTitle": "Sektoren durchgeschaut",
-      "sectorsDescription": "Nach Wert gewichtet über die ETFs, die Sektoren melden",
-      "sectors": {
-        "realestate": "Immobilien",
-        "consumer_cyclical": "Zyklischer Konsum",
-        "basic_materials": "Grundstoffe",
-        "consumer_defensive": "Basiskonsum",
-        "technology": "Technologie",
-        "communication_services": "Kommunikation",
-        "financial_services": "Finanzdienstleistungen",
-        "utilities": "Versorger",
-        "industrials": "Industrie",
-        "energy": "Energie",
-        "healthcare": "Gesundheit"
-      }
+      "source": "TER, Ausschüttungsart und Fondsgesellschaft von Yahoo Finance, wöchentlich aktualisiert. Eine fehlende TER gilt als unbekannt, nie als 0."
     },
     "activity": {
       "summary": {
@@ -267,6 +235,38 @@
           "jCurve": "Ausschüttungen minus Abrufe: Die Kurve fällt, solange Kapital abgerufen wird, und steigt mit den Rückflüssen.",
           "valuations": "Der Nettoinventarwert jeder Bewertung im Vergleich zum eingezahlten Kapital."
         }
+      }
+    },
+    "lookThrough": {
+      "caveat": "Nur auf Basis der Top-10-Positionen jedes ETFs (Yahoo Finance): eine Untergrenze, nicht das volle Exposure.",
+      "empty": "Noch keine Positionsdaten von Yahoo für diese ETFs.",
+      "holdings": {
+        "title": "Größte zugrunde liegende Positionen",
+        "description": "Über deine ETFs zusammengefasst; die Top 10 erklären {explained} ihres Werts",
+        "holding": "Position",
+        "exposure": "Anteil an ETFs",
+        "value": "Wert",
+        "via": "Über"
+      },
+      "overlap": {
+        "title": "ETF-Überschneidung",
+        "description": "Gemeinsames Gewicht zweier ETFs: Summe des kleineren Gewichts jeder gemeinsamen Top-10-Position",
+        "empty": "Für eine Überschneidung braucht es zwei ETFs mit Positionsdaten."
+      },
+      "sectorsTitle": "Sektoren durchgeschaut",
+      "sectorsDescription": "Nach Wert gewichtet über die ETFs, die Sektoren melden",
+      "sectors": {
+        "realestate": "Immobilien",
+        "consumer_cyclical": "Zyklischer Konsum",
+        "basic_materials": "Grundstoffe",
+        "consumer_defensive": "Basiskonsum",
+        "technology": "Technologie",
+        "communication_services": "Kommunikation",
+        "financial_services": "Finanzdienstleistungen",
+        "utilities": "Versorger",
+        "industrials": "Industrie",
+        "energy": "Energie",
+        "healthcare": "Gesundheit"
       }
     }
   },

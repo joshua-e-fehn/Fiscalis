@@ -35,6 +35,7 @@
     "emptyBroker": "Connectez un courtier pour voir ces positions ici.",
     "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation.",
     "costs": {
+      "tab": "Frais",
       "yearlyFees": "Frais annuels",
       "yearlyFeesCaption": "Valeur × TER des fonds au TER connu",
       "weightedTer": "TER pondéré",
@@ -71,40 +72,7 @@
         "accumulating": "Capitalisation",
         "distributing": "Distribution"
       },
-      "source": "TER, mode de distribution et société de gestion issus de Yahoo Finance, actualisés chaque semaine. Un TER manquant est affiché comme inconnu, jamais comme 0.",
-      "tab": "Frais"
-    },
-    "lookThrough": {
-      "caveat": "Basé uniquement sur les 10 premières lignes de chaque ETF (Yahoo Finance) : un minimum, pas l’exposition complète.",
-      "empty": "Pas encore de données de composition de Yahoo pour ces ETF.",
-      "holdings": {
-        "title": "Principales lignes sous-jacentes",
-        "description": "Combinées sur vos ETF ; les top 10 expliquent {explained} de leur valeur",
-        "holding": "Ligne",
-        "exposure": "Part des ETF",
-        "value": "Valeur",
-        "via": "Via"
-      },
-      "overlap": {
-        "title": "Chevauchement des ETF",
-        "description": "Poids commun à deux ETF : somme du plus petit poids de chaque ligne commune du top 10",
-        "empty": "Le chevauchement nécessite deux ETF avec des données de composition."
-      },
-      "sectorsTitle": "Secteurs sous-jacents",
-      "sectorsDescription": "Pondéré par la valeur sur les ETF qui publient leurs secteurs",
-      "sectors": {
-        "realestate": "Immobilier",
-        "consumer_cyclical": "Consommation cyclique",
-        "basic_materials": "Matériaux de base",
-        "consumer_defensive": "Consommation de base",
-        "technology": "Technologie",
-        "communication_services": "Services de communication",
-        "financial_services": "Services financiers",
-        "utilities": "Services aux collectivités",
-        "industrials": "Industrie",
-        "energy": "Énergie",
-        "healthcare": "Santé"
-      }
+      "source": "TER, mode de distribution et société de gestion issus de Yahoo Finance, actualisés chaque semaine. Un TER manquant est affiché comme inconnu, jamais comme 0."
     },
     "activity": {
       "summary": {
@@ -267,6 +235,38 @@
           "jCurve": "Distributions moins appels : la courbe baisse pendant les appels et remonte avec les retours.",
           "valuations": "La valeur liquidative à chaque valorisation face au capital appelé."
         }
+      }
+    },
+    "lookThrough": {
+      "caveat": "Basé uniquement sur les 10 premières lignes de chaque ETF (Yahoo Finance) : un minimum, pas l’exposition complète.",
+      "empty": "Pas encore de données de composition de Yahoo pour ces ETF.",
+      "holdings": {
+        "title": "Principales lignes sous-jacentes",
+        "description": "Combinées sur vos ETF ; les top 10 expliquent {explained} de leur valeur",
+        "holding": "Ligne",
+        "exposure": "Part des ETF",
+        "value": "Valeur",
+        "via": "Via"
+      },
+      "overlap": {
+        "title": "Chevauchement des ETF",
+        "description": "Poids commun à deux ETF : somme du plus petit poids de chaque ligne commune du top 10",
+        "empty": "Le chevauchement nécessite deux ETF avec des données de composition."
+      },
+      "sectorsTitle": "Secteurs sous-jacents",
+      "sectorsDescription": "Pondéré par la valeur sur les ETF qui publient leurs secteurs",
+      "sectors": {
+        "realestate": "Immobilier",
+        "consumer_cyclical": "Consommation cyclique",
+        "basic_materials": "Matériaux de base",
+        "consumer_defensive": "Consommation de base",
+        "technology": "Technologie",
+        "communication_services": "Services de communication",
+        "financial_services": "Services financiers",
+        "utilities": "Services aux collectivités",
+        "industrials": "Industrie",
+        "energy": "Énergie",
+        "healthcare": "Santé"
       }
     }
   },

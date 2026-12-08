@@ -35,6 +35,7 @@
     "emptyBroker": "Connect a broker to see these holdings here.",
     "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation.",
     "costs": {
+      "tab": "Costs",
       "yearlyFees": "Yearly fees",
       "yearlyFeesCaption": "Value × TER of the funds with a known TER",
       "weightedTer": "Weighted TER",
@@ -71,40 +72,7 @@
         "accumulating": "Accumulating",
         "distributing": "Distributing"
       },
-      "source": "TER, distribution and fund family from Yahoo Finance, refreshed weekly. A missing TER is shown as unknown, never as 0.",
-      "tab": "Costs"
-    },
-    "lookThrough": {
-      "caveat": "Based on each ETF’s top 10 holdings only (Yahoo Finance): a lower bound, not the full exposure.",
-      "empty": "No holdings data from Yahoo for these ETFs yet.",
-      "holdings": {
-        "title": "Top underlying holdings",
-        "description": "Combined across your ETFs; the top 10s explain {explained} of their value",
-        "holding": "Holding",
-        "exposure": "Share of ETFs",
-        "value": "Value",
-        "via": "Via"
-      },
-      "overlap": {
-        "title": "ETF overlap",
-        "description": "Weight two ETFs hold in common: the sum of the smaller weight of each shared top-10 holding",
-        "empty": "Overlap needs two ETFs with holdings data."
-      },
-      "sectorsTitle": "Sector look-through",
-      "sectorsDescription": "Weighted by value over the ETFs that report sectors",
-      "sectors": {
-        "realestate": "Real estate",
-        "consumer_cyclical": "Consumer cyclical",
-        "basic_materials": "Basic materials",
-        "consumer_defensive": "Consumer defensive",
-        "technology": "Technology",
-        "communication_services": "Communication services",
-        "financial_services": "Financial services",
-        "utilities": "Utilities",
-        "industrials": "Industrials",
-        "energy": "Energy",
-        "healthcare": "Healthcare"
-      }
+      "source": "TER, distribution and fund family from Yahoo Finance, refreshed weekly. A missing TER is shown as unknown, never as 0."
     },
     "activity": {
       "summary": {
@@ -267,6 +235,38 @@
           "jCurve": "Distributions minus calls: it dips while capital is called and climbs as it comes back.",
           "valuations": "The net asset value at each valuation against the capital paid in."
         }
+      }
+    },
+    "lookThrough": {
+      "caveat": "Based on each ETF’s top 10 holdings only (Yahoo Finance): a lower bound, not the full exposure.",
+      "empty": "No holdings data from Yahoo for these ETFs yet.",
+      "holdings": {
+        "title": "Top underlying holdings",
+        "description": "Combined across your ETFs; the top 10s explain {explained} of their value",
+        "holding": "Holding",
+        "exposure": "Share of ETFs",
+        "value": "Value",
+        "via": "Via"
+      },
+      "overlap": {
+        "title": "ETF overlap",
+        "description": "Weight two ETFs hold in common: the sum of the smaller weight of each shared top-10 holding",
+        "empty": "Overlap needs two ETFs with holdings data."
+      },
+      "sectorsTitle": "Sector look-through",
+      "sectorsDescription": "Weighted by value over the ETFs that report sectors",
+      "sectors": {
+        "realestate": "Real estate",
+        "consumer_cyclical": "Consumer cyclical",
+        "basic_materials": "Basic materials",
+        "consumer_defensive": "Consumer defensive",
+        "technology": "Technology",
+        "communication_services": "Communication services",
+        "financial_services": "Financial services",
+        "utilities": "Utilities",
+        "industrials": "Industrials",
+        "energy": "Energy",
+        "healthcare": "Healthcare"
       }
     }
   },

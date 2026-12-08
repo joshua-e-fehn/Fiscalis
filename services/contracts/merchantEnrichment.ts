@@ -40,41 +40,67 @@ export function redactMerchantLabel(raw: string): string {
     .slice(0, 80);
 }
 
+/**
+ * Returns true when a locally derived displayName still looks like a raw bank
+ * descriptor (e.g. "Anthropic..claude.sub Dublin.", "Openai..chatgpt.subscr Dublin",
+ * "OpenAI Ireland Limited") and would benefit from cached LLM brand cleanup.
+ */
+export function needsDisplayNameCleanup(displayName: string): boolean {
+  const s = displayName.trim();
+  if (s.length < 2) return true;
+  if (/\.\.|__|\/|\*/.test(s)) return true;
+  if (/\.(?:sub|subscr|com|net|org|io|eu|de|co\.uk|ai)\b/i.test(s)) return true;
+  if (
+    /\b(?:dublin|london|ireland|limited|ltd|gmbh|inc|corp|llc|sarl|s\.a\.|b\.v\.|ab|ag|ug|se|plc|eu|us|uk)\b\.?$/i.test(
+      s,
+    )
+  ) {
+    return true;
+  }
+  // All-uppercase multi-letter descriptor (excluding short acronyms <= 4 chars like "ARD")
+  if (s.length >= 6 && s === s.toUpperCase() && /[A-Z]/.test(s)) return true;
+  return false;
+}
+
 /** Build a minimal JSON-only classification prompt for a batch of anonymized keys.
  * Uses opaque request IDs (`m0`, `m1`, ...) so raw merchant keys are never sent
  * to an external LLM even if a key still contains an email, IBAN, or reference.
  */
-export function buildMerchantEnrichmentMessages(keys: string[]): {
+export function buildMerchantEnrichmentMessages(
+  inputs: Array<string | { key: string; label?: string }>,
+): {
   messages: EnrichmentMessage[];
   keyById: Record<string, string>;
 } {
   const keyById: Record<string, string> = {};
   const sanitized: Array<{ id: string; label: string }> = [];
-  for (const k of keys) {
-    const label = redactMerchantLabel(k);
+  for (const entry of inputs) {
+    const k = typeof entry === "string" ? entry : entry.key;
+    const rawLabel = typeof entry === "string" ? entry : (entry.label ?? entry.key);
+    const label = redactMerchantLabel(rawLabel);
     if (label.length < 2) continue;
     const id = `m${sanitized.length}`;
     keyById[id] = k;
     sanitized.push({ id, label });
   }
 
+  // One user message: some OpenAI-compatible proxies (cliproxy on a
+  // subscription account) replace the system prompt with their own.
+  const instructions =
+    "Clean and classify these anonymized bank merchant descriptors for a personal finance app. " +
+    "Return ONLY a JSON array of objects (no markdown, no prose) with keys: " +
+    "id (exact input id), canonicalName (short, clean human-friendly brand/product name without legal suffixes, cities, or URL noise, e.g. 'Anthropic Claude', 'OpenAI ChatGPT'), " +
+    `category (one of: ${CONTRACT_CATEGORIES.join(", ")}), ` +
+    "isLikelyContract (boolean: true for subscriptions, utilities, insurance, telecom, rent, SaaS, memberships; false for supermarkets, cafes, one-off retail), " +
+    `typicalCadence (optional, one of: ${CONTRACT_CADENCES.join(", ")}), ` +
+    "confidence (number 0..1).";
+
   return {
     keyById,
     messages: [
       {
-        role: "system",
-        content:
-          "You classify anonymized merchant names for a personal finance app. " +
-          "Return ONLY a JSON array of objects with keys: " +
-          "id (exact input id), canonicalName (clean brand name), " +
-          `category (one of: ${CONTRACT_CATEGORIES.join(", ")}), ` +
-          "isLikelyContract (boolean: true for subscriptions, utilities, insurance, telecom, rent, SaaS, memberships; false for supermarkets, cafes, one-off retail), " +
-          `typicalCadence (optional, one of: ${CONTRACT_CADENCES.join(", ")}), ` +
-          "confidence (number 0..1). No markdown, no extra text.",
-      },
-      {
         role: "user",
-        content: JSON.stringify(sanitized),
+        content: `${instructions}\n\nInput:\n${JSON.stringify(sanitized)}`,
       },
     ],
   };
@@ -94,7 +120,14 @@ export function parseMerchantEnrichmentResponse(
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    return [];
+    const start = trimmed.indexOf("[");
+    const end = trimmed.lastIndexOf("]");
+    if (start === -1 || end <= start) return [];
+    try {
+      parsed = JSON.parse(trimmed.slice(start, end + 1));
+    } catch {
+      return [];
+    }
   }
   if (!Array.isArray(parsed)) return [];
 

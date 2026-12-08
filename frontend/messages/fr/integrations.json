@@ -261,7 +261,20 @@
     "historyRelink": {
       "title": "Étendre l’historique des transactions à 2 ans",
       "description": "Reconnecte cette banque pour importer jusqu’à 24 mois d’historique afin de détecter les contrats trimestriels et annuels. Ta connexion existante sera remplacée automatiquement.",
-      "action": "Reconnecter la banque"
+      "action": "Reconnecter la banque",
+      "modalTitle": "Étendre l'historique bancaire à 24 mois",
+      "modalDescription": "Ces connexions bancaires ont été associées avant l'activation de l'historique sur 24 mois. Reconnectez chacune ci-dessous pour importer jusqu'à 2 ans d'historique et détecter automatiquement les contrats trimestriels et annuels.",
+      "remainingProgress": "{remaining} sur {total} connexion(s) bancaire(s) concernée(s) restante(s)",
+      "allDoneProgress": "Les {count} connexion(s) bancaire(s) ont été mises à jour",
+      "defaultBankName": "Connexion bancaire",
+      "historySince": "Historique depuis le {date} · mise à niveau 24 mois requise",
+      "limitedHistory": "Historique limité (~90 jours) · mise à niveau 24 mois requise",
+      "upgradedSyncing": "Mis à jour · importation de jusqu'à 24 mois d'historique",
+      "upgradedBadge": "Mis à jour",
+      "later": "Me le rappeler plus tard",
+      "done": "Terminé",
+      "bannerNotice": "{count} connexion(s) bancaire(s) disposent encore d'un historique limité. Reconnectez-les pour importer jusqu'à 24 mois et détecter les contrats trimestriels et annuels.",
+      "openModalAction": "Étendre l'historique"
     }
   },
   "brokers": {

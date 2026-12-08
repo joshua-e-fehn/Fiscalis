@@ -10,6 +10,10 @@
 import { daysBetween, parseIsoDate, type CivilDate } from "./calendar";
 import type { AmountAnalysis } from "./amount";
 import type { CadenceFit } from "./cadence";
+import {
+  computeLearnedAdjustment,
+  type ContractLearningContext,
+} from "./learning";
 import type { CanonicalTxn } from "./preprocess";
 import {
   cadenceNominalDays,
@@ -261,6 +265,8 @@ function sigmoid(x: number): number {
 
 export interface ScoreResult {
   confidence: number;
+  baseConfidence: number;
+  learnedAdjustment: number;
   confidenceTier: ContractConfidenceTier;
   confidenceReasons: string[];
   category: ContractCategory;
@@ -276,6 +282,10 @@ export function scoreStream(params: {
   cadenceFit: CadenceFit;
   amount: AmountAnalysis;
   config: DetectionConfig;
+  merchantKey?: string;
+  learning?: ContractLearningContext;
+  asOfMs?: number;
+  existingContractId?: string;
 }): ScoreResult {
   const { txns, matchedCharges, direction, cadenceFit, amount, config } = params;
   const n = matchedCharges.length;
@@ -343,7 +353,7 @@ export function scoreStream(params: {
   }
 
   // Logistic combination
-  const logit =
+  const baseLogit =
     -2.9 +
     2.4 * sTime +
     1.35 * sAmt +
@@ -353,40 +363,73 @@ export function scoreStream(params: {
     (hasSepaMandate ? 0.35 : 0) -
     3.0 * sNeg;
 
-  const confidence = Number(sigmoid(logit).toFixed(4));
+  const baseConfidence = Number(sigmoid(baseLogit).toFixed(4));
 
-  // Tier assignment honoring locked strict auto-display rules:
-  // - High tier requires: confidence >= threshold, n >= minAutoOccurrences (or n >= 2 for annual),
-  //   not a P2P rent candidate (always review), and not retail-penalized.
-  let confidenceTier: ContractConfidenceTier;
+  // Helper to evaluate tier honoring locked strict auto-display structural gates
   const minNeeded =
     cadenceFit.cadence === "annual" ? 2 : config.minAutoOccurrences;
+  const assignTier = (conf: number): ContractConfidenceTier => {
+    if (
+      conf >= config.highConfidenceThreshold &&
+      n >= minNeeded &&
+      !isP2pRent &&
+      !reasons.includes("retail_penalty")
+    ) {
+      return "high";
+    }
+    if (
+      conf >= config.reviewConfidenceThreshold ||
+      (isP2pRent &&
+        cadenceFit.cadence === "monthly" &&
+        n >= 2 &&
+        amount.effectiveCv <= 0.03)
+    ) {
+      return "review";
+    }
+    return "low";
+  };
 
-  if (
-    confidence >= config.highConfidenceThreshold &&
-    n >= minNeeded &&
-    !isP2pRent &&
-    !reasons.includes("retail_penalty")
-  ) {
-    confidenceTier = "high";
-  } else if (
-    confidence >= config.reviewConfidenceThreshold ||
-    (isP2pRent &&
-      cadenceFit.cadence === "monthly" &&
-      n >= 2 &&
-      amount.effectiveCv <= 0.03)
-  ) {
+  const baseTier = assignTier(baseConfidence);
+
+  // Closed-loop learning adjustment (0 when learning context is absent/empty)
+  const learned =
+    params.learning && params.merchantKey !== undefined
+      ? computeLearnedAdjustment({
+          learning: params.learning,
+          merchantKey: params.merchantKey,
+          direction,
+          category: prior.category,
+          amountModel: amount.amountModel,
+          sSem,
+          reasons,
+          existingContractId: params.existingContractId,
+          asOfMs: params.asOfMs ?? 0,
+        })
+      : { delta: 0, deltaUser: 0, deltaGlobal: 0, reasons: [] };
+
+  const confidence =
+    learned.delta === 0
+      ? baseConfidence
+      : Number(sigmoid(baseLogit + learned.delta).toFixed(4));
+
+  let confidenceTier = assignTier(confidence);
+  // Review floor: learning can demote high -> review, never silently hide a stream
+  if (baseTier !== "low" && confidenceTier === "low") {
     confidenceTier = "review";
-  } else {
-    confidenceTier = "low";
+  }
+
+  for (const r of learned.reasons) {
+    reasons.push(r);
   }
 
   // Keep unique reasons
   return {
     confidence,
+    baseConfidence,
+    learnedAdjustment: learned.delta,
     confidenceTier,
     confidenceReasons: [...new Set(reasons)],
-    category: prior.category,
+    category: learned.learnedCategory ?? prior.category,
   };
 }
 
@@ -409,6 +452,8 @@ export function evaluateSingleAnnualCandidate(
 
   return {
     confidence: 0.52,
+    baseConfidence: 0.52,
+    learnedAdjustment: 0,
     confidenceTier: "review",
     confidenceReasons: ["possible_annual", "single_charge", ...(prior.isKnownMerchant ? ["known_merchant"] : [])],
     category: prior.category,

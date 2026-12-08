@@ -40,6 +40,46 @@
       "stalePrice": "{count, plural, other {# 个持仓}}的价格已有 {days, plural, other {# 天}}未更新。请检查连接。",
       "staleValuation": "{count, plural, other {# 项估值}}已超过 {months, plural, other {# 个月}}。请添加最新估值。",
       "concentration": "{name} 占该子类别的 {share, number, percent}。"
+    },
+    "concentration": {
+      "tab": "集中度",
+      "warningTitle": "持仓过于集中",
+      "warning": "{name} 占该子类别的 {share}，超过单一持仓 {threshold} 的参考上限。",
+      "effectiveTitle": "有效持仓数",
+      "effectiveCaption": "分散程度相当于这么多个等额持仓，共 {count} 个持仓",
+      "largestTitle": "最大持仓",
+      "topTitle": "前 {count} 大占比",
+      "topCaption": "最大几个持仓的合计权重",
+      "weightsTitle": "持仓权重",
+      "weightsDescription": "各持仓在该子类别中的占比，从大到小排列。超过 {threshold} 的权重会突出显示。",
+      "excluded": "{count} 个没有正值的持仓（如空头）未计入权重。"
+    },
+    "expiry": {
+      "tab": "到期阶梯",
+      "totalTitle": "期权价值",
+      "positions": "{count} 个持仓",
+      "nextTitle": "最近到期日",
+      "noUpcoming": "暂无即将到期",
+      "soonTitle": "{days} 天内到期",
+      "today": "今天到期",
+      "inDays": "{days} 天后",
+      "expiredAgo": "已过期 {days} 天",
+      "soonBadge": "即将到期",
+      "expiredBadge": "已到期",
+      "unknownExpiry": "到期日未知",
+      "unknownHint": "无法识别这些合约的代码，因此其到期日、类型和行权价未知。",
+      "columns": {
+        "underlying": "标的",
+        "right": "类型",
+        "strike": "行权价",
+        "side": "方向",
+        "contracts": "合约数",
+        "value": "价值"
+      },
+      "call": "看涨",
+      "put": "看跌",
+      "long": "多头",
+      "short": "空头"
     }
   },
   "realEstate": {

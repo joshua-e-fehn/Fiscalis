@@ -266,6 +266,8 @@ export interface DetectedContract {
   occurrenceCount: number;
   lifecycleState: ContractLifecycleState;
   confidence: number;
+  baseConfidence?: number;
+  learnedAdjustment?: number;
   confidenceTier: ContractConfidenceTier;
   confidenceReasons: string[];
   sourceConnectionIds: string[];

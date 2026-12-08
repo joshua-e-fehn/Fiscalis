@@ -38,6 +38,7 @@ function getLlmConfig(): { baseUrl: string; apiKey: string; model: string } | nu
 export const enrichAmbiguousMerchants = internalAction({
   args: {
     normalizedKeys: v.array(v.string()),
+    labelsByKey: v.optional(v.record(v.string(), v.string())),
     userId: v.string(),
   },
   returns: v.object({ enriched: v.number(), skipped: v.boolean() }),
@@ -64,7 +65,12 @@ export const enrichAmbiguousMerchants = internalAction({
       return { enriched: 0, skipped: false };
     }
 
-    const { messages, keyById } = buildMerchantEnrichmentMessages(missing);
+    const { messages, keyById } = buildMerchantEnrichmentMessages(
+      missing.map((key) => ({
+        key,
+        label: args.labelsByKey?.[key] ?? key,
+      })),
+    );
     if (Object.keys(keyById).length === 0) {
       return { enriched: 0, skipped: false };
     }

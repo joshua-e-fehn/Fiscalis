@@ -22,13 +22,15 @@ import {
 } from "../../../services/contracts/merchantEnrichment";
 import { describeError } from "../../../services/security/providerError";
 
-const TIMEOUT_MS = 30_000;
-const MAX_KEYS_PER_BATCH = 20;
+const TIMEOUT_MS = 45_000;
+const MAX_KEYS_PER_BATCH = 10;
 
 function getLlmConfig(): { baseUrl: string; apiKey: string; model: string } | null {
   const baseUrl = (
     process.env.CONTRACTS_LLM_BASE_URL ?? process.env.GOALS_LLM_BASE_URL
-  )?.replace(/\/+$/, "");
+  )
+    ?.replace(/\/+$/, "")
+    .replace(/\/v1$/i, "");
   const apiKey =
     process.env.CONTRACTS_LLM_API_KEY ?? process.env.GOALS_LLM_API_KEY;
   const model = process.env.CONTRACTS_LLM_MODEL ?? process.env.GOALS_LLM_MODEL;
@@ -87,21 +89,29 @@ export const enrichAmbiguousMerchants = internalAction({
           model: cfg.model,
           messages,
           temperature: 0,
-          max_tokens: 1200,
+          max_tokens: 3000,
         }),
         signal: controller.signal,
       });
       if (!res.ok) {
-        console.warn(`[contracts LLM] HTTP ${res.status}`);
+        console.warn(`[contracts LLM] HTTP ${res.status} for model=${cfg.model}`);
         return { enriched: 0, skipped: false };
       }
       const body = (await res.json()) as {
         choices?: { message?: { content?: unknown } }[];
       };
       const raw = body.choices?.[0]?.message?.content;
-      if (typeof raw !== "string") return { enriched: 0, skipped: false };
+      if (typeof raw !== "string") {
+        console.warn("[contracts LLM] reply without string content");
+        return { enriched: 0, skipped: false };
+      }
 
       const entries = parseMerchantEnrichmentResponse(raw, keyById);
+      if (entries.length === 0) {
+        console.warn(
+          `[contracts LLM] 0/${Object.keys(keyById).length} entries parsed (len=${raw.length})`,
+        );
+      }
       if (entries.length > 0) {
         await ctx.runMutation(
           internal.contracts.saveMerchantKnowledgeInternal,

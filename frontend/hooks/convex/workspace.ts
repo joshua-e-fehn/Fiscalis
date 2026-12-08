@@ -96,3 +96,11 @@ export function useCryptoTransactionsQuery(limit: number | undefined) {
   const personal = useQuery(api.categories.getCryptoTransactions, teamId || pending ? "skip" : { limit });
   return pending ? undefined : teamId ? NO_TRANSACTIONS : personal;
 }
+
+/** securityMetadata.getPositionMetadata or the team's (ENG-351). */
+export function usePositionMetadataQuery() {
+  const { teamId, pending } = useWorkspaceTarget();
+  const personal = useQuery(api.securityMetadata.getPositionMetadata, teamId || pending ? "skip" : {});
+  const team = useQuery(api.teamViews.getPositionMetadata, teamId ? { teamId } : "skip");
+  return pending ? undefined : teamId ? team : personal;
+}

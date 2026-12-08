@@ -340,21 +340,42 @@ export const applySnaptradeQuotes = internalMutation({
  */
 export const heldSecurityIsins = internalQuery({
   args: {},
-  handler: async (ctx): Promise<string[]> => {
-    const isins = new Set<string>();
-    const rows = ctx.db
-      .query("plaidTransactions")
-      .withIndex("by_security", (q) => q.gt("securityIsin", ""));
-    for await (const row of rows) {
-      if (row.securityIsin) isins.add(row.securityIsin);
-    }
-    // Imported trades (depotTrades.ts): a few rows per user and trade
-    for await (const trade of ctx.db.query("depotTrades")) {
-      isins.add(trade.isin);
-    }
-    return [...isins].sort();
-  },
+  handler: (ctx): Promise<string[]> => depotSecurityIsins(ctx),
 });
+
+/**
+ * The ISINs bank depot trades name, of every user or of one
+ * (heldSecurityIsins; the security metadata refresh after a user's sync,
+ * securityMetadata.ts).
+ */
+export async function depotSecurityIsins(
+  ctx: { db: QueryCtx["db"] },
+  userId?: string,
+): Promise<string[]> {
+  const isins = new Set<string>();
+  const rows = userId
+    ? ctx.db
+        .query("plaidTransactions")
+        .withIndex("by_user_security", (q) =>
+          q.eq("userId", userId).gt("securityIsin", ""),
+        )
+    : ctx.db
+        .query("plaidTransactions")
+        .withIndex("by_security", (q) => q.gt("securityIsin", ""));
+  for await (const row of rows) {
+    if (row.securityIsin) isins.add(row.securityIsin);
+  }
+  // Imported trades (depotTrades.ts): a few rows per user and trade
+  const trades = userId
+    ? ctx.db
+        .query("depotTrades")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+    : ctx.db.query("depotTrades");
+  for await (const trade of trades) {
+    isins.add(trade.isin);
+  }
+  return [...isins].sort();
+}
 
 /** Store the chosen Yahoo listing price per ISIN (symbol = ISIN). */
 export const storeSecurityPrices = internalMutation({

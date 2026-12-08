@@ -14,6 +14,7 @@ import {
 } from "./portfolio";
 import { cashHoldingsView, categoryPositionsView, liabilitiesView } from "./categories";
 import { snapshotsOf } from "./portfolioSnapshots";
+import { positionMetadataView } from "./securityMetadata";
 
 /**
  * Team workspace reads (ENG-197, docs/adr/0002-teams.md): the dashboard,
@@ -120,6 +121,16 @@ export const getUnifiedPositions = query({
     const holdings = team.holdings.filter((h) => !args.provider || h.provider === args.provider);
     const positions = await unifiedPositionsView(ctx, team.userIds, holdings, args.limit);
     return byHoldingId(team, positions.map(readOnly), (p) => p._id);
+  },
+});
+
+/** securityMetadata.getPositionMetadata for the team's positions. */
+export const getPositionMetadata = query({
+  args: teamArgs,
+  handler: async (ctx, { teamId }) => {
+    const team = await loadTeam(ctx, teamId);
+    if (!team) return [];
+    return await positionMetadataView(ctx, team.holdings);
   },
 });
 

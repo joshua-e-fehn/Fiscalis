@@ -29,10 +29,50 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Overview",
-      "holdings": "Holdings"
+      "holdings": "Holdings",
+      "costs": "Costs"
     },
     "emptyBroker": "Connect a broker to see these holdings here.",
-    "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation."
+    "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation.",
+    "costs": {
+      "yearlyFees": "Yearly fees",
+      "yearlyFeesCaption": "Value × TER of the funds with a known TER",
+      "weightedTer": "Weighted TER",
+      "referenceCaption": "A low-cost index ETF charges about {ter}",
+      "coverage": "TER known for",
+      "unknownCaption": "{count, plural, one {# fund} other {# funds}} ({value}) without a TER, not counted",
+      "allKnown": "Every fund has a TER",
+      "unknown": "Unknown",
+      "projection": {
+        "title": "Fee projection",
+        "description": "What {value} grows to at its current TER, compared with no fees and with a {reference} TER",
+        "grossReturn": "Assumed yearly return before fees",
+        "returnRange": "Enter a return between {min} and {max}.",
+        "empty": "No fund with a known TER to project yet.",
+        "years": "Horizon",
+        "yearsValue": "{years} years",
+        "atCurrent": "At current TER",
+        "costDrag": "Lost to fees",
+        "atReference": "At reference TER",
+        "savings": "Difference",
+        "assumptions": "Model: the value compounds at the assumed return minus the TER each year; no contributions, taxes or trading costs. An estimate, not a forecast."
+      },
+      "table": {
+        "title": "Costs per position",
+        "description": "Largest yearly fee first; funds without a TER last",
+        "empty": "No holdings here yet.",
+        "position": "Position",
+        "value": "Value",
+        "ter": "TER",
+        "distribution": "Acc/Dist",
+        "yearlyFee": "Yearly fee"
+      },
+      "distribution": {
+        "accumulating": "Accumulating",
+        "distributing": "Distributing"
+      },
+      "source": "TER, distribution and fund family from Yahoo Finance, refreshed weekly. A missing TER is shown as unknown, never as 0."
+    }
   },
   "realEstate": {
     "subtitle": "Track your real estate investments - residential properties, commercial holdings, REITs, and more.",

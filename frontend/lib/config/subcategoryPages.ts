@@ -17,8 +17,11 @@ import type {
   SubcategoryByCategory,
 } from "@/lib/types/classification";
 
-/** A tab of a subcategory page, in display order. */
-export type SubcategoryTabId = "overview" | "holdings";
+/**
+ * A tab of a subcategory page, in display order. "costs" is a fund tab
+ * (ENG-351): TER, yearly fees and the fee projection.
+ */
+export type SubcategoryTabId = "overview" | "holdings" | "costs";
 
 /** What the allocation chart on the Overview tab splits the value by. */
 export type AllocationDimension = "position" | "provider";
@@ -53,6 +56,8 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
 ];
 
 const SYNCED_TABS = ["overview", "holdings"] as const;
+/** Funds also have their costs (TER from Yahoo, ENG-351). */
+const FUND_TABS = [...SYNCED_TABS, "costs"] as const;
 
 /** The equities subcategory pages, one per slug. */
 export const equitiesSubcategoryPages: {
@@ -71,7 +76,7 @@ export const equitiesSubcategoryPages: {
   etfs: {
     category: "equities",
     slug: "etfs",
-    tabs: SYNCED_TABS,
+    tabs: FUND_TABS,
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
@@ -79,7 +84,7 @@ export const equitiesSubcategoryPages: {
   funds: {
     category: "equities",
     slug: "funds",
-    tabs: SYNCED_TABS,
+    tabs: FUND_TABS,
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",

@@ -11,7 +11,14 @@
 import { useState, type ComponentType } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, LayoutDashboard, Link2, Plus, Wallet } from "lucide-react";
+import {
+  ArrowLeft,
+  Coins,
+  LayoutDashboard,
+  Link2,
+  Plus,
+  Wallet,
+} from "lucide-react";
 import {
   Tabs,
   TabsContent,
@@ -36,6 +43,7 @@ import {
   SubcategoryOverviewTab,
   type SubcategoryTabProps,
 } from "./SubcategoryTabs";
+import { SubcategoryCostsTab } from "./SubcategoryCostsTab";
 
 const TABS: Record<
   SubcategoryTabId,
@@ -46,6 +54,7 @@ const TABS: Record<
 > = {
   overview: { icon: LayoutDashboard, Body: SubcategoryOverviewTab },
   holdings: { icon: Wallet, Body: SubcategoryHoldingsTab },
+  costs: { icon: Coins, Body: SubcategoryCostsTab },
 };
 
 const BROKERS_ROUTE = "/integrations/brokers";

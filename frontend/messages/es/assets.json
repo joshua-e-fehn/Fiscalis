@@ -29,10 +29,50 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Resumen",
-      "holdings": "Posiciones"
+      "holdings": "Posiciones",
+      "costs": "Costes"
     },
     "emptyBroker": "Conecta un bróker para ver aquí estas posiciones.",
-    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración."
+    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración.",
+    "costs": {
+      "yearlyFees": "Comisiones anuales",
+      "yearlyFeesCaption": "Valor × TER de los fondos con TER conocido",
+      "weightedTer": "TER ponderado",
+      "referenceCaption": "Un ETF indexado de bajo coste cobra en torno al {ter}",
+      "coverage": "TER conocido para",
+      "unknownCaption": "{count, plural, one {# fondo} other {# fondos}} ({value}) sin TER, no contabilizados",
+      "allKnown": "Todos los fondos tienen TER",
+      "unknown": "Desconocido",
+      "projection": {
+        "title": "Proyección de comisiones",
+        "description": "En qué se convierten {value} con su TER actual, frente a sin comisiones y a un TER del {reference}",
+        "grossReturn": "Rentabilidad anual supuesta antes de comisiones",
+        "returnRange": "Introduce una rentabilidad entre {min} y {max}.",
+        "empty": "Aún no hay fondos con TER conocido que proyectar.",
+        "years": "Horizonte",
+        "yearsValue": "{years} años",
+        "atCurrent": "Con el TER actual",
+        "costDrag": "Perdido en comisiones",
+        "atReference": "Con el TER de referencia",
+        "savings": "Diferencia",
+        "assumptions": "Modelo: el valor se capitaliza cada año a la rentabilidad supuesta menos el TER; sin aportaciones, impuestos ni costes de operación. Una estimación, no una previsión."
+      },
+      "table": {
+        "title": "Costes por posición",
+        "description": "Mayor comisión anual primero; fondos sin TER al final",
+        "empty": "Aún no hay posiciones aquí.",
+        "position": "Posición",
+        "value": "Valor",
+        "ter": "TER",
+        "distribution": "Acum./Dist.",
+        "yearlyFee": "Comisión anual"
+      },
+      "distribution": {
+        "accumulating": "Acumulación",
+        "distributing": "Distribución"
+      },
+      "source": "TER, tipo de distribución y gestora de Yahoo Finance, actualizados cada semana. Un TER ausente se muestra como desconocido, nunca como 0."
+    }
   },
   "realEstate": {
     "subtitle": "Sigue tus inversiones inmobiliarias: viviendas, inmuebles comerciales, SOCIMI y más.",

@@ -29,10 +29,50 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "概览",
-      "holdings": "持仓"
+      "holdings": "持仓",
+      "costs": "费用"
     },
     "emptyBroker": "连接券商即可在此查看这些持仓。",
-    "emptyManual": "添加资产即可在这里追踪。它会按最新估值计入你的净资产。"
+    "emptyManual": "添加资产即可在这里追踪。它会按最新估值计入你的净资产。",
+    "costs": {
+      "yearlyFees": "年度费用",
+      "yearlyFeesCaption": "已知 TER 的基金：市值 × TER",
+      "weightedTer": "加权 TER",
+      "referenceCaption": "低成本指数 ETF 约收取 {ter}",
+      "coverage": "已知 TER 的比例",
+      "unknownCaption": "{count, plural, other {# 只基金}}（{value}）没有 TER，未计入",
+      "allKnown": "所有基金均有 TER",
+      "unknown": "未知",
+      "projection": {
+        "title": "费用预测",
+        "description": "{value} 按当前 TER 增长后的价值，与无费用及 {reference} TER 相比",
+        "grossReturn": "假设的年化费前收益率",
+        "returnRange": "请输入 {min} 到 {max} 之间的收益率。",
+        "empty": "暂无已知 TER 的基金可供预测。",
+        "years": "期限",
+        "yearsValue": "{years} 年",
+        "atCurrent": "按当前 TER",
+        "costDrag": "费用损耗",
+        "atReference": "按参考 TER",
+        "savings": "差额",
+        "assumptions": "模型：价值每年按假设收益率减去 TER 复利增长；不含追加投入、税费或交易成本。仅为估算，并非预测。"
+      },
+      "table": {
+        "title": "各持仓费用",
+        "description": "按年度费用从高到低；无 TER 的基金排在最后",
+        "empty": "这里还没有持仓。",
+        "position": "持仓",
+        "value": "市值",
+        "ter": "TER",
+        "distribution": "累积/派息",
+        "yearlyFee": "年度费用"
+      },
+      "distribution": {
+        "accumulating": "累积型",
+        "distributing": "派息型"
+      },
+      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。"
+    }
   },
   "realEstate": {
     "subtitle": "追踪你的房地产投资——住宅、商业地产、REIT 等。",

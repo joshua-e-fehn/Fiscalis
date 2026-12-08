@@ -29,10 +29,50 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Übersicht",
-      "holdings": "Bestände"
+      "holdings": "Bestände",
+      "costs": "Kosten"
     },
     "emptyBroker": "Verbinde einen Broker, um diese Bestände hier zu sehen.",
-    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen."
+    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen.",
+    "costs": {
+      "yearlyFees": "Jährliche Kosten",
+      "yearlyFeesCaption": "Wert × TER der Fonds mit bekannter TER",
+      "weightedTer": "Gewichtete TER",
+      "referenceCaption": "Ein günstiger Index-ETF kostet etwa {ter}",
+      "coverage": "TER bekannt für",
+      "unknownCaption": "{count, plural, one {# Fonds} other {# Fonds}} ({value}) ohne TER, nicht mitgezählt",
+      "allKnown": "Jeder Fonds hat eine TER",
+      "unknown": "Unbekannt",
+      "projection": {
+        "title": "Kostenprojektion",
+        "description": "Worauf {value} bei der aktuellen TER wächst, verglichen mit keinen Kosten und einer TER von {reference}",
+        "grossReturn": "Angenommene jährliche Rendite vor Kosten",
+        "returnRange": "Gib eine Rendite zwischen {min} und {max} ein.",
+        "empty": "Noch kein Fonds mit bekannter TER für eine Projektion.",
+        "years": "Zeitraum",
+        "yearsValue": "{years} Jahre",
+        "atCurrent": "Bei aktueller TER",
+        "costDrag": "Verlust durch Kosten",
+        "atReference": "Bei Referenz-TER",
+        "savings": "Differenz",
+        "assumptions": "Modell: Der Wert wächst jährlich mit der angenommenen Rendite abzüglich TER; ohne Einzahlungen, Steuern oder Handelskosten. Eine Schätzung, keine Prognose."
+      },
+      "table": {
+        "title": "Kosten je Position",
+        "description": "Höchste Jahreskosten zuerst; Fonds ohne TER zuletzt",
+        "empty": "Hier gibt es noch keine Bestände.",
+        "position": "Position",
+        "value": "Wert",
+        "ter": "TER",
+        "distribution": "Thes./Aussch.",
+        "yearlyFee": "Jährliche Kosten"
+      },
+      "distribution": {
+        "accumulating": "Thesaurierend",
+        "distributing": "Ausschüttend"
+      },
+      "source": "TER, Ausschüttungsart und Fondsgesellschaft von Yahoo Finance, wöchentlich aktualisiert. Eine fehlende TER gilt als unbekannt, nie als 0."
+    }
   },
   "realEstate": {
     "subtitle": "Behalte deine Immobilienanlagen im Blick – Wohnimmobilien, Gewerbeimmobilien, REITs und mehr.",

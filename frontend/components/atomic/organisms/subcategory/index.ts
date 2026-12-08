@@ -6,3 +6,7 @@ export {
   type SubcategoryTabProps,
 } from "./SubcategoryTabs";
 export { SubcategoryActivityTab } from "./SubcategoryActivityTab";
+export {
+  SubcategoryConcentrationTab,
+  SubcategoryExpiryTab,
+} from "./SubcategoryTypeTabs";

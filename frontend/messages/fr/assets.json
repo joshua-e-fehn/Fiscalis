@@ -65,6 +65,46 @@
       "fee": "Frais {amount}",
       "valuation": "Valorisation",
       "firstValuation": "Première valorisation"
+    },
+    "concentration": {
+      "tab": "Concentration",
+      "warningTitle": "Position concentrée",
+      "warning": "{name} représente {share} de cette sous-catégorie, au-delà du repère de {threshold} pour une seule position.",
+      "effectiveTitle": "Positions effectives",
+      "effectiveCaption": "Aussi diversifié que ce nombre de positions égales, sur {count, plural, one {# position} other {# positions}}",
+      "largestTitle": "Plus grande position",
+      "topTitle": "Part des {count} premières",
+      "topCaption": "Poids cumulé des plus grandes positions",
+      "weightsTitle": "Poids des positions",
+      "weightsDescription": "Part de chaque position dans la sous-catégorie, de la plus grande à la plus petite. Les poids au-delà de {threshold} sont mis en évidence.",
+      "excluded": "{count, plural, one {# position sans valeur positive (p. ex. une vente à découvert) n’est pas pondérée.} other {# positions sans valeur positive (p. ex. des ventes à découvert) ne sont pas pondérées.}}"
+    },
+    "expiry": {
+      "tab": "Échéancier",
+      "totalTitle": "Valeur des options",
+      "positions": "{count, plural, one {# position} other {# positions}}",
+      "nextTitle": "Prochaine échéance",
+      "noUpcoming": "Aucune à venir",
+      "soonTitle": "Échéance sous {days} jours",
+      "today": "Expire aujourd’hui",
+      "inDays": "{days, plural, one {dans # jour} other {dans # jours}}",
+      "expiredAgo": "{days, plural, one {expirée depuis # jour} other {expirée depuis # jours}}",
+      "soonBadge": "Expire bientôt",
+      "expiredBadge": "Expirée",
+      "unknownExpiry": "Échéance inconnue",
+      "unknownHint": "Le symbole de ces contrats n’a pas pu être lu : leur échéance, leur type et leur prix d’exercice sont inconnus.",
+      "columns": {
+        "underlying": "Sous-jacent",
+        "right": "Type",
+        "strike": "Prix d’exercice",
+        "side": "Position",
+        "contracts": "Contrats",
+        "value": "Valeur"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Acheteuse",
+      "short": "Vendeuse"
     }
   },
   "realEstate": {

@@ -17,8 +17,24 @@ import type {
   SubcategoryByCategory,
 } from "@/lib/types/classification";
 
-/** A tab of a subcategory page, in display order. */
-export type SubcategoryTabId = "overview" | "holdings" | "activity";
+/**
+ * A tab of a subcategory page, in display order. "analysis" is the
+ * per-type tab: what it shows is the page's `typeTab`.
+ */
+export type SubcategoryTabId =
+  | "overview"
+  | "holdings"
+  | "activity"
+  | "analysis";
+
+/**
+ * What a type's own "analysis" tab shows (ENG-350): the concentration of
+ * a stock book, the expiry ladder of an options book. Each kind has its
+ * body, icon and label in SubcategoryPage's TYPE_TABS and its strings
+ * under assets.subcategoryPage.<kind>; a new kind is one more entry in
+ * each.
+ */
+export type SubcategoryTypeTab = "concentration" | "expiry";
 
 /** What the allocation chart on the Overview tab splits the value by. */
 export type AllocationDimension = "position" | "provider";
@@ -42,7 +58,10 @@ export interface SubcategoryPageConfig<
 > {
   category: C;
   slug: SubcategoryByCategory[C];
+  /** Include "analysis" only together with `typeTab` */
   tabs: readonly SubcategoryTabId[];
+  /** What the "analysis" tab shows; without one the page has none */
+  typeTab?: SubcategoryTypeTab;
   /** The Overview's KPI cards (InvestmentDashboardSection), three or four */
   kpis: readonly KPICardConfig[];
   allocationBy: AllocationDimension;
@@ -62,6 +81,13 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
 ];
 
 const SYNCED_TABS = ["overview", "holdings", "activity"] as const;
+/** Synced, with the type's own analysis tab (`typeTab`) */
+const SYNCED_TABS_WITH_ANALYSIS = [
+  "overview",
+  "holdings",
+  "activity",
+  "analysis",
+] as const;
 
 /** The equities subcategory pages, one per slug. */
 export const equitiesSubcategoryPages: {
@@ -72,7 +98,8 @@ export const equitiesSubcategoryPages: {
   stocks: {
     category: "equities",
     slug: "stocks",
-    tabs: SYNCED_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "concentration",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
@@ -99,7 +126,8 @@ export const equitiesSubcategoryPages: {
   options: {
     category: "equities",
     slug: "options",
-    tabs: SYNCED_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "expiry",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",

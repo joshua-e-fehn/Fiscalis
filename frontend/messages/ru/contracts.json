@@ -116,7 +116,11 @@
     "single_charge": "Single charge seen",
     "p2p_rent_candidate": "Recurring standing order / P2P",
     "off_cycle_noise": "Mixed with off-cycle purchases",
-    "manual": "Added manually"
+    "manual": "Added manually",
+    "learned_user_boost": "Усилено вашими прошлыми подтверждениями",
+    "learned_user_penalty": "Снижено вашими прошлыми отклонениями",
+    "learned_community_boost": "Подтверждено сообществом Fiscalis",
+    "learned_community_penalty": "Часто отклоняется сообществом Fiscalis"
   },
   "detail": {
     "displayName": "Display Name",

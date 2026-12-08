@@ -65,7 +65,7 @@ function mockYahoo(failing: string[] = []) {
     throw new Error(`unexpected request ${url}`);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { requests };
+  return { requests, fetchMock };
 }
 
 const rows = (t: TestConvex) =>
@@ -120,6 +120,37 @@ describe("security metadata refresh", () => {
     // The failed read left the earlier row in place
     expect(vwce.fetchedAt).toBe(NOW);
     expect((await rows(t)).find((r) => r.key === "SAP")?.fetchedAt).toBe(NOW + 60_000);
+  });
+
+  it("still reads a known listing when Yahoo's search fails", async () => {
+    const t = newTest();
+    await seedUser(t, OWNER);
+    // The depot ISIN's price refresh already chose a listing for it
+    await t.run((ctx) =>
+      ctx.db.insert("assetPrices", {
+        provider: "yahoo",
+        symbol: "DE000A2N8127",
+        ticker: "IWDA.AS",
+        quoteType: "ETF",
+        price: 100,
+        currency: "EUR",
+        fetchedAt: NOW,
+      }),
+    );
+    const { fetchMock } = mockYahoo();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) =>
+        String(input).includes("/v1/finance/search")
+          ? json({}, 500)
+          : fetchMock(input, init),
+      ),
+    );
+    await t.action(internal.actions.securityMetadata.refreshSecurityMetadata, {});
+    expect((await rows(t)).find((r) => r.key === "DE000A2N8127")).toMatchObject({
+      symbol: "IWDA.AS",
+      ter: 0.002,
+    });
   });
 
   it("stores nothing when Yahoo refuses the session", async () => {

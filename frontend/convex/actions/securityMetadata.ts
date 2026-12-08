@@ -89,13 +89,20 @@ export const refreshSecurityMetadata = internalAction({
 
 /**
  * The first candidate symbol whose metadata says something beyond its
- * type; null when none does. A failed candidate is logged and skipped.
+ * type; null when none does. A failed candidate, or a failed search, is
+ * logged and skipped (the known listings are still tried).
  */
 async function readSecurity(
   target: MetadataTarget,
   session: YahooSession,
 ): Promise<{ symbol: string; metadata: FundMetadata } | null> {
-  const hits = searchHits(await fetchYahooJson(yahooSearchUrl(target.query)));
+  // A failed search still leaves the known listings to try
+  let hits: ReturnType<typeof searchHits> = [];
+  try {
+    hits = searchHits(await fetchYahooJson(yahooSearchUrl(target.query)));
+  } catch (error) {
+    console.warn(`[SECURITY METADATA] search ${target.query}:`, describeError(error));
+  }
   for (const symbol of metadataCandidates(target.known, hits)) {
     try {
       const metadata = parseFundMetadata(

@@ -1,7 +1,7 @@
 /**
  * The user's own TER (ENG-375): stored per security so it survives a
  * re-sync, served with the position metadata (also without a Yahoo row),
- * shown to a team with its owner's value, and refused for a stock, a
+ * shown to a team with its owner's value (and only theirs), and refused for a stock, a
  * foreign holding or an implausible TER.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +66,36 @@ describe("TER overrides", () => {
 
     await owner.mutation(api.terOverrides.clear, { holdingId: resynced._id });
     expect(await metadataOf(t, resynced._id)).toBeUndefined();
+  });
+
+  it("shows a team each owner's own TER, never another member's", async () => {
+    const t = newTest();
+    const PARTNER = "user_partner";
+    await seedUser(t, OWNER);
+    await seedUser(t, PARTNER);
+    await t.run((ctx) =>
+      ctx.db.insert("planGrants", { userId: OWNER, plan: "pro", reason: "complimentary", grantedAt: NOW }),
+    );
+    const owner = t.withIdentity({ subject: OWNER, name: "Olivia" });
+    const partner = t.withIdentity({ subject: PARTNER, name: "Pat" });
+    const teamId = await owner.mutation(api.teams.createTeam, { name: "Household" });
+    const { token } = await owner.action(api.teams.createInvite, { teamId, role: "member" });
+    await partner.mutation(api.teams.acceptInvite, { token });
+    await owner.mutation(api.teams.setSharing, { teamId, sharing: true });
+    await partner.mutation(api.teams.setSharing, { teamId, sharing: true });
+
+    // Both hold VWCE; only the owner entered a TER
+    const vwce = await unified(t, "VWCE");
+    await owner.mutation(api.terOverrides.set, { holdingId: vwce._id, ter: 0.0022 });
+
+    const positions = await partner.query(api.teamViews.getUnifiedPositions, { teamId });
+    const vwceRows = positions.filter((p) => p.symbol === "VWCE");
+    expect(vwceRows).toHaveLength(2);
+    const metadata = await partner.query(api.teamViews.getPositionMetadata, { teamId });
+    const terOf = (id: string) => metadata.find((m) => m.holdingId === id)?.userTer;
+    for (const row of vwceRows) {
+      expect(terOf(row._id)).toBe(row.owner?.displayName === "Olivia" ? 0.0022 : undefined);
+    }
   });
 
   it("refuses a stock, an implausible TER and another user's holding", async () => {

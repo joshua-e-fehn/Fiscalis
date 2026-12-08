@@ -57,10 +57,8 @@ export function HistoryRelinkModal({
 
   const affectedItems = useMemo(() => {
     if (!items) return [];
-    return items.filter(
-      (item) =>
-        item.status !== "replaced" &&
-        needsHistoryRelink(item.transactionsDaysRequested),
+    return items.filter((item) =>
+      needsHistoryRelink(item.transactionsDaysRequested),
     );
   }, [items]);
 

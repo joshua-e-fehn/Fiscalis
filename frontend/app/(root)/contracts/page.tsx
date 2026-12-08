@@ -264,10 +264,8 @@ export default function ContractsPage() {
   const plaidItems = usePlaidItems();
   const affectedHistoryCount = useMemo(
     () =>
-      (plaidItems ?? []).filter(
-        (item) =>
-          item.status !== "replaced" &&
-          needsHistoryRelink(item.transactionsDaysRequested),
+      (plaidItems ?? []).filter((item) =>
+        needsHistoryRelink(item.transactionsDaysRequested),
       ).length,
     [plaidItems],
   );

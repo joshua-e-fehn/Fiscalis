@@ -127,7 +127,7 @@
       "positions": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",
       "nextTitle": "Ближайшая экспирация",
       "noUpcoming": "Предстоящих нет",
-      "soonTitle": "Экспирация в течение {days} дн.",
+      "soonTitle": "Экспирация в течение {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}",
       "today": "Истекает сегодня",
       "inDays": "{days, plural, one {через # день} few {через # дня} many {через # дней} other {через # дня}}",
       "expiredAgo": "{days, plural, one {истёк # день назад} few {истёк # дня назад} many {истёк # дней назад} other {истёк # дня назад}}",
@@ -154,7 +154,12 @@
       "missingCostBasisAll": "Цена покупки {count, plural, one {этой позиции} few {этих # позиций} many {этих # позиций} other {этих # позиции}} неизвестна, поэтому прибыли/убытка пока нет.",
       "stalePrice": "Цена {count, plural, one {# позиции} few {# позиций} many {# позиций} other {# позиции}} не обновлялась {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}. Проверь подключение.",
       "staleValuation": "{count, plural, one {# оценка старше} few {# оценки старше} many {# оценок старше} other {# оценки старше}} {months, plural, one {# месяца} few {# месяцев} many {# месяцев} other {# месяца}}. Добавь актуальную оценку.",
-      "concentration": "{name} составляет {share, number, percent} этой подкатегории."
+      "concentration": "{name} составляет {share, number, percent} этой подкатегории.",
+      "optionsExpiring": "{count, plural, one {# опционный контракт истекает} few {# опционных контракта истекают} many {# опционных контрактов истекают} other {# опционного контракта истекают}} в течение {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}, первый — {soonest, plural, =0 {сегодня} one {через # день} few {через # дня} many {через # дней} other {через # дня}}.",
+      "etfOverlap": "У {first} и {second} совпадает {overlap, number, percent} топ-10 позиций.",
+      "etfOverlapMore": "У {first} и {second} совпадает {overlap, number, percent} топ-10 позиций; пересекаются и ещё {more, plural, one {# пара} few {# пары} many {# пар} other {# пары}}.",
+      "highTer": "Эти фонды в среднем стоят {ter, number, ::percent .00#} в год (около {fees} в год) — выше твоего лимита {threshold, number, ::percent .00#}.",
+      "terUnknown": "Расходы {count, plural, one {# фонда} few {# фондов} many {# фондов} other {# фонда}} неизвестны, поэтому в расходах не учтено {share, number, percent} стоимости."
     },
     "capital": {
       "tab": "Капитал",
@@ -169,7 +174,7 @@
       "distributionsWithoutPaidIn": "Выплаты записаны, но нет ни одного взноса и цены покупки: без внесённого капитала их не с чем сравнить. Добавьте взносы, чтобы увидеть мультипликаторы и IRR.",
       "distributionsWithoutPaidInTotal": "У некоторых инвестиций есть выплаты, но нет ни взносов, ни цены покупки: они не учитываются в мультипликаторах и IRR.",
       "stale": "Устаревшая оценка",
-      "staleHint": "Последняя оценка от {date} — более 12 месяцев назад.",
+      "staleHint": "Последняя оценка от {date} — более {months, plural, one {# месяца} few {# месяцев} many {# месяцев} other {# месяца}} назад.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

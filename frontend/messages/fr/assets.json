@@ -127,7 +127,7 @@
       "positions": "{count, plural, one {# position} other {# positions}}",
       "nextTitle": "Prochaine échéance",
       "noUpcoming": "Aucune à venir",
-      "soonTitle": "Échéance sous {days} jours",
+      "soonTitle": "Échéance sous {days, plural, one {# jour} other {# jours}}",
       "today": "Expire aujourd’hui",
       "inDays": "{days, plural, one {dans # jour} other {dans # jours}}",
       "expiredAgo": "{days, plural, one {expirée depuis # jour} other {expirée depuis # jours}}",
@@ -154,7 +154,12 @@
       "missingCostBasisAll": "Aucun prix de revient n’est connu pour {count, plural, one {cette position} other {ces # positions}}, donc il n’y a pas encore de gain/perte à afficher.",
       "stalePrice": "Le cours de {count, plural, one {# position} other {# positions}} n’a pas été mis à jour depuis {days, plural, one {# jour} other {# jours}}. Vérifie la connexion.",
       "staleValuation": "{count, plural, one {# valorisation date} other {# valorisations datent}} de plus de {months, plural, one {# mois} other {# mois}}. Ajoute une valorisation à jour.",
-      "concentration": "{name} représente {share, number, percent} de cette sous-catégorie."
+      "concentration": "{name} représente {share, number, percent} de cette sous-catégorie.",
+      "optionsExpiring": "{count, plural, one {# contrat d’option arrive} other {# contrats d’option arrivent}} à échéance sous {days, plural, one {# jour} other {# jours}}, le premier {soonest, plural, =0 {aujourd’hui} one {dans # jour} other {dans # jours}}.",
+      "etfOverlap": "{first} et {second} ont {overlap, number, percent} de leurs 10 premières positions en commun.",
+      "etfOverlapMore": "{first} et {second} ont {overlap, number, percent} de leurs 10 premières positions en commun, et {more, plural, one {# autre paire se recoupe} other {# autres paires se recoupent}} aussi.",
+      "highTer": "Ces fonds coûtent en moyenne {ter, number, ::percent .00#} par an (environ {fees} par an), au-dessus de ta limite de {threshold, number, ::percent .00#}.",
+      "terUnknown": "Les frais de {count, plural, one {# fonds sont inconnus} other {# fonds sont inconnus}}, les coûts laissent donc de côté {share, number, percent} de la valeur."
     },
     "capital": {
       "tab": "Capital",
@@ -169,7 +174,7 @@
       "distributionsWithoutPaidIn": "Des distributions sont enregistrées, mais aucun appel de fonds ni prix d’achat : sans capital appelé, rien ne permet de les mesurer. Ajoutez les appels de fonds pour voir les multiples et le TRI.",
       "distributionsWithoutPaidInTotal": "Certains investissements ont des distributions mais aucun appel de fonds ni prix d’achat : ils sont exclus des multiples et du TRI.",
       "stale": "Valorisation périmée",
-      "staleHint": "La dernière valorisation date du {date}, il y a plus de 12 mois.",
+      "staleHint": "La dernière valorisation date du {date}, il y a plus de {months, plural, one {# mois} other {# mois}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

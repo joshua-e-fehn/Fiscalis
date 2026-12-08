@@ -127,7 +127,7 @@
       "positions": "{count, plural, one {# position} other {# positions}}",
       "nextTitle": "Next expiry",
       "noUpcoming": "None upcoming",
-      "soonTitle": "Expiring within {days} days",
+      "soonTitle": "Expiring within {days, plural, one {# day} other {# days}}",
       "today": "Expires today",
       "inDays": "{days, plural, one {in # day} other {in # days}}",
       "expiredAgo": "{days, plural, one {expired # day ago} other {expired # days ago}}",
@@ -154,7 +154,12 @@
       "missingCostBasisAll": "No cost basis is known for {count, plural, one {this position} other {these # positions}}, so there is no profit/loss to show yet.",
       "stalePrice": "The price of {count, plural, one {# position} other {# positions}} has not updated for {days, plural, one {# day} other {# days}}. Check the connection.",
       "staleValuation": "{count, plural, one {# valuation is} other {# valuations are}} older than {months, plural, one {# month} other {# months}}. Add a current valuation.",
-      "concentration": "{name} makes up {share, number, percent} of this subcategory."
+      "concentration": "{name} makes up {share, number, percent} of this subcategory.",
+      "optionsExpiring": "{count, plural, one {# option contract expires} other {# option contracts expire}} within {days, plural, one {# day} other {# days}}, the first {soonest, plural, =0 {expires today} one {in # day} other {in # days}}.",
+      "etfOverlap": "{first} and {second} share {overlap, number, percent} of their top 10 holdings.",
+      "etfOverlapMore": "{first} and {second} share {overlap, number, percent} of their top 10 holdings, and {more, plural, one {# more pair overlaps} other {# more pairs overlap}} too.",
+      "highTer": "These funds cost {ter, number, ::percent .00#} a year on average (about {fees} a year), above your {threshold, number, ::percent .00#} limit.",
+      "terUnknown": "The fees of {count, plural, one {# fund are} other {# funds are}} unknown, so the costs leave out {share, number, percent} of the value."
     },
     "capital": {
       "tab": "Capital",
@@ -169,7 +174,7 @@
       "distributionsWithoutPaidIn": "Distributions are recorded, but no capital call or purchase price: without paid-in capital there is nothing to measure them against. Add the capital calls to see the multiples and the IRR.",
       "distributionsWithoutPaidInTotal": "Some investments have distributions but no capital call or purchase price: they are left out of the multiples and the IRR.",
       "stale": "Stale valuation",
-      "staleHint": "The latest valuation is from {date}, more than 12 months ago.",
+      "staleHint": "The latest valuation is from {date}, more than {months, plural, one {# month} other {# months}} ago.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

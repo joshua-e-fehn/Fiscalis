@@ -127,7 +127,7 @@
       "positions": "{count, plural, one {# posición} other {# posiciones}}",
       "nextTitle": "Próximo vencimiento",
       "noUpcoming": "Ninguno próximo",
-      "soonTitle": "Vencen en {days} días o menos",
+      "soonTitle": "Vencen en {days, plural, one {# día} other {# días}} o menos",
       "today": "Vence hoy",
       "inDays": "{days, plural, one {en # día} other {en # días}}",
       "expiredAgo": "{days, plural, one {venció hace # día} other {venció hace # días}}",
@@ -154,7 +154,12 @@
       "missingCostBasisAll": "No se conoce el coste de adquisición de {count, plural, one {esta posición} other {estas # posiciones}}, así que aún no hay ganancia/pérdida que mostrar.",
       "stalePrice": "El precio de {count, plural, one {# posición} other {# posiciones}} lleva {days, plural, one {# día} other {# días}} sin actualizarse. Revisa la conexión.",
       "staleValuation": "{count, plural, one {# valoración tiene} other {# valoraciones tienen}} más de {months, plural, one {# mes} other {# meses}}. Añade una valoración actual.",
-      "concentration": "{name} supone el {share, number, percent} de esta subcategoría."
+      "concentration": "{name} supone el {share, number, percent} de esta subcategoría.",
+      "optionsExpiring": "{count, plural, one {# contrato de opciones vence} other {# contratos de opciones vencen}} en {days, plural, one {# día} other {# días}} o menos, el primero {soonest, plural, =0 {vence hoy} one {en # día} other {en # días}}.",
+      "etfOverlap": "{first} y {second} comparten el {overlap, number, percent} de sus 10 principales posiciones.",
+      "etfOverlapMore": "{first} y {second} comparten el {overlap, number, percent} de sus 10 principales posiciones, y {more, plural, one {# par más se solapa} other {# pares más se solapan}} también.",
+      "highTer": "Estos fondos cuestan de media un {ter, number, ::percent .00#} al año (unos {fees} al año), por encima de tu límite del {threshold, number, ::percent .00#}.",
+      "terUnknown": "Se desconocen los costes de {count, plural, one {# fondo} other {# fondos}}, así que los costes dejan fuera el {share, number, percent} del valor."
     },
     "capital": {
       "tab": "Capital",
@@ -169,7 +174,7 @@
       "distributionsWithoutPaidIn": "Hay distribuciones registradas, pero ningún desembolso ni precio de compra: sin capital desembolsado no hay con qué compararlas. Añade los desembolsos para ver los múltiplos y la TIR.",
       "distributionsWithoutPaidInTotal": "Algunas inversiones tienen distribuciones pero ningún desembolso ni precio de compra: quedan fuera de los múltiplos y la TIR.",
       "stale": "Valoración desactualizada",
-      "staleHint": "La última valoración es del {date}, hace más de 12 meses.",
+      "staleHint": "La última valoración es del {date}, hace más de {months, plural, one {# mes} other {# meses}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

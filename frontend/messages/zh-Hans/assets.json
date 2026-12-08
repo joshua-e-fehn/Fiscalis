@@ -127,7 +127,7 @@
       "positions": "{count} 个持仓",
       "nextTitle": "最近到期日",
       "noUpcoming": "暂无即将到期",
-      "soonTitle": "{days} 天内到期",
+      "soonTitle": "{days, plural, other {# 天}}内到期",
       "today": "今天到期",
       "inDays": "{days} 天后",
       "expiredAgo": "已过期 {days} 天",
@@ -154,7 +154,12 @@
       "missingCostBasisAll": "{count, plural, other {这 # 个持仓}}的成本价未知，因此暂无盈亏可显示。",
       "stalePrice": "{count, plural, other {# 个持仓}}的价格已有 {days, plural, other {# 天}}未更新。请检查连接。",
       "staleValuation": "{count, plural, other {# 项估值}}已超过 {months, plural, other {# 个月}}。请添加最新估值。",
-      "concentration": "{name} 占该子类别的 {share, number, percent}。"
+      "concentration": "{name} 占该子类别的 {share, number, percent}。",
+      "optionsExpiring": "{count, plural, other {# 份期权合约}}将在 {days, plural, other {# 天}}内到期，最早的一份{soonest, plural, =0 {今天到期} other {在 # 天后到期}}。",
+      "etfOverlap": "{first} 与 {second} 的前 10 大持仓重合 {overlap, number, percent}。",
+      "etfOverlapMore": "{first} 与 {second} 的前 10 大持仓重合 {overlap, number, percent}，另有 {more, plural, other {# 对}}也存在重合。",
+      "highTer": "这些基金平均每年费用为 {ter, number, ::percent .00#}（每年约 {fees}），高于你设定的 {threshold, number, ::percent .00#} 上限。",
+      "terUnknown": "{count, plural, other {# 只基金}}的费用未知，因此费用计算未包含 {share, number, percent} 的价值。"
     },
     "capital": {
       "tab": "资本",
@@ -169,7 +174,7 @@
       "distributionsWithoutPaidIn": "已记录分配，但没有任何出资或买入价：没有实缴资本，就无从衡量这些分配。添加出资记录即可查看倍数和 IRR。",
       "distributionsWithoutPaidInTotal": "部分投资有分配记录，但没有出资或买入价：它们不计入倍数和 IRR。",
       "stale": "估值过时",
-      "staleHint": "最新估值日期为 {date}，已超过 12 个月。",
+      "staleHint": "最新估值日期为 {date}，已超过 {months, plural, other {# 个月}}。",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

@@ -23,6 +23,53 @@
     },
     "saveFailed": "We couldn't save your settings. Please try again."
   },
+  "investments": {
+    "title": "Investments",
+    "subtitle": "The limits your investment pages warn at.",
+    "thresholds": {
+      "title": "Thresholds",
+      "description": "Used on your own pages and on the team views you open."
+    },
+    "fields": {
+      "largestPositionWarning": {
+        "label": "Largest position warning",
+        "hint": "The Concentration tab highlights a position above this share of its subcategory."
+      },
+      "concentrationThreshold": {
+        "label": "Concentration insight",
+        "hint": "An insight names the largest holding when it is above this share."
+      },
+      "stalePriceDays": {
+        "label": "Stale price",
+        "hint": "A synced price older than this is flagged; check the connection."
+      },
+      "staleValuationMonths": {
+        "label": "Stale valuation",
+        "hint": "A manual valuation older than this is flagged."
+      },
+      "expiringSoonDays": {
+        "label": "Options expiring soon",
+        "hint": "Option contracts expiring within this window are highlighted, counted on the New York date the US exchanges use."
+      },
+      "etfOverlapThreshold": {
+        "label": "ETF overlap",
+        "hint": "Two ETFs sharing more than this of their top 10 holdings are flagged."
+      },
+      "highTerThreshold": {
+        "label": "High fund costs",
+        "hint": "Funds whose average yearly cost (TER) is above this are flagged."
+      }
+    },
+    "units": {
+      "percent": "%",
+      "days": "days",
+      "months": "months"
+    },
+    "outOfRange": "Enter a value from {min} to {max} {unit}.",
+    "defaultValue": "Default: {value} {unit}.",
+    "resetDefaults": "Reset to defaults",
+    "saveFailed": "We couldn't save your settings. Please try again."
+  },
   "apiKeys": {
     "title": "API keys",
     "subtitle": "Read your net worth programmatically. Keys are private and scoped to your account.",

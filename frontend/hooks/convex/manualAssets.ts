@@ -12,6 +12,7 @@ import {
   type CapitalAccountMetrics,
 } from "@/../services/portfolio/privateEquity";
 import { useDisplayCurrency, useDisplayRateHistory } from "./displayCurrency";
+import { useInvestmentSettings } from "./investmentSettings";
 import { useCapitalAccountsQuery } from "./workspace";
 
 /**
@@ -91,17 +92,23 @@ function earliestDateMs(rows: readonly CapitalAccountRow[] | undefined): number 
  * with every flow at the rate of its own date (ENG-407): into EUR on the
  * server (accountInBase), then into the display currency at that date's
  * rate, so across currencies it measures the money as actually paid and
- * received. An account whose flows lack a rate falls back to today's.
+ * received. An account whose flows lack a rate falls back to today's. A
+ * NAV is stale after the viewer's stale-valuation months (ENG-402).
  */
 export function useCapitalAccounts() {
   const rows = useCapitalAccountsQuery();
   const display = useDisplayCurrency();
   const { unitsPerEur } = display;
+  const { settings, isLoading: settingsLoading } = useInvestmentSettings();
+  const staleMonths = settings.staleValuationMonths;
   const history = useDisplayRateHistory(earliestDateMs(rows));
   const { rateOn } = history;
 
   const result = useMemo(() => {
-    if (rows === undefined || display.isLoading || history.isLoading) return null;
+    if (rows === undefined || display.isLoading || history.isLoading || settingsLoading) {
+      return null;
+    }
+    const options = { staleMonths };
     const today = todayLocalISO();
     const scaled = rows.map((row) => {
       const factor = row.eurPerUnit === null ? null : row.eurPerUnit * unitsPerEur;
@@ -113,7 +120,7 @@ export function useCapitalAccounts() {
       name: row.name,
       assetCurrency: row.currency,
       owner: "owner" in row ? (row.owner as CapitalAccountView["owner"]) : null,
-      metrics: capitalAccountMetrics(input, today),
+      metrics: capitalAccountMetrics(input, today, options),
       flows: row.flows,
       unconvertedFlows: row.unconvertedFlows,
       toDisplay: factor,
@@ -127,14 +134,25 @@ export function useCapitalAccounts() {
         return factor !== null ? [input] : [];
       }),
       today,
+      options,
     );
     return { accounts, total };
-  }, [rows, display.isLoading, history.isLoading, unitsPerEur, rateOn]);
+  }, [
+    rows,
+    display.isLoading,
+    history.isLoading,
+    unitsPerEur,
+    rateOn,
+    settingsLoading,
+    staleMonths,
+  ]);
 
   return {
     accounts: result?.accounts ?? [],
     total: result?.total ?? null,
     currency: display.currency,
+    /** Months after which a NAV is stale (the viewer's setting) */
+    staleMonths,
     isLoading: result === null,
   };
 }

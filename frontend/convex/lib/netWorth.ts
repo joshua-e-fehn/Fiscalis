@@ -642,7 +642,7 @@ async function loadDepotHoldings(
  * the mirror's history takes its earliest rate). A date or currency not
  * among `dated` converts only from EUR; null otherwise.
  */
-async function loadToBaseOn(
+export async function loadToBaseOn(
   ctx: QueryCtx,
   dated: readonly { date: string; currency: string }[],
 ): Promise<ToBaseOn> {

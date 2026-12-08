@@ -14,6 +14,7 @@ import {
 } from "./portfolio";
 import { cashHoldingsView, categoryPositionsView, liabilitiesView } from "./categories";
 import { snapshotsOf } from "./portfolioSnapshots";
+import { capitalAccountsView } from "./manualAssets";
 
 /**
  * Team workspace reads (ENG-197, docs/adr/0002-teams.md): the dashboard,
@@ -198,5 +199,15 @@ export const getCategoryPositions = query({
       positions: byUserId(team, view.positions),
       manualHoldings: byHoldingId(team, view.manualHoldings, (h) => h.id),
     };
+  },
+});
+
+/** manualAssets.getCapitalAccounts for the team, rows with their owners. */
+export const getCapitalAccounts = query({
+  args: teamArgs,
+  handler: async (ctx, { teamId }) => {
+    const team = await loadTeam(ctx, teamId);
+    if (!team) return [];
+    return byUserId(team, await capitalAccountsView(ctx, team.userIds));
   },
 });

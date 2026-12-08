@@ -188,6 +188,14 @@
       "put": "Put",
       "long": "Longa",
       "short": "Curta"
+    },
+    "insights": {
+      "label": "Observações",
+      "missingCostBasis": "{count, plural, one {# posição não tem} other {# posições não têm}} custo de aquisição, por isso o ganho/perda cobre apenas {coverage, number, percent} do valor.",
+      "missingCostBasisAll": "Não se conhece o custo de aquisição de {count, plural, one {esta posição} other {estas # posições}}, por isso ainda não há ganho/perda para mostrar.",
+      "stalePrice": "O preço de {count, plural, one {# posição} other {# posições}} não é atualizado há {days, plural, one {# dia} other {# dias}}. Verifica a ligação.",
+      "staleValuation": "{count, plural, one {# avaliação tem} other {# avaliações têm}} mais de {months, plural, one {# mês} other {# meses}}. Adiciona uma avaliação atual.",
+      "concentration": "{name} representa {share, number, percent} desta subcategoria."
     }
   },
   "realEstate": {

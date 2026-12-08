@@ -8,13 +8,17 @@
 
 import { useTranslations } from "next-intl";
 import {
+  InsightsRow,
   InvestmentDashboardSection,
   PositionsAllocationChart,
   UnifiedPositionsTable,
 } from "@/components/atomic/molecules/investments";
 import { CapitalAccountSection } from "@/components/atomic/molecules/privateEquity/CapitalAccountSection";
 import type { SubcategoryPageConfig } from "@/lib/config/subcategoryPages";
-import type { SubcategorySummaryResult } from "@/hooks/convex/subcategorySummary";
+import {
+  useSubcategoryInsights,
+  type SubcategorySummaryResult,
+} from "@/hooks/convex/subcategorySummary";
 
 export interface SubcategoryTabProps {
   config: SubcategoryPageConfig;
@@ -24,8 +28,9 @@ export interface SubcategoryTabProps {
 /** Largest holdings listed on the Overview; Holdings lists all of them */
 const OVERVIEW_HOLDINGS = 5;
 
-/** KPIs, the allocation and the largest holdings. */
+/** KPIs, the insights, the allocation and the largest holdings. */
 export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
+  const insights = useSubcategoryInsights(config.insights, data);
   return (
     <InvestmentDashboardSection
       category={config.category}
@@ -38,6 +43,7 @@ export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
         categoryValue: data.categoryValue,
       }}
       maxHoldingsPerSubcategory={OVERVIEW_HOLDINGS}
+      customContentBelowKPIs={<InsightsRow insights={insights} />}
       customAllocationChart={
         <PositionsAllocationChart
           positions={data.positions}

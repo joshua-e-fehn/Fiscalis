@@ -312,3 +312,50 @@ describe("snapshot flows (ENG-406)", () => {
     expect(after.netFlowEstimated).toBeUndefined();
   });
 });
+
+describe("P/L without a cost basis (ENG-404)", () => {
+  it("measures the fund against its net paid-in, as the Capital tab", async () => {
+    const t = await seeded();
+    const owner = t.withIdentity({ subject: OWNER });
+    const assetId = await fund(t);
+
+    const position = (await owner.query(api.portfolio.getUnifiedPositions, {})).find(
+      (p) => p._id === assetId,
+    )!;
+    // 60 000 called − 15 000 distributed = 45 000 net paid-in; NAV 70 000
+    expect(position.costBasis).toBeCloseTo(45000, 6);
+    expect(position.unrealizedPL).toBeCloseTo(25000, 6);
+    // The same gain as the Capital tab's TVPI: (TVPI − 1) × paid-in
+    const [account] = (await owner.query(api.manualAssets.getCapitalAccounts, {})).filter(
+      (a) => a.assetId === assetId,
+    );
+    const m = capitalAccountMetrics(account.accountInBase!, "2026-11-15");
+    expect((m.tvpi! - 1) * m.paidIn).toBeCloseTo(position.unrealizedPL!, 6);
+
+    const equities = (await owner.query(api.categories.getEquities, {}))!;
+    const holding = equities.manualHoldings.find((h) => h.id === assetId)!;
+    expect(holding.costBasis).toBeCloseTo(45000, 6);
+  });
+
+  it("keeps the P/L unknown for an asset with neither cost basis nor calls", async () => {
+    const t = await seeded();
+    const owner = t.withIdentity({ subject: OWNER });
+    const assetId = await t.run((ctx) =>
+      ctx.db.insert("manualAssets", {
+        userId: OWNER,
+        category: "equities",
+        subcategory: "private",
+        name: "Gift shares",
+        currency: "EUR",
+        valuations: [{ date: "2026-01-01", value: 5000 }],
+        createdAt: NOW,
+        updatedAt: NOW,
+      }),
+    );
+    const position = (await owner.query(api.portfolio.getUnifiedPositions, {})).find(
+      (p) => p._id === assetId,
+    )!;
+    expect(position.costBasis).toBeUndefined();
+    expect(position.unrealizedPL).toBeUndefined();
+  });
+});

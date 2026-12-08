@@ -108,6 +108,9 @@ describe("snapshotInCurrency", () => {
             ],
           },
         ],
+        subcategories: [
+          { subcategory: "metals", value: 500, costBasis: 300, coveredValue: 400, netFlow: 50, netFlowEstimated: true },
+        ],
       },
       { category: "cash", value: 500 },
     ],
@@ -134,6 +137,14 @@ describe("snapshotInCurrency", () => {
       coveredValue: 800,
       netFlow: 100,
     });
+    expect(out.categoryBreakdown[0].subcategories?.[0]).toEqual({
+      subcategory: "metals",
+      value: 1_000,
+      costBasis: 600,
+      coveredValue: 800,
+      netFlow: 100,
+      netFlowEstimated: true,
+    });
     expect(out.categoryBreakdown[0].sources?.[0].holdings[0]).toEqual({
       key: "coin",
       value: 1_000,
@@ -158,6 +169,7 @@ describe("snapshotInCurrency", () => {
     snapshotInCurrency(snapshot, 2);
     expect(snapshot.netWorth).toBe(800);
     expect(snapshot.categoryBreakdown[0].sources?.[0].holdings[0].value).toBe(500);
+    expect(snapshot.categoryBreakdown[0].subcategories?.[0].value).toBe(500);
   });
 
   it("is the identity at rate 1 (EUR)", () => {

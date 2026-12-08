@@ -10,8 +10,10 @@
 import { snapshotCostLine } from "../../portfolio/unrealizedProfitLoss";
 import {
   isFlowAdjustedCategory,
+  recordsSubcategories,
   snapshotCategoryFlow,
   type NetFlow,
+  type SnapshotSubcategoryEntry,
 } from "../../portfolio/aggregate";
 
 import type {
@@ -120,10 +122,27 @@ function excludedPart(
   return { value, costLine };
 }
 
+/** The category a metric is scoped to, null for the portfolio totals. */
+export function metricCategory(metric: SnapshotMetric): string | null {
+  return metric.kind === "category" || metric.kind === "subcategory"
+    ? metric.category
+    : null;
+}
+
+/**
+ * The metric reports performance net of flows (D2): a flow-adjusted
+ * category or one of its subcategories.
+ */
+export function isFlowAdjustedMetric(metric: SnapshotMetric): boolean {
+  const category = metricCategory(metric);
+  return category !== null && isFlowAdjustedCategory(category);
+}
+
 /**
  * The excluded sources' part across the entries in scope, or null when the
  * snapshot cannot be split: then its full value is kept, flagged as
- * already including them.
+ * already including them. Sources are not recorded by subcategory, so a
+ * subcategory whose category holds an excluded source cannot be split.
  */
 function excludedTotal(
   breakdown: SnapshotCategoryBreakdown[] | undefined,
@@ -132,6 +151,11 @@ function excludedTotal(
 ): ExcludedPart | null {
   if (exclude.length === 0) return { value: 0, costLine: 0 };
   if (!breakdown) return null;
+  if (metric.kind === "subcategory") {
+    return exclude.some((ex) => ex.category === metric.category)
+      ? null
+      : { value: 0, costLine: 0 };
+  }
   const total: ExcludedPart = { value: 0, costLine: 0 };
   for (const e of breakdown) {
     if (metric.kind === "category" && e.category !== metric.category) continue;
@@ -172,7 +196,11 @@ export function snapshotMetricValue(
       costIncludesContinuous: false,
     };
   }
-  if (metric.kind === "category" && !breakdown) return null;
+  if (metricCategory(metric) !== null && !breakdown) return null;
+  // Written before subcategories were recorded: the split is unknown
+  if (metric.kind === "subcategory" && !recordsSubcategories(breakdown!)) {
+    return null;
+  }
 
   const excluded = excludedTotal(breakdown, metric, exclude);
   const includesContinuous = excluded === null;
@@ -192,6 +220,11 @@ export function snapshotMetricValue(
     const entry = breakdown!.find((c) => c.category === metric.category);
     // A breakdown without the category means it was empty then
     return without(entry?.value ?? 0, entry ? snapshotCostLine(entry) : null);
+  }
+  if (metric.kind === "subcategory") {
+    const sub = findSubcategory(s, metric);
+    // ... and one without the subcategory that it was
+    return without(sub?.value ?? 0, sub ? snapshotCostLine(sub) : null);
   }
 
   const assetsCostLine = snapshotCostLine({
@@ -229,15 +262,51 @@ export function snapshotMetricFlow(
   metric: SnapshotMetric,
   exclude: ContinuousSource[] = [],
 ): NetFlow | null {
-  if (metric.kind !== "category" || !isFlowAdjustedCategory(metric.category)) {
-    return null;
+  if (!isFlowAdjustedMetric(metric)) return null;
+  if (metric.kind === "subcategory") {
+    return subcategoryFlow(
+      findSubcategory(prev, metric),
+      findSubcategory(cur, metric),
+    );
   }
+  if (metric.kind !== "category") return null;
   const find = (s: SnapshotData) =>
     s.categoryBreakdown?.find((c) => c.category === metric.category);
   const excluded = new Set(
     exclude.filter((e) => e.category === metric.category).map((e) => e.source),
   );
   return snapshotCategoryFlow(find(prev), find(cur), excluded);
+}
+
+/** A snapshot's entry for one subcategory, undefined when it was empty. */
+function findSubcategory(
+  s: SnapshotData,
+  metric: { category: string; subcategory: string },
+): SnapshotSubcategoryEntry | undefined {
+  return s.categoryBreakdown
+    ?.find((c) => c.category === metric.category)
+    ?.subcategories?.find((e) => e.subcategory === metric.subcategory);
+}
+
+/**
+ * External flow into a subcategory between two consecutive snapshots that
+ * record it: the flow the writer stored (aggregate.ts
+ * subcategoryFlowsFromHoldings), else, as for a category without one, an
+ * estimate from values alone: appearing is money in at its value,
+ * disappearing money out at its last value, anything else assumed 0.
+ */
+function subcategoryFlow(
+  prev: SnapshotSubcategoryEntry | undefined,
+  cur: SnapshotSubcategoryEntry | undefined,
+): NetFlow {
+  if (cur?.netFlow !== undefined) {
+    return { amount: cur.netFlow, estimated: cur.netFlowEstimated ?? false };
+  }
+  const before = prev?.value ?? 0;
+  const after = cur?.value ?? 0;
+  if (before === 0) return { amount: after, estimated: false };
+  if (after === 0) return { amount: -before, estimated: false };
+  return { amount: 0, estimated: true };
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -280,9 +349,7 @@ export class DiscretePerformanceStrategy extends BasePerformanceStrategy<Discret
       });
       prev = s;
     }
-    const tracksFlows =
-      input.metric.kind === "category" &&
-      isFlowAdjustedCategory(input.metric.category);
+    const tracksFlows = isFlowAdjustedMetric(input.metric);
     const flows: CashFlow[] = [];
     const estimatedFlowTimestamps: number[] = [];
     for (const [i, v] of values.entries()) {

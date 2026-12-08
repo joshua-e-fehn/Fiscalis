@@ -12,6 +12,8 @@ import {
   collapseIntradaySnapshots,
   holdingNetFlow,
   snapshotCategoryFlow,
+  subcategoryFlowsFromHoldings,
+  recordsSubcategories,
   providerSyncSnapshot,
   snapshotPartial,
   withoutSnapshotHoldings,
@@ -650,6 +652,7 @@ describe("a vault item valued at cost (no fresh spot)", () => {
     // The flow still reads the cost, so the outage is not taken for a sale
     expect(vault.holdings!.find((h) => h.key === "vault:gold")).toEqual({
       key: "vault:gold",
+      subcategory: "metals",
       value: 4_000,
       cost: 4_000,
     });
@@ -690,7 +693,7 @@ describe("manual assets (a discrete source)", () => {
         source: "manualAsset",
         value: 400_000,
         costBasis: 350_000,
-        holdings: [{ key: "house", value: 400_000, cost: 350_000 }],
+        holdings: [{ key: "house", subcategory: "residential", value: 400_000, cost: 350_000 }],
       }),
     ]);
 
@@ -969,6 +972,98 @@ describe("snapshot flows", () => {
       // Out of equities at its last value, into bonds at its value now
       expect(equitiesOf(breakdown)!.netFlow).toBe(-5_000);
       expect(breakdown.find((e) => e.category === "bonds")!.netFlow).toBe(5_500);
+    });
+  });
+
+  describe("by subcategory (ENG-348)", () => {
+    const stock = (key: string, value: number, cost: number | null, subcategory = "stocks") =>
+      position(key, value, cost, { subcategory });
+    const subsOf = (b: SnapshotCategoryEntry[]) =>
+      Object.fromEntries(equitiesOf(b)!.subcategories!.map((s) => [s.subcategory, s]));
+
+    it("records value, cost and covered value per subcategory", () => {
+      const b = write([
+        stock("aapl", 1_000, 800),
+        stock("bp-msft", 500, null),
+        stock("vwce", 2_000, 1_500, "etfs"),
+      ]);
+      const subs = equitiesOf(b)!.subcategories!;
+      expect(subs.map((s) => s.subcategory)).toEqual(["etfs", "stocks"]);
+      expect(subsOf(b)).toEqual({
+        etfs: { subcategory: "etfs", value: 2_000, costBasis: 1_500, coveredValue: 2_000 },
+        stocks: { subcategory: "stocks", value: 1_500, costBasis: 800, coveredValue: 1_000 },
+      });
+      // The subcategories add up to the category
+      expect(subs.reduce((t, s) => t + s.value, 0)).toBe(equitiesOf(b)!.value);
+      // The holdings remember their subcategory for the next day's flows
+      const held = equitiesOf(b)!.sources!.flatMap((s) => s.holdings!);
+      expect(held.find((h) => h.key === "vwce")!.subcategory).toBe("etfs");
+      // No flows on the first snapshot
+      expect(subs.every((s) => !("netFlow" in s))).toBe(true);
+    });
+
+    it("splits the category's flow by subcategory", () => {
+      const previous = write([stock("aapl", 1_000, 800), stock("vwce", 2_000, 1_500, "etfs")]);
+      const b = write(
+        [stock("aapl", 1_600, 1_300), stock("vwce", 2_100, 1_500, "etfs"), stock("nvda", 300, 300)],
+        previous,
+      );
+      // aapl bought 500 more, nvda new at 300; the ETF only gained
+      expect(subsOf(b).stocks).toMatchObject({ netFlow: 800 });
+      expect(subsOf(b).etfs).toMatchObject({ netFlow: 0 });
+      const total = equitiesOf(b)!.subcategories!.reduce((t, s) => t + s.netFlow!, 0);
+      expect(total).toBe(equitiesOf(b)!.netFlow);
+    });
+
+    it("takes a reclassification out of one subcategory and into the other", () => {
+      const previous = write([stock("vwce", 2_000, 1_500), stock("aapl", 1_000, 800)]);
+      // VWCE was a stock, now it is an ETF, and it gained 100
+      const b = write([stock("vwce", 2_100, 1_500, "etfs"), stock("aapl", 1_000, 800)], previous);
+      expect(subsOf(b).stocks).toMatchObject({ value: 1_000, netFlow: -2_000 });
+      expect(subsOf(b).etfs).toMatchObject({ value: 2_100, netFlow: 2_100 });
+      // Within equities nothing moved
+      expect(equitiesOf(b)!.netFlow).toBe(0);
+    });
+
+    it("keeps an emptied subcategory at zero for its outflow", () => {
+      const previous = write([stock("aapl", 1_000, 800), stock("vwce", 2_000, 1_500, "etfs")]);
+      const b = write([stock("vwce", 2_000, 1_500, "etfs")], previous);
+      expect(subsOf(b).stocks).toEqual({ subcategory: "stocks", value: 0, netFlow: -1_000 });
+    });
+
+    it("uses a holding's exact trade flow within its subcategory", () => {
+      const previous = write([stock("aapl", 5_000, 4_000)]);
+      const b = buildSnapshotBreakdown(
+        aggregateNetWorth([stock("aapl", 2_500, 2_000)]),
+        [stock("aapl", 2_500, 2_000)],
+        previous,
+        new Map([["aapl", -2_600]]),
+      ).categoryBreakdown;
+      expect(subsOf(b).stocks.netFlow).toBe(-2_600);
+    });
+
+    it("marks every entry of a new row as recording subcategories", () => {
+      const b = write([stock("aapl", 1_000, 800), holding({ source: "bank", category: "cash", valueBase: 50 })]);
+      expect(b.every((e) => Array.isArray(e.subcategories))).toBe(true);
+      expect(recordsSubcategories(b)).toBe(true);
+      expect(recordsSubcategories([{ category: "equities", value: 1 }])).toBe(false);
+      expect(recordsSubcategories([])).toBe(true);
+    });
+
+    it("records no flows against a row whose holdings have no subcategory", () => {
+      const previous = write([stock("aapl", 1_000, 800)]).map((e) => ({
+        ...e,
+        subcategories: undefined,
+        sources: e.sources!.map((s) => ({
+          ...s,
+          holdings: s.holdings?.map(({ subcategory: _s, ...h }) => h),
+        })),
+      }));
+      expect(subcategoryFlowsFromHoldings(equitiesOf(previous), undefined)).toBeNull();
+      const b = write([stock("aapl", 1_200, 1_000)], previous);
+      // The category flow is still derived; the subcategories' are unknown
+      expect(equitiesOf(b)!.netFlow).toBe(200);
+      expect(subsOf(b).stocks).not.toHaveProperty("netFlow");
     });
   });
 

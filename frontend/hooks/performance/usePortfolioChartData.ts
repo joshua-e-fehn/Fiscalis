@@ -16,6 +16,7 @@ import {
 } from "@/lib/performance";
 
 import {
+  categoryMeasure,
   portfolioLiveEnd,
   useCategoryPerformance,
   type LivePortfolioTotals,
@@ -81,16 +82,18 @@ export interface CategoryChartDataResult {
 /**
  * A category page's chart: the engine's series for the category over the
  * range, from the snapshots' categoryBreakdown (and the vault at spot for
- * commodities), with its per-point cost line.
+ * commodities), with its per-point cost line. With a subcategory, the
+ * series of that subcategory alone (a subcategory page).
  */
 export function useCategoryChartData(
   category: string,
   timeRange: TimeRange,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; subcategory?: string },
 ): CategoryChartDataResult {
+  const subcategory = options?.subcategory;
   const measure = useMemo(
-    () => ({ kind: "category" as const, category }),
-    [category],
+    () => categoryMeasure(category, subcategory),
+    [category, subcategory],
   );
   const { dataPoints, metrics, currency, isLoading } = useCategoryPerformance(
     measure,

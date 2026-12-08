@@ -74,7 +74,13 @@ export type Baseline = "rangeStart" | "firstPoint";
 export type SnapshotMetric =
   | { kind: "netWorth" }
   | { kind: "totalAssets" }
-  | { kind: "category"; category: string };
+  | { kind: "category"; category: string }
+  /**
+   * One subcategory of a category (a subcategory page, ENG-348), from the
+   * snapshots' per-subcategory entries. Rows written before those existed
+   * do not record it, so its history starts with the first row that does.
+   */
+  | { kind: "subcategory"; category: string; subcategory: string };
 
 /**
  * What a performance widget measures: a snapshot metric, or one

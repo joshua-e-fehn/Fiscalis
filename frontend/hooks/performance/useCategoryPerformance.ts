@@ -1,12 +1,14 @@
 /**
  * The one performance entry point for the app.
  *
- * Every widget names what it measures (net worth, total assets or one
- * category) and a time range. Which strategy values which holdings comes
- * from the valuation resolver (services/performance/config.ts): sources
- * with a price feed (vault metals) are valued continuously, everything else
- * from the shared snapshot series, combined by the hybrid strategy on one
- * grid. KPI presets only choose how the result is shown.
+ * Every widget names what it measures (net worth, total assets, one
+ * category or one of its subcategories) and a time range. Which strategy
+ * values which holdings comes from the valuation resolver
+ * (services/performance/config.ts): sources with a price feed (vault
+ * metals) are valued continuously, everything else from the shared
+ * snapshot series, combined by the hybrid strategy on one grid. A
+ * subcategory is valued from the snapshots alone, which record no sources
+ * per subcategory. KPI presets only choose how the result is shown.
  *
  * Every amount is in the display currency (useDisplayCurrency): each
  * snapshot at its own day's rate, the vault in the display currency, so
@@ -130,6 +132,7 @@ export function useSnapshots(
           costBasis: c.costBasis,
           coveredValue: c.coveredValue,
           sources: c.sources,
+          subcategories: c.subcategories,
           netFlow: c.netFlow,
           netFlowEstimated: c.netFlowEstimated,
         })),
@@ -174,6 +177,20 @@ export interface CategoryPerformanceResult {
   isLoading: boolean;
 }
 
+/**
+ * The snapshot metric of a category page, or of one of its subcategories
+ * (a subcategory page, ENG-348). Every category-page widget names its
+ * measure through this, so a page's cards and chart measure one thing.
+ */
+export function categoryMeasure(
+  category: string,
+  subcategory?: string,
+): SnapshotMetric {
+  return subcategory === undefined
+    ? { kind: "category", category }
+    : { kind: "subcategory", category, subcategory };
+}
+
 export function useCategoryPerformance(
   measure: PerformanceMeasure,
   timeRange: TimeRange,
@@ -191,6 +208,9 @@ export function useCategoryPerformance(
   const needsSnapshots = measure.kind !== "source";
   const continuousSources = useMemo(() => {
     const m = JSON.parse(measureKey) as PerformanceMeasure;
+    // Sources are not recorded by subcategory, so a subcategory is valued
+    // from its snapshots alone (vault metals at each snapshot's prices)
+    if (m.kind === "subcategory") return [];
     return continuousSourcesFor(
       m.kind === "category"
         ? (m.category as HoldingCategory)

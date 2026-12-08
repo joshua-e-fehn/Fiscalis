@@ -129,17 +129,17 @@ export interface InvestmentDashboardSectionProps {
   showTopHoldings?: boolean;
   /** Maximum holdings per subcategory in top holdings list */
   maxHoldingsPerSubcategory?: number;
-  /** KPI card configurations (defaults to standard: value, P/L, YTD) */
-  kpiCards?: [KPICardConfig, KPICardConfig, KPICardConfig];
+  /** KPI card configurations (defaults to standard: value, P/L, YTD); three or four */
+  kpiCards?: readonly KPICardConfig[];
   /** Total portfolio assets (for allocation percentage calculations) */
   totalPortfolioAssets?: number;
   /**
    * When the summary covers one subcategory of `category` (a subcategory
-   * page): its share of the category for the "category-share" card. The
-   * category's history (YTD, chart, P/L since tracking) would pass for the
-   * subcategory's, so none of it is loaded or shown.
+   * page): which one, for the history (YTD, chart, P/L since tracking) of
+   * that subcategory alone, and the category's value for the
+   * "category-share" card.
    */
-  subcategoryScope?: { categoryValue: number };
+  subcategoryScope?: { subcategory: string; categoryValue: number };
   /** Custom KPI cards row (replaces the entire KPI cards section) */
   customKPICards?: ReactNode;
   /** Custom allocation chart component (replaces default CategoryAllocationChart) */
@@ -578,15 +578,15 @@ export function InvestmentDashboardSection({
   // Performance Calculations
   // ─────────────────────────────────────────────────────────────
 
-  // YTD of the category from the one performance entry point: the resolver
-  // values sources with a price feed (vault metals) continuously and the
-  // rest from snapshots (hybrid), so no preset picks a strategy
-  // The category's history only describes the whole category
-  const usesCategoryHistory = subcategoryScope === undefined;
-  const needsYTD =
-    usesCategoryHistory && kpiCards.some((c) => c.type === "ytd-performance");
+  // YTD of the category (or the subcategory in scope) from the one
+  // performance entry point: the resolver values sources with a price feed
+  // (vault metals) continuously and the rest from snapshots (hybrid), so no
+  // preset picks a strategy
+  const subcategory = subcategoryScope?.subcategory;
+  const needsYTD = kpiCards.some((c) => c.type === "ytd-performance");
   const categoryYTD = useCategoryYTD(category, {
     enabled: needsYTD && !isLoading,
+    subcategory,
   });
 
   // One P/L resolution (holdings cost basis, else the performance since
@@ -604,10 +604,10 @@ export function InvestmentDashboardSection({
   );
   const plData = useCategoryProfitLoss({
     category,
+    subcategory,
     currentValue: summary?.totalValue ?? 0,
     holdings: holdingsPL,
-    enabled:
-      usesCategoryHistory && !isLoading && (summary?.totalValue ?? 0) > 0,
+    enabled: !isLoading && (summary?.totalValue ?? 0) > 0,
   });
   const { profitLoss, profitLossPercent, costBasis } = plData;
 
@@ -641,13 +641,12 @@ export function InvestmentDashboardSection({
   // range (snapshot categoryBreakdown, the vault at spot), with its cost line.
   // Loaded exactly when that default chart renders: no custom chart given
   // (null or undefined)
-  const showsDefaultChart =
-    customPerformanceChart == null && usesCategoryHistory;
+  const showsDefaultChart = customPerformanceChart == null;
   const [chartRange, setChartRange] = useState<ChartTimeRange>("3M");
   const chart = useCategoryChartData(
     category,
     TIME_RANGE_LABEL_MAP[chartRange],
-    { enabled: !isLoading && showsDefaultChart },
+    { enabled: !isLoading && showsDefaultChart, subcategory },
   );
 
   // YTD values for custom cards
@@ -812,19 +811,20 @@ export function InvestmentDashboardSection({
     <div className={cn("space-y-4", className)}>
       {/* Row 1: KPI Cards */}
       {customKPICards ?? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4",
+            kpiCards.length === 4
+              ? "md:grid-cols-2 lg:grid-cols-4"
+              : "md:grid-cols-3",
+          )}
+        >
           {kpiCards.map((config, index) => renderKPICard(config, index))}
         </div>
       )}
 
-      {/* Row 2: Charts (one spans the row when there is no history chart) */}
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-4",
-          (showsDefaultChart || customPerformanceChart != null) &&
-            "md:grid-cols-2",
-        )}
-      >
+      {/* Row 2: Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {customAllocationChart ?? (
           <CategoryAllocationChart
             subcategories={summary?.subcategories ?? []}

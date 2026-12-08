@@ -111,6 +111,14 @@ interface SourceLike {
   holdings?: HoldingLike[];
 }
 
+/** Money fields of a subcategory entry (aggregate.ts SnapshotSubcategoryEntry). */
+interface SubcategoryLike {
+  value: number;
+  costBasis?: number;
+  coveredValue?: number;
+  netFlow?: number;
+}
+
 /** Money fields of a category entry (aggregate.ts SnapshotCategoryEntry). */
 interface CategoryLike {
   value: number;
@@ -118,6 +126,7 @@ interface CategoryLike {
   coveredValue?: number;
   netFlow?: number;
   sources?: SourceLike[];
+  subcategories?: SubcategoryLike[];
 }
 
 /** Money fields of a portfolio snapshot (performance/types.ts SnapshotData). */
@@ -154,7 +163,8 @@ export function scaleMoney<T extends object, K extends keyof T>(
 /**
  * A snapshot with every money field in the display currency: the totals,
  * cost and covered value, and each category's value, cost, covered value
- * and net flow, down to its sources and their holdings. Non-money fields
+ * and net flow, down to its sources and their holdings and its
+ * subcategories. Non-money fields
  * (timestamps, flags, holding keys, native costs) are kept as they are.
  */
 export function snapshotInCurrency<T extends SnapshotLike>(
@@ -177,11 +187,13 @@ export function snapshotInCurrency<T extends SnapshotLike>(
   return {
     ...converted,
     categoryBreakdown: snapshot.categoryBreakdown.map((category) => {
-      const entry = scaleMoney(
-        category,
-        ["value", "costBasis", "coveredValue", "netFlow"] as const,
-        unitsPerEur,
-      );
+      const money = ["value", "costBasis", "coveredValue", "netFlow"] as const;
+      const entry = scaleMoney(category, money, unitsPerEur);
+      if (category.subcategories) {
+        entry.subcategories = category.subcategories.map((sub) =>
+          scaleMoney(sub, money, unitsPerEur),
+        );
+      }
       if (!category.sources) return entry;
       return {
         ...entry,

@@ -32,7 +32,15 @@
       "holdings": "Bestände"
     },
     "emptyBroker": "Verbinde einen Broker, um diese Bestände hier zu sehen.",
-    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen."
+    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen.",
+    "insights": {
+      "label": "Hinweise",
+      "missingCostBasis": "{count, plural, one {# Position hat} other {# Positionen haben}} keinen Einstandswert, daher deckt der Gewinn/Verlust nur {coverage, number, percent} des Werts ab.",
+      "missingCostBasisAll": "Für {count, plural, one {diese Position} other {diese # Positionen}} ist kein Einstandswert bekannt, daher gibt es noch keinen Gewinn/Verlust.",
+      "stalePrice": "Der Kurs von {count, plural, one {# Position} other {# Positionen}} wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht aktualisiert. Prüfe die Verbindung.",
+      "staleValuation": "{count, plural, one {# Bewertung ist} other {# Bewertungen sind}} älter als {months, plural, one {# Monat} other {# Monate}}. Füge eine aktuelle Bewertung hinzu.",
+      "concentration": "{name} macht {share, number, percent} dieser Unterkategorie aus."
+    }
   },
   "realEstate": {
     "subtitle": "Behalte deine Immobilienanlagen im Blick – Wohnimmobilien, Gewerbeimmobilien, REITs und mehr.",

@@ -32,7 +32,15 @@
       "holdings": "Avoirs"
     },
     "emptyBroker": "Connectez un courtier pour voir ces positions ici.",
-    "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation."
+    "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation.",
+    "insights": {
+      "label": "Points d’attention",
+      "missingCostBasis": "{count, plural, one {# position n’a pas} other {# positions n’ont pas}} de prix de revient, donc le gain/la perte ne couvre que {coverage, number, percent} de la valeur.",
+      "missingCostBasisAll": "Aucun prix de revient n’est connu pour {count, plural, one {cette position} other {ces # positions}}, donc il n’y a pas encore de gain/perte à afficher.",
+      "stalePrice": "Le cours de {count, plural, one {# position} other {# positions}} n’a pas été mis à jour depuis {days, plural, one {# jour} other {# jours}}. Vérifie la connexion.",
+      "staleValuation": "{count, plural, one {# valorisation date} other {# valorisations datent}} de plus de {months, plural, one {# mois} other {# mois}}. Ajoute une valorisation à jour.",
+      "concentration": "{name} représente {share, number, percent} de cette sous-catégorie."
+    }
   },
   "realEstate": {
     "subtitle": "Suis tes investissements immobiliers : biens résidentiels, biens commerciaux, SCPI/REIT et plus encore.",

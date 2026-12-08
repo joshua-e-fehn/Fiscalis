@@ -29,10 +29,43 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Resumen",
-      "holdings": "Posiciones"
+      "holdings": "Posiciones",
+      "activity": "Actividad"
     },
     "emptyBroker": "Conecta un bróker para ver aquí estas posiciones.",
-    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración."
+    "emptyManual": "Añade un activo para seguirlo aquí. Cuenta en tu patrimonio neto por su última valoración.",
+    "activity": {
+      "summary": {
+        "bought": "Comprado",
+        "sold": "Vendido",
+        "dividends": "Dividendos",
+        "fees": "Comisiones",
+        "count": "{count, plural, one {# transacción} other {# transacciones}}",
+        "countWithLeftOut": "{count, plural, one {# transacción} other {# transacciones}} · {leftOut} sin tipo de cambio",
+        "feesNote": "Cargos de comisión y comisiones de operaciones"
+      },
+      "types": {
+        "buy": "Compra",
+        "sell": "Venta",
+        "dividend": "Dividendo",
+        "fee": "Comisión",
+        "interest": "Intereses",
+        "transfer": "Transferencia",
+        "other": "Otro"
+      },
+      "allTypes": "Todos los tipos",
+      "noMatch": "Ninguna actividad coincide con tu búsqueda.",
+      "dateUnknown": "Fecha desconocida",
+      "searchTransactions": "Buscar por nombre, símbolo o ISIN",
+      "searchValuations": "Buscar por nombre del activo",
+      "emptyTransactions": "Aún no hay transacciones. Las compras, dividendos y comisiones de tus brókeres conectados, Bitpanda y depósitos bancarios importados aparecerán aquí tras sincronizarse.",
+      "emptyValuations": "Aún no hay valoraciones. Añade un activo o registra una nueva valoración para crear aquí su historial.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Sin tipo de cambio para esta fecha",
+      "fee": "Comisión {amount}",
+      "valuation": "Valoración",
+      "firstValuation": "Primera valoración"
+    }
   },
   "realEstate": {
     "subtitle": "Sigue tus inversiones inmobiliarias: viviendas, inmuebles comerciales, SOCIMI y más.",

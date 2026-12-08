@@ -29,10 +29,43 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Aperçu",
-      "holdings": "Avoirs"
+      "holdings": "Avoirs",
+      "activity": "Activité"
     },
     "emptyBroker": "Connectez un courtier pour voir ces positions ici.",
-    "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation."
+    "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation.",
+    "activity": {
+      "summary": {
+        "bought": "Achats",
+        "sold": "Ventes",
+        "dividends": "Dividendes",
+        "fees": "Frais",
+        "count": "{count, plural, one {# transaction} other {# transactions}}",
+        "countWithLeftOut": "{count, plural, one {# transaction} other {# transactions}} · {leftOut} sans taux de change",
+        "feesNote": "Lignes de frais et frais prélevés sur les ordres"
+      },
+      "types": {
+        "buy": "Achat",
+        "sell": "Vente",
+        "dividend": "Dividende",
+        "fee": "Frais",
+        "interest": "Intérêts",
+        "transfer": "Transfert",
+        "other": "Autre"
+      },
+      "allTypes": "Tous les types",
+      "noMatch": "Aucune activité ne correspond à ta recherche.",
+      "dateUnknown": "Date inconnue",
+      "searchTransactions": "Rechercher par nom, symbole ou ISIN",
+      "searchValuations": "Rechercher par nom de l’actif",
+      "emptyTransactions": "Aucune transaction pour l’instant. Les achats, dividendes et frais de tes courtiers connectés, de Bitpanda et des dépôts bancaires importés apparaîtront ici après synchronisation.",
+      "emptyValuations": "Aucune valorisation pour l’instant. Ajoute un actif ou enregistre une nouvelle valorisation pour construire ici son historique.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Aucun taux de change pour cette date",
+      "fee": "Frais {amount}",
+      "valuation": "Valorisation",
+      "firstValuation": "Première valorisation"
+    }
   },
   "realEstate": {
     "subtitle": "Suis tes investissements immobiliers : biens résidentiels, biens commerciaux, SCPI/REIT et plus encore.",

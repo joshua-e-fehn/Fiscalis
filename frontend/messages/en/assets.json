@@ -29,10 +29,43 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Overview",
-      "holdings": "Holdings"
+      "holdings": "Holdings",
+      "activity": "Activity"
     },
     "emptyBroker": "Connect a broker to see these holdings here.",
-    "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation."
+    "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation.",
+    "activity": {
+      "summary": {
+        "bought": "Bought",
+        "sold": "Sold",
+        "dividends": "Dividends",
+        "fees": "Fees",
+        "count": "{count, plural, one {# transaction} other {# transactions}}",
+        "countWithLeftOut": "{count, plural, one {# transaction} other {# transactions}} · {leftOut} without a rate",
+        "feesNote": "Fee rows and fees charged on trades"
+      },
+      "types": {
+        "buy": "Buy",
+        "sell": "Sell",
+        "dividend": "Dividend",
+        "fee": "Fee",
+        "interest": "Interest",
+        "transfer": "Transfer",
+        "other": "Other"
+      },
+      "allTypes": "All types",
+      "noMatch": "No activity matches your search.",
+      "dateUnknown": "Date unknown",
+      "searchTransactions": "Search by name, symbol or ISIN",
+      "searchValuations": "Search by asset name",
+      "emptyTransactions": "No transactions yet. Trades, dividends and fees from your connected brokers, Bitpanda and imported bank depots appear here once synced.",
+      "emptyValuations": "No valuations yet. Add an asset or record a new valuation to build its history here.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "No exchange rate for this date",
+      "fee": "Fee {amount}",
+      "valuation": "Valuation",
+      "firstValuation": "First valuation"
+    }
   },
   "realEstate": {
     "subtitle": "Track your real estate investments - residential properties, commercial holdings, REITs, and more.",

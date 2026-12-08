@@ -29,10 +29,43 @@
   "subcategoryPage": {
     "tabs": {
       "overview": "Übersicht",
-      "holdings": "Bestände"
+      "holdings": "Bestände",
+      "activity": "Aktivität"
     },
     "emptyBroker": "Verbinde einen Broker, um diese Bestände hier zu sehen.",
-    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen."
+    "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen.",
+    "activity": {
+      "summary": {
+        "bought": "Gekauft",
+        "sold": "Verkauft",
+        "dividends": "Dividenden",
+        "fees": "Gebühren",
+        "count": "{count, plural, one {# Transaktion} other {# Transaktionen}}",
+        "countWithLeftOut": "{count, plural, one {# Transaktion} other {# Transaktionen}} · {leftOut} ohne Kurs",
+        "feesNote": "Gebührenbuchungen und Gebühren auf Trades"
+      },
+      "types": {
+        "buy": "Kauf",
+        "sell": "Verkauf",
+        "dividend": "Dividende",
+        "fee": "Gebühr",
+        "interest": "Zinsen",
+        "transfer": "Übertrag",
+        "other": "Sonstiges"
+      },
+      "allTypes": "Alle Arten",
+      "noMatch": "Keine Aktivität passt zu deiner Suche.",
+      "dateUnknown": "Datum unbekannt",
+      "searchTransactions": "Nach Name, Symbol oder ISIN suchen",
+      "searchValuations": "Nach Name des Vermögenswerts suchen",
+      "emptyTransactions": "Noch keine Transaktionen. Käufe, Dividenden und Gebühren deiner verbundenen Broker, von Bitpanda und aus importierten Bankdepots erscheinen hier nach der Synchronisierung.",
+      "emptyValuations": "Noch keine Bewertungen. Füge einen Vermögenswert hinzu oder erfasse eine neue Bewertung, um hier seinen Verlauf aufzubauen.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Kein Wechselkurs für dieses Datum",
+      "fee": "Gebühr {amount}",
+      "valuation": "Bewertung",
+      "firstValuation": "Erste Bewertung"
+    }
   },
   "realEstate": {
     "subtitle": "Behalte deine Immobilienanlagen im Blick – Wohnimmobilien, Gewerbeimmobilien, REITs und mehr.",

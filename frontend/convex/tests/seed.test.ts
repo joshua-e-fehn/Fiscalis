@@ -81,6 +81,11 @@ describe("seedDemoUser", () => {
     expect(overview).not.toBeNull();
     expect(await demo.query(api.loans.getLoans, {})).toHaveLength(1);
     expect(await demo.query(api.vault.getUserVaultItems, {})).toHaveLength(1);
+    // A flat and a private-equity fund with its capital account
+    const funds = await demo.query(api.manualAssets.getCapitalAccounts, {});
+    expect(funds).toHaveLength(1);
+    expect(funds[0].account).toMatchObject({ commitment: 100000 });
+    expect(funds[0].flows).toHaveLength(6);
     expect(await demo.query(api.portfolioSnapshots.getSnapshots, {})).not.toHaveLength(0);
   });
 });

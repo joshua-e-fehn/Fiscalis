@@ -5,15 +5,16 @@
  *
  * Private equity's capital account (ENG-352), the body of the Capital tab
  * (SubcategoryTabs.tsx SubcategoryCapitalTab): for all investments
- * together or for one, the KPIs (TVPI, DPI, RVPI, net IRR, paid-in against
+ * together or for one, the KPIs (TVPI, DPI, RVPI, IRR, paid-in against
  * commitment), the J-curve and valuation timeline (CapitalAccountChart),
  * a table of the investments, and the chosen one's calls and
  * distributions with add, edit and delete (CapitalFlowDialog).
  *
  * The figures come measured from useCapitalAccounts
  * (services/portfolio/privateEquity.ts), in the display currency. A
- * paid-in taken from the cost basis, a NAV older than 12 months and a
- * flow without an exchange rate are each called out. Another member's
+ * paid-in taken from the cost basis, distributions without any paid-in
+ * to measure them against, a NAV older than 12 months and a flow without
+ * an exchange rate are each called out. Another member's
  * investment in a team workspace is read-only.
  */
 
@@ -100,6 +101,11 @@ function dayDate(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
 }
 
+/** Distributions are recorded but nothing paid in: no multiple or IRR can be measured. */
+function hasDistributionsWithoutPaidIn(m: CapitalAccountMetrics): boolean {
+  return m.paidIn === 0 && m.distributed > 0;
+}
+
 /** Whether the viewer may change the investment's flows. */
 function canEdit(account: CapitalAccountView): boolean {
   return account.owner === null || account.owner.isMe;
@@ -164,6 +170,18 @@ export function CapitalAccountSection() {
 
       {metrics?.paidInSource === "costBasis" && (
         <Notice>{t(selected ? "costBasisFallback" : "costBasisFallbackTotal")}</Notice>
+      )}
+      {selected && hasDistributionsWithoutPaidIn(selected.metrics) && (
+        <Notice>{t("distributionsWithoutPaidIn")}</Notice>
+      )}
+      {!selected && accounts.some((a) => hasDistributionsWithoutPaidIn(a.metrics)) && (
+        <Notice>
+          {t(
+            metrics && metrics.paidIn > 0
+              ? "distributionsWithoutPaidInTotal"
+              : "distributionsWithoutPaidIn",
+          )}
+        </Notice>
       )}
       {!selected && accounts.some((a) => a.toDisplay === null) && (
         <Notice>{t("unpricedLeftOut")}</Notice>
@@ -261,7 +279,9 @@ function CapitalKpis({
   const multiple = useMultiple();
   const money = (value: number) => formatCurrency(value, currency);
   const m = metrics;
-  const noPaidIn = t("kpis.noPaidIn");
+  const noPaidIn = t(
+    m && hasDistributionsWithoutPaidIn(m) ? "kpis.noPaidInWithDistributions" : "kpis.noPaidIn",
+  );
 
   const cards: { title: string; icon: LucideIcon; value: string | null; caption: string }[] = [
     {

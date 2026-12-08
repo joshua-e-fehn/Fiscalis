@@ -146,6 +146,8 @@ interface HoldingLike {
   value: number;
   /** Base-currency cost; `costNative` is in its own currency and is kept */
   cost?: number;
+  /** Base-currency net contributed capital (private equity) */
+  contributed?: number;
 }
 
 /** Money fields of a snapshot source entry (aggregate.ts SnapshotSourceEntry). */
@@ -253,7 +255,7 @@ export function snapshotInCurrency<T extends SnapshotLike>(
           return {
             ...s,
             holdings: source.holdings.map((h) =>
-              scaleMoney(h, ["value", "cost"] as const, unitsPerEur),
+              scaleMoney(h, ["value", "cost", "contributed"] as const, unitsPerEur),
             ),
           };
         }),

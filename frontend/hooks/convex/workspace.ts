@@ -172,3 +172,11 @@ export function usePositionMetadataQuery() {
   const team = useQuery(api.teamViews.getPositionMetadata, teamId ? { teamId } : "skip");
   return pending ? undefined : teamId ? team : personal;
 }
+
+/** assetPrices.getOptionUnderlyingQuotes or the team's (ENG-377). */
+export function useOptionUnderlyingQuotesQuery() {
+  const { teamId, pending } = useWorkspaceTarget();
+  const personal = useQuery(api.assetPrices.getOptionUnderlyingQuotes, teamId || pending ? "skip" : {});
+  const team = useQuery(api.teamViews.getOptionUnderlyingQuotes, teamId ? { teamId } : "skip");
+  return pending ? undefined : teamId ? team : personal;
+}

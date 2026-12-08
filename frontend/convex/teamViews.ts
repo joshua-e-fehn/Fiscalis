@@ -26,6 +26,7 @@ import {
 } from "../../services/portfolio/activity";
 import { snapshotsOf } from "./portfolioSnapshots";
 import { positionMetadataView } from "./securityMetadata";
+import { optionUnderlyingQuotesView } from "./assetPrices";
 import { capitalAccountsView, valuationHistoryView } from "./manualAssets";
 
 /**
@@ -144,6 +145,16 @@ export const getUnifiedPositions = query({
     const holdings = team.holdings.filter((h) => !args.provider || h.provider === args.provider);
     const positions = await unifiedPositionsView(ctx, team.userIds, holdings, args.limit);
     return byHoldingId(team, positions, (p) => p._id).map(readOnly);
+  },
+});
+
+/** assetPrices.getOptionUnderlyingQuotes for the team's options (ENG-377). */
+export const getOptionUnderlyingQuotes = query({
+  args: teamArgs,
+  handler: async (ctx, { teamId }) => {
+    const team = await loadTeam(ctx, teamId);
+    if (!team) return [];
+    return await optionUnderlyingQuotesView(ctx, team.holdings);
   },
 });
 

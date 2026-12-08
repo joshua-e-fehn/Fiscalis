@@ -2,14 +2,18 @@ import { v } from "convex/values";
 import {
   internalMutation,
   internalQuery,
+  query,
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { loadFxRates } from "./fxRates";
+import { getUserId } from "./lib/auth";
+import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
 import { priceFeedFor } from "../../services/performance/config";
-import { toHoldingCategory } from "../../services/portfolio/aggregate";
+import { placeHolding, toHoldingCategory } from "../../services/portfolio/aggregate";
+import { optionUnderlyingSymbols } from "../../services/portfolio/options";
 import {
   bitpandaListingTicker,
   isBitpandaListing,
@@ -477,5 +481,105 @@ export const heldBitpandaListingSymbols = internalQuery({
       if (listing && isBitpandaListing(listing)) listed.push(symbol);
     }
     return listed.sort();
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// Option underlyings (Yahoo, ENG-377, services/portfolio/options.ts)
+// ═══════════════════════════════════════════════════════════════
+
+/** Whether a stored broker position is an option (override-aware). */
+function isOptionPosition(position: Doc<"brokerPositions">): boolean {
+  const subcategory = position.userSubcategoryOverride ?? position.investmentSubcategory;
+  return subcategory === "options" || position.assetType === "option";
+}
+
+function isPlacedOption(placed: { category: string; subcategory: string }): boolean {
+  return placed.category === "equities" && placed.subcategory === "options";
+}
+
+/**
+ * The Yahoo symbols of the underlyings of every option position, across
+ * users (optionUnderlyingSymbols): only tickers leave the deployment,
+ * never who holds them.
+ */
+export const heldOptionUnderlyings = internalQuery({
+  args: {},
+  handler: async (ctx): Promise<string[]> => {
+    const options: { symbol: string; name?: string }[] = [];
+    for await (const position of ctx.db.query("brokerPositions")) {
+      if (isOptionPosition(position)) {
+        options.push({ symbol: position.symbol, name: position.name });
+      }
+    }
+    return optionUnderlyingSymbols(options);
+  },
+});
+
+/** Store the last price of option underlyings, keyed by their Yahoo symbol. */
+export const storeUnderlyingQuotes = internalMutation({
+  args: {
+    quotes: v.array(
+      v.object({
+        symbol: v.string(),
+        price: v.number(),
+        currency: v.string(),
+        quoteType: v.optional(v.string()),
+      }),
+    ),
+  },
+  handler: async (ctx, { quotes }) => {
+    const now = Date.now();
+    for (const quote of quotes) {
+      await storePrice(ctx, "yahoo", { ...quote, ticker: quote.symbol }, now);
+    }
+    return { stored: quotes.length };
+  },
+});
+
+/** The stored quote of an option underlying, as the expiry ladder reads it. */
+export interface UnderlyingQuoteView {
+  symbol: string;
+  price: number;
+  currency: string;
+  fetchedAt: number;
+}
+
+/**
+ * The stored quotes of the underlyings of these holdings' options (one
+ * user's, or a team's in teamViews.ts): what the expiry ladder reads
+ * moneyness from. Underlyings never quoted are left out.
+ */
+export async function optionUnderlyingQuotesView(
+  ctx: { db: QueryCtx["db"] },
+  holdings: readonly LoadedHolding[],
+): Promise<UnderlyingQuoteView[]> {
+  const options = holdings.flatMap((h) =>
+    h.source === "brokerPosition" && isPlacedOption(placeHolding(h))
+      ? [{ symbol: h.doc.symbol, name: h.doc.name }]
+      : [],
+  );
+  const quotes: UnderlyingQuoteView[] = [];
+  for (const symbol of optionUnderlyingSymbols(options)) {
+    const stored = await storedPrice(ctx, "yahoo", symbol);
+    if (stored) {
+      quotes.push({
+        symbol,
+        price: stored.price,
+        currency: stored.currency,
+        fetchedAt: stored.fetchedAt,
+      });
+    }
+  }
+  return quotes;
+}
+
+/** The underlying quotes of the signed-in user's options (ENG-377). */
+export const getOptionUnderlyingQuotes = query({
+  args: {},
+  handler: async (ctx): Promise<UnderlyingQuoteView[]> => {
+    const userId = await getUserId(ctx);
+    if (!userId) return [];
+    return await optionUnderlyingQuotesView(ctx, await loadHoldings(ctx, userId));
   },
 });

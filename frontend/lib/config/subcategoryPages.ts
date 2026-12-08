@@ -95,6 +95,12 @@ export interface SubcategoryPageConfig<
    */
   lookThrough?: boolean;
   /**
+   * The Overview also shows the dividends (ENG-378): received over the
+   * last twelve months, the forward twelve-month estimate, and the
+   * dividends coming up (SubcategoryDividends.tsx)
+   */
+  dividends?: boolean;
+  /**
    * The analysis tab also shows the sectors of these positions combined
    * with the sector look-through of the user's ETFs (ENG-409)
    */
@@ -179,6 +185,7 @@ export const equitiesSubcategoryPages: {
     entry: "broker",
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
+    dividends: true,
     sectorExposure: true,
   },
   etfs: {
@@ -192,6 +199,7 @@ export const equitiesSubcategoryPages: {
     activity: "transactions",
     insights: ETF_INSIGHTS,
     lookThrough: true,
+    dividends: true,
   },
   funds: {
     category: "equities",

@@ -10,7 +10,9 @@ import { getUserId } from "./lib/auth";
 import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
 import { securityMetadataRowValidator } from "./lib/securityMetadataValidators";
 import { depotSecurityIsins } from "./assetPrices";
+import { loadFxRates } from "./fxRates";
 import { placeHolding } from "../../services/portfolio/aggregate";
+import { holdingDividends } from "../../services/portfolio/dividends";
 import {
   METADATA_SUBCATEGORIES,
   heldSecurity,
@@ -22,7 +24,8 @@ import {
 /**
  * Fund and security metadata (ENG-351, services/pricing/yahooFundMetadata.ts):
  * TER, accumulating/distributing, NAV, family, a stock's sector, a fund's
- * top-10 holdings and sector weights, one `securityMetadata` row per
+ * top-10 holdings and sector weights, its dividend rate and calendar
+ * (ENG-378), one `securityMetadata` row per
  * security. actions/securityMetadata.ts reads them from Yahoo, weekly for
  * every held security and after a user's sync for theirs; the queries
  * here say which securities are held and serve the rows a user's (or a
@@ -129,8 +132,11 @@ export const storeSecurityMetadata = internalMutation({
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * A position's metadata: the unified position's `_id`, Yahoo's row and the
- * owner's own TER (`userTer`, convex/terOverrides.ts, ENG-375). A holding
+ * A position's metadata: the unified position's `_id`, Yahoo's row, the
+ * owner's own TER (`userTer`, convex/terOverrides.ts, ENG-375) and the
+ * position's expected dividends in EUR (ENG-378,
+ * services/portfolio/dividends.ts holdingDividends): units × the annual
+ * rate, and units × the last dividend for the next payment. A holding
  * with a TER but no Yahoo row (Yahoo does not know the fund) has only its
  * key, the TER and empty holdings and sectors.
  */
@@ -144,6 +150,8 @@ export type PositionMetadata = Omit<
   fetchedAt?: number;
   /** The owner's TER for the security, used instead of `ter` */
   userTer?: number;
+  annualDividendBase?: number;
+  nextDividendBase?: number;
 };
 
 /** The metadata key of a loaded holding; null for anything but a security. */
@@ -164,6 +172,18 @@ export function holdingMetadataKey(h: LoadedHolding): string | null {
   }
 }
 
+/** The units a security holding holds; 0 for anything else. */
+function holdingUnits(h: LoadedHolding): number {
+  switch (h.source) {
+    case "brokerPosition":
+    case "bitpanda":
+    case "bankDepot":
+      return h.doc.quantity;
+    default:
+      return 0;
+  }
+}
+
 /** The user's TER overrides (terOverrides.ts) by security key. */
 async function terOverridesByKey(
   ctx: QueryCtx,
@@ -178,8 +198,9 @@ async function terOverridesByKey(
 
 /**
  * The stored metadata of these holdings' securities, per holding id (the
- * unified position's `_id`), with each owner's TER overrides. Holdings
- * with neither a Yahoo row nor a TER are left out.
+ * unified position's `_id`), with each owner's TER overrides and each
+ * position's expected dividends in EUR at today's rates. Holdings with
+ * neither a Yahoo row nor a TER are left out.
  */
 export async function positionMetadataView(
   ctx: QueryCtx,
@@ -187,6 +208,7 @@ export async function positionMetadataView(
 ): Promise<PositionMetadata[]> {
   const rows = new Map<string, Doc<"securityMetadata"> | null>();
   const out: PositionMetadata[] = [];
+  const rates = await loadFxRates(ctx);
   for (const { userId, holdings } of owners) {
     const userTers = await terOverridesByKey(ctx, userId);
     for (const h of holdings) {
@@ -197,10 +219,17 @@ export async function positionMetadataView(
       const userTer = userTers.get(key);
       if (row) {
         const { _id, _creationTime, source, ...fields } = row;
+        const dividends = holdingDividends(holdingUnits(h), fields, rates);
         out.push({
           ...fields,
           holdingId: h.id,
           ...(userTer !== undefined ? { userTer } : {}),
+          ...(dividends.annualBase !== undefined
+            ? { annualDividendBase: dividends.annualBase }
+            : {}),
+          ...(dividends.nextBase !== undefined
+            ? { nextDividendBase: dividends.nextBase }
+            : {}),
         });
       } else if (userTer !== undefined) {
         out.push({ key, holdingId: h.id, topHoldings: [], sectorWeights: {}, userTer });

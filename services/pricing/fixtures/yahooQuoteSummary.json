@@ -409,6 +409,10 @@
           "price": {
             "quoteType": "ETF",
             "regularMarketTime": 1796661303,
+            "regularMarketPrice": {
+              "raw": 160.38,
+              "fmt": "160.38"
+            },
             "currency": "EUR",
             "longName": "Vanguard FTSE All-World UCITS ETF",
             "shortName": "Vanguard FTSE All-World UCITS E",
@@ -614,6 +618,73 @@
         "code": "Not Found",
         "description": "Quote not found for symbol: 0P0000YXJO.F"
       }
+    }
+  },
+  "KO": {
+    "quoteSummary": {
+      "result": [
+        {
+          "summaryDetail": {
+            "navPrice": {},
+            "yield": {},
+            "dividendRate": {
+              "raw": 2.12,
+              "fmt": "2.12"
+            },
+            "dividendYield": {
+              "raw": 0.022,
+              "fmt": "2.20%"
+            },
+            "trailingAnnualDividendRate": {
+              "raw": 2.1,
+              "fmt": "2.10"
+            },
+            "trailingAnnualDividendYield": {
+              "raw": 0.021797799,
+              "fmt": "2.18%"
+            },
+            "exDividendDate": {
+              "raw": 1796083200,
+              "fmt": "2026-12-01"
+            },
+            "currency": "USD"
+          },
+          "price": {
+            "quoteType": "EQUITY",
+            "regularMarketTime": 1796758152,
+            "currency": "USD",
+            "longName": "The Coca-Cola Company",
+            "shortName": "Coca-Cola Company (The)",
+            "symbol": "KO"
+          },
+          "assetProfile": {
+            "sector": "Consumer Defensive",
+            "industry": "Beverages - Non-Alcoholic",
+            "country": "United States"
+          },
+          "calendarEvents": {
+            "exDividendDate": {
+              "raw": 1796083200,
+              "fmt": "2026-12-01"
+            },
+            "dividendDate": {
+              "raw": 1797292800,
+              "fmt": "2026-12-15"
+            }
+          },
+          "defaultKeyStatistics": {
+            "lastDividendValue": {
+              "raw": 0.53,
+              "fmt": "0.53"
+            },
+            "lastDividendDate": {
+              "raw": 1796083200,
+              "fmt": "2026-12-01"
+            }
+          }
+        }
+      ],
+      "error": null
     }
   }
 }

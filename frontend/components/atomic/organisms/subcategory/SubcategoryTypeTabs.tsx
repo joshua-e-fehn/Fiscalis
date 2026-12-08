@@ -3,7 +3,9 @@
 /**
  * The bodies of a subcategory page's per-type "analysis" tab (ENG-350),
  * one per SubcategoryTypeTab (lib/config/subcategoryPages.ts): the
- * concentration of a stock book and the expiry ladder of an options book.
+ * concentration of a stock book and the expiry ladder of an options book,
+ * with each contract's moneyness against its underlying's last price
+ * (ENG-377, hooks/convex/optionQuotes.ts).
  * Like the other tab bodies they take the page config and the
  * subcategory's data, whose amounts are already in the display currency;
  * the maths is in services/portfolio (concentration.ts, options.ts). The
@@ -41,10 +43,15 @@ import {
 import { useInvestmentSettings } from "@/hooks/convex/investmentSettings";
 import { concentration } from "@/../services/portfolio/concentration";
 import {
+  ASSIGNMENT_RISK_DAYS,
   exchangeToday,
   expiryLadder,
+  ladderRowMoneyness,
   type ExpiryGroup,
+  type Moneyness,
+  type UnderlyingQuote,
 } from "@/../services/portfolio/options";
+import { useOptionUnderlyingQuotes } from "@/hooks/convex/optionQuotes";
 import type { SubcategoryTabProps } from "./SubcategoryTabs";
 import { SectorExposureSection } from "./SectorExposureSection";
 
@@ -53,7 +60,7 @@ import { SectorExposureSection } from "./SectorExposureSection";
 // ═══════════════════════════════════════════════════════════════
 
 /** A KPI figure with a caption, in the dashboard's card style. */
-function FigureCard({
+export function FigureCard({
   title,
   icon: Icon,
   figure,
@@ -283,7 +290,7 @@ function useDaysLabel() {
 }
 
 /** A stored YYYY-MM-DD as a date that never shifts a day (dateOnly). */
-function civilDate(iso: string): Date {
+export function civilDate(iso: string): Date {
   return new Date(`${iso}T00:00:00Z`);
 }
 
@@ -293,8 +300,11 @@ function civilDate(iso: string): Date {
  * with the expiries within the viewer's expiring-soon window
  * (EXPIRING_SOON_DAYS by default) highlighted. Days are counted from
  * today in New York, where the contracts expire (options.ts
- * exchangeToday), not from the viewer's local date. Contracts whose
- * symbol could not be read are listed last under an unknown expiry.
+ * exchangeToday), not from the viewer's local date. Against the
+ * underlying's last price each contract is in, at or out of the money,
+ * with its intrinsic value and distance to the strike; a short in the
+ * money within ASSIGNMENT_RISK_DAYS is flagged for assignment. Contracts
+ * whose symbol could not be read are listed last under an unknown expiry.
  */
 export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
   const t = useTranslations("assets.subcategoryPage.expiry");
@@ -306,7 +316,8 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
   // The time the page mounted, as the insights judge expiry
   const [now] = useState(() => Date.now());
   const { positions, currency } = data;
-  const isLoading = data.isLoading || settingsLoading;
+  const quotes = useOptionUnderlyingQuotes();
+  const isLoading = data.isLoading || settingsLoading || quotes.isLoading;
 
   const ladder = useMemo(
     () =>
@@ -317,6 +328,7 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
           name: p.name,
           quantity: p.quantity,
           value: p.valueInBaseCurrency,
+          currency: p.currency,
         })),
         exchangeToday(now),
         { soonDays },
@@ -337,9 +349,37 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
   const soonValue = soon.reduce((sum, g) => sum + g.value, 0);
   const total = ladder.reduce((sum, g) => sum + g.value, 0);
   const count = ladder.reduce((n, g) => n + g.rows.length, 0);
+  const atRisk = ladder.reduce(
+    (n, g) =>
+      n +
+      g.rows.filter(
+        (row) =>
+          ladderRowMoneyness(row, g.daysToExpiry, quotes.bySymbol)
+            ?.assignmentRisk,
+      ).length,
+    0,
+  );
 
   return (
     <div className="space-y-6">
+      {!isLoading && atRisk > 0 && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-lg border border-red-500/50 bg-red-500/10 p-4"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
+          <div className="space-y-1">
+            <p className="font-medium">{t("assignmentTitle")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("assignmentWarning", {
+                count: atRisk,
+                days: ASSIGNMENT_RISK_DAYS,
+              })}
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-3">
         <FigureCard
           title={t("totalTitle")}
@@ -384,8 +424,14 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
             key={group.expiry ?? "unknown"}
             group={group}
             currency={currency}
+            quotes={quotes.bySymbol}
           />
         ))
+      )}
+      {!isLoading && (
+        <p className="text-xs text-muted-foreground">
+          {t("moneynessNote", { days: ASSIGNMENT_RISK_DAYS })}
+        </p>
       )}
     </div>
   );
@@ -397,14 +443,23 @@ type LadderGroup = ExpiryGroup<{
   name?: string;
   quantity: number;
   value: number;
+  currency: string;
 }>;
+
+const MONEYNESS_STYLE: Record<Moneyness, string> = {
+  itm: "border-transparent bg-profit/15 text-profit hover:bg-profit/15",
+  atm: "border-transparent bg-sky-500/15 text-sky-700 hover:bg-sky-500/15 dark:text-sky-400",
+  otm: "border-transparent bg-muted text-muted-foreground hover:bg-muted",
+};
 
 function ExpiryGroupCard({
   group,
   currency,
+  quotes,
 }: {
   group: LadderGroup;
   currency: SubcategoryTabProps["data"]["currency"];
+  quotes: ReadonlyMap<string, UnderlyingQuote>;
 }) {
   const t = useTranslations("assets.subcategoryPage.expiry");
   const format = useFormatter();
@@ -453,40 +508,78 @@ function ExpiryGroupCard({
               <TableHead className="text-end">{t("columns.strike")}</TableHead>
               <TableHead>{t("columns.side")}</TableHead>
               <TableHead className="text-end">
+                {t("columns.underlyingPrice")}
+              </TableHead>
+              <TableHead>{t("columns.moneyness")}</TableHead>
+              <TableHead className="text-end">
+                {t("columns.distance")}
+              </TableHead>
+              <TableHead className="text-end">
+                {t("columns.intrinsic")}
+              </TableHead>
+              <TableHead className="text-end">
                 {t("columns.contracts")}
               </TableHead>
               <TableHead className="text-end">{t("columns.value")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {group.rows.map(({ position, contract, side }) => (
-              <TableRow key={position.id}>
-                <TableCell className="font-medium">
-                  {contract?.underlying ?? position.symbol}
-                </TableCell>
-                <TableCell>
-                  {contract ? t(contract.right) : "—"}
-                </TableCell>
-                <TableCell className="text-end">
-                  {contract ? formatNumber(contract.strike) : "—"}
-                </TableCell>
-                <TableCell>
-                  <span
-                    className={cn(
-                      side === "short" && "text-amber-700 dark:text-amber-400",
+            {group.rows.map((row) => {
+              const { position, contract, side } = row;
+              const m = ladderRowMoneyness(row, days, quotes);
+              return (
+                <TableRow key={position.id}>
+                  <TableCell className="font-medium">
+                    {contract?.underlying ?? position.symbol}
+                  </TableCell>
+                  <TableCell>{contract ? t(contract.right) : "—"}</TableCell>
+                  <TableCell className="text-end">
+                    {contract ? formatNumber(contract.strike) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={cn(
+                        side === "short" &&
+                          "text-amber-700 dark:text-amber-400",
+                      )}
+                    >
+                      {t(side)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-end">
+                    {m ? formatCurrency(m.underlyingPrice, m.currency) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {m ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Badge className={MONEYNESS_STYLE[m.moneyness]}>
+                          {t(`moneyness.${m.moneyness}`)}
+                        </Badge>
+                        {m.assignmentRisk && (
+                          <Badge className="border-transparent bg-red-500/15 text-red-700 hover:bg-red-500/15 dark:text-red-400">
+                            {t("assignmentBadge")}
+                          </Badge>
+                        )}
+                      </div>
+                    ) : (
+                      "—"
                     )}
-                  >
-                    {t(side)}
-                  </span>
-                </TableCell>
-                <TableCell className="text-end">
-                  {formatNumber(Math.abs(position.quantity))}
-                </TableCell>
-                <TableCell className="text-end">
-                  {formatCurrency(position.value, currency)}
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell className="text-end">
+                    {m ? formatPercent(m.distance * 100, true, 1, 1) : "—"}
+                  </TableCell>
+                  <TableCell className="text-end">
+                    {m ? formatCurrency(m.intrinsicValue, m.currency) : "—"}
+                  </TableCell>
+                  <TableCell className="text-end">
+                    {formatNumber(Math.abs(position.quantity))}
+                  </TableCell>
+                  <TableCell className="text-end">
+                    {formatCurrency(position.value, currency)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </CardContent>

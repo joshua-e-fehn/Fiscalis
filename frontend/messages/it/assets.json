@@ -161,12 +161,25 @@
         "strike": "Strike",
         "side": "Posizione",
         "contracts": "Contratti",
-        "value": "Valore"
+        "value": "Valore",
+        "underlyingPrice": "Prezzo sottostante",
+        "moneyness": "Moneyness",
+        "distance": "Allo strike",
+        "intrinsic": "Valore intrinseco"
       },
       "call": "Call",
       "put": "Put",
       "long": "Lunga",
-      "short": "Corta"
+      "short": "Corta",
+      "assignmentTitle": "Rischio di assegnazione",
+      "assignmentWarning": "{count, plural, one {# contratto venduto è in the money e scade} other {# contratti venduti sono in the money e scadono}} entro {days} giorni: aspettati un’assegnazione alla scadenza, o prima per le opzioni americane.",
+      "assignmentBadge": "Rischio di assegnazione",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "La moneyness usa l’ultimo prezzo del sottostante da Yahoo Finance, aggiornato ogni poche ore. At the money: entro l’1% dallo strike. Il valore intrinseco presuppone 100 azioni per contratto; per le posizioni corte indica quanto costerebbe l’esercizio. Rischio di assegnazione: corto e in the money entro {days} giorni dalla scadenza."
     },
     "insights": {
       "label": "Segnalazioni",
@@ -359,6 +372,28 @@
         "noActivity": "Ancora nessuna transazione su questo titolo.",
         "activityHint": "Le ultime {count} transazioni; la scheda Attività le elenca tutte."
       }
+    },
+    "dividends": {
+      "receivedTitle": "Dividendi, ultimi 12 mesi",
+      "receivedCaption": "{count, plural, =0 {Nessun pagamento registrato} one {# pagamento} other {# pagamenti}}",
+      "receivedLeftOut": "{count, plural, one {# pagamento} other {# pagamenti}}, {leftOut} senza tasso di cambio esclusi",
+      "forwardTitle": "Previsti, prossimi 12 mesi",
+      "forwardCaption": "Quote detenute × dividendo annuo",
+      "coverage": "Copre il {share} del valore; il resto non ha un dividendo noto",
+      "yieldTitle": "Rendimento da dividendi previsto",
+      "yieldCaption": "Dividendi previsti ÷ valore delle posizioni coperte",
+      "unknown": "Sconosciuto",
+      "upcomingTitle": "Prossimi dividendi",
+      "upcomingDescription": "Prossime date di stacco e di pagamento delle tue posizioni",
+      "upcomingEmpty": "Nessun dividendo annunciato per queste posizioni.",
+      "earned": "Maturato",
+      "columns": {
+        "security": "Titolo",
+        "exDate": "Stacco",
+        "payDate": "Pagamento",
+        "amount": "Previsto"
+      },
+      "estimateNote": "Dividendi e date da Yahoo Finance. Gli importi previsti sono quote detenute × ultimo dividendo per quota, al lordo delle imposte; i dividendi ricevuti sono quelli comunicati dal tuo broker."
     }
   },
   "realEstate": {

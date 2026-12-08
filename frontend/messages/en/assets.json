@@ -161,12 +161,25 @@
         "strike": "Strike",
         "side": "Position",
         "contracts": "Contracts",
-        "value": "Value"
+        "value": "Value",
+        "underlyingPrice": "Underlying price",
+        "moneyness": "Moneyness",
+        "distance": "To strike",
+        "intrinsic": "Intrinsic value"
       },
       "call": "Call",
       "put": "Put",
       "long": "Long",
-      "short": "Short"
+      "short": "Short",
+      "assignmentTitle": "Assignment risk",
+      "assignmentWarning": "{count, plural, one {# short contract is} other {# short contracts are}} in the money and expire within {days} days: expect assignment at expiry, or earlier for American-style options.",
+      "assignmentBadge": "Assignment risk",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "Moneyness uses the underlying's last price from Yahoo Finance, refreshed every few hours. At the money: within 1% of the strike. Intrinsic value assumes 100 shares per contract; shorts show what exercise would cost. Assignment risk: short and in the money within {days} days of expiry."
     },
     "insights": {
       "label": "Insights",
@@ -359,6 +372,28 @@
         "noActivity": "No transactions of this security yet.",
         "activityHint": "The latest {count} transactions; the Activity tab lists all of them."
       }
+    },
+    "dividends": {
+      "receivedTitle": "Dividends, last 12 months",
+      "receivedCaption": "{count, plural, =0 {No payments recorded} one {# payment} other {# payments}}",
+      "receivedLeftOut": "{count, plural, one {# payment} other {# payments}}, {leftOut} without an exchange rate left out",
+      "forwardTitle": "Expected, next 12 months",
+      "forwardCaption": "Shares held × annual dividend rate",
+      "coverage": "Covers {share} of the value; the rest has no known rate",
+      "yieldTitle": "Forward dividend yield",
+      "yieldCaption": "Expected dividends ÷ value of the covered positions",
+      "unknown": "Unknown",
+      "upcomingTitle": "Upcoming dividends",
+      "upcomingDescription": "Next ex-dividend and payment dates of your positions",
+      "upcomingEmpty": "No upcoming dividends announced for these positions.",
+      "earned": "Earned",
+      "columns": {
+        "security": "Security",
+        "exDate": "Ex-dividend",
+        "payDate": "Payment",
+        "amount": "Expected"
+      },
+      "estimateNote": "Rates and dates from Yahoo Finance. Expected amounts are shares held × the last dividend per share, before taxes; received dividends are those your broker reports."
     }
   },
   "realEstate": {

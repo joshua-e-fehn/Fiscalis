@@ -24,6 +24,13 @@ export const securityMetadataFields = {
     v.object({ symbol: v.string(), name: v.string(), weight: v.number() }),
   ),
   sectorWeights: v.record(v.string(), v.number()),
+  // Dividends (ENG-378): annual rate and last payment per unit in
+  // `currency`, the next ex-dividend and payment dates (YYYY-MM-DD).
+  // Absent on rows read before them, until the next refresh.
+  dividendRate: v.optional(v.number()),
+  exDividendDate: v.optional(v.string()),
+  dividendPayDate: v.optional(v.string()),
+  lastDividendValue: v.optional(v.number()),
 };
 
 /** One row to store: its key, the Yahoo symbol read, and the fields. */

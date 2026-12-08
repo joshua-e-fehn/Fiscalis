@@ -166,6 +166,49 @@ describe("security metadata refresh", () => {
   });
 });
 
+describe("dividends (ENG-378)", () => {
+  it("stores a stock's dividend rate and calendar and values the position's dividends in EUR", async () => {
+    const t = newTest();
+    await seedUser(t, OWNER);
+    // SAP is read from the KO payload here: a stock with a dividend
+    const { fetchMock } = mockYahoo();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes("/v1/finance/search") && url.includes("q=SAP")) {
+          return json({ quotes: [{ symbol: "KO", quoteType: "EQUITY" }] });
+        }
+        return fetchMock(input, init);
+      }),
+    );
+    await t.run((ctx) =>
+      ctx.db.insert("fxRates", {
+        date: "2026-11-15",
+        currency: "USD",
+        unitsPerEur: 1.25,
+        fetchedAt: NOW,
+      }),
+    );
+    await t.action(internal.actions.securityMetadata.refreshSecurityMetadata, {});
+    expect((await rows(t)).find((r) => r.key === "SAP")).toMatchObject({
+      dividendRate: 2.12,
+      exDividendDate: "2026-12-01",
+      dividendPayDate: "2026-12-15",
+      lastDividendValue: 0.53,
+      currency: "USD",
+    });
+
+    const metadata = await t
+      .withIdentity({ subject: OWNER })
+      .query(api.securityMetadata.getPositionMetadata, {});
+    const sap = metadata.find((m) => m.key === "SAP")!;
+    // 30 shares × 2.12 USD a year, × 0.53 USD next, at 1.25 USD per EUR
+    expect(sap.annualDividendBase).toBeCloseTo((30 * 2.12) / 1.25, 6);
+    expect(sap.nextDividendBase).toBeCloseTo((30 * 0.53) / 1.25, 6);
+  });
+});
+
 describe("getPositionMetadata", () => {
   it("serves the user's own positions only", async () => {
     const t = newTest();
@@ -186,6 +229,8 @@ describe("getPositionMetadata", () => {
       distribution: "accumulating",
     });
     expect(owner).toHaveLength(2);
+    // Expected dividends (ENG-378): VWCE.DE is accumulating, so 0 a year
+    expect(owner.find((m) => m.holdingId === vwce._id)?.annualDividendBase).toBe(0);
 
     expect(
       await t.withIdentity({ subject: INTRUDER }).query(

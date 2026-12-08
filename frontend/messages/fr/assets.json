@@ -161,12 +161,25 @@
         "strike": "Prix d’exercice",
         "side": "Position",
         "contracts": "Contrats",
-        "value": "Valeur"
+        "value": "Valeur",
+        "underlyingPrice": "Cours du sous-jacent",
+        "moneyness": "Monnaie",
+        "distance": "Au prix d’exercice",
+        "intrinsic": "Valeur intrinsèque"
       },
       "call": "Call",
       "put": "Put",
       "long": "Acheteuse",
-      "short": "Vendeuse"
+      "short": "Vendeuse",
+      "assignmentTitle": "Risque d’assignation",
+      "assignmentWarning": "{count, plural, one {# contrat vendu est dans la monnaie et expire} other {# contrats vendus sont dans la monnaie et expirent}} sous {days} jours : attendez-vous à une assignation à l’échéance, voire plus tôt pour les options américaines.",
+      "assignmentBadge": "Risque d’assignation",
+      "moneyness": {
+        "itm": "ITM",
+        "atm": "ATM",
+        "otm": "OTM"
+      },
+      "moneynessNote": "La position par rapport au prix d’exercice repose sur le dernier cours du sous-jacent de Yahoo Finance, actualisé toutes les quelques heures. À la monnaie : à moins de 1 % du prix d’exercice. La valeur intrinsèque suppose 100 actions par contrat ; pour une position vendeuse, elle indique ce que coûterait l’exercice. Risque d’assignation : vendeur et dans la monnaie à {days} jours ou moins de l’échéance."
     },
     "insights": {
       "label": "Points d’attention",
@@ -359,6 +372,28 @@
         "noActivity": "Aucune transaction sur ce titre pour l'instant.",
         "activityHint": "Les {count} dernières transactions ; l'onglet Activité les liste toutes."
       }
+    },
+    "dividends": {
+      "receivedTitle": "Dividendes, 12 derniers mois",
+      "receivedCaption": "{count, plural, =0 {Aucun versement enregistré} one {# versement} other {# versements}}",
+      "receivedLeftOut": "{count, plural, one {# versement} other {# versements}}, {leftOut} sans taux de change exclus",
+      "forwardTitle": "Attendu, 12 prochains mois",
+      "forwardCaption": "Parts détenues × dividende annuel",
+      "coverage": "Couvre {share} de la valeur ; le reste n’a pas de dividende connu",
+      "yieldTitle": "Rendement du dividende attendu",
+      "yieldCaption": "Dividendes attendus ÷ valeur des positions couvertes",
+      "unknown": "Inconnu",
+      "upcomingTitle": "Dividendes à venir",
+      "upcomingDescription": "Prochaines dates de détachement et de paiement de vos positions",
+      "upcomingEmpty": "Aucun dividende annoncé pour ces positions.",
+      "earned": "Acquis",
+      "columns": {
+        "security": "Titre",
+        "exDate": "Détachement",
+        "payDate": "Paiement",
+        "amount": "Attendu"
+      },
+      "estimateNote": "Dividendes et dates de Yahoo Finance. Les montants attendus sont les parts détenues × le dernier dividende par part, avant impôts ; les dividendes reçus sont ceux que déclare votre courtier."
     }
   },
   "realEstate": {

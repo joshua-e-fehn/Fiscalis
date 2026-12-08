@@ -125,7 +125,7 @@
       "positions": "{count} 个持仓",
       "nextTitle": "最近到期日",
       "noUpcoming": "暂无即将到期",
-      "soonTitle": "{days} 天内到期",
+      "soonTitle": "{days, plural, other {# 天}}内到期",
       "today": "今天到期",
       "inDays": "{days} 天后",
       "expiredAgo": "已过期 {days} 天",

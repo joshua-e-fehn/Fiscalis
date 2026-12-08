@@ -125,7 +125,7 @@
       "positions": "{count, plural, one {# posição} other {# posições}}",
       "nextTitle": "Próximo vencimento",
       "noUpcoming": "Nenhum próximo",
-      "soonTitle": "Vencem dentro de {days} dias",
+      "soonTitle": "Vencem dentro de {days, plural, one {# dia} other {# dias}}",
       "today": "Vence hoje",
       "inDays": "{days, plural, one {dentro de # dia} other {dentro de # dias}}",
       "expiredAgo": "{days, plural, one {venceu há # dia} other {venceu há # dias}}",

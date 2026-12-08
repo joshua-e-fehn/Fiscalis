@@ -125,7 +125,7 @@
       "positions": "{count, plural, one {# position} other {# positions}}",
       "nextTitle": "Prochaine échéance",
       "noUpcoming": "Aucune à venir",
-      "soonTitle": "Échéance sous {days} jours",
+      "soonTitle": "Échéance sous {days, plural, one {# jour} other {# jours}}",
       "today": "Expire aujourd’hui",
       "inDays": "{days, plural, one {dans # jour} other {dans # jours}}",
       "expiredAgo": "{days, plural, one {expirée depuis # jour} other {expirée depuis # jours}}",

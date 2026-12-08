@@ -125,7 +125,7 @@
       "positions": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",
       "nextTitle": "Ближайшая экспирация",
       "noUpcoming": "Предстоящих нет",
-      "soonTitle": "Экспирация в течение {days} дн.",
+      "soonTitle": "Экспирация в течение {days, plural, one {# дня} few {# дней} many {# дней} other {# дня}}",
       "today": "Истекает сегодня",
       "inDays": "{days, plural, one {через # день} few {через # дня} many {через # дней} other {через # дня}}",
       "expiredAgo": "{days, plural, one {истёк # день назад} few {истёк # дня назад} many {истёк # дней назад} other {истёк # дня назад}}",

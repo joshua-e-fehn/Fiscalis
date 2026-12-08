@@ -125,7 +125,7 @@
       "positions": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}}",
       "nextTitle": "अगली एक्सपायरी",
       "noUpcoming": "कोई आगामी नहीं",
-      "soonTitle": "{days} दिनों में एक्सपायर होने वाले",
+      "soonTitle": "{days, plural, one {# दिन} other {# दिनों}} में एक्सपायर होने वाले",
       "today": "आज एक्सपायर",
       "inDays": "{days, plural, one {# दिन में} other {# दिनों में}}",
       "expiredAgo": "{days, plural, one {# दिन पहले एक्सपायर} other {# दिन पहले एक्सपायर}}",

@@ -125,7 +125,7 @@
       "positions": "{count, plural, one {# posizione} other {# posizioni}}",
       "nextTitle": "Prossima scadenza",
       "noUpcoming": "Nessuna in arrivo",
-      "soonTitle": "In scadenza entro {days} giorni",
+      "soonTitle": "In scadenza entro {days, plural, one {# giorno} other {# giorni}}",
       "today": "Scade oggi",
       "inDays": "{days, plural, one {tra # giorno} other {tra # giorni}}",
       "expiredAgo": "{days, plural, one {scaduta da # giorno} other {scaduta da # giorni}}",

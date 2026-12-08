@@ -125,7 +125,7 @@
       "positions": "{count, plural, one {# Position} other {# Positionen}}",
       "nextTitle": "Nächster Verfall",
       "noUpcoming": "Keiner anstehend",
-      "soonTitle": "Verfall innerhalb von {days} Tagen",
+      "soonTitle": "Verfall innerhalb von {days, plural, one {# Tag} other {# Tagen}}",
       "today": "Verfällt heute",
       "inDays": "{days, plural, one {in # Tag} other {in # Tagen}}",
       "expiredAgo": "{days, plural, one {vor # Tag verfallen} other {vor # Tagen verfallen}}",

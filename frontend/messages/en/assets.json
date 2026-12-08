@@ -125,7 +125,7 @@
       "positions": "{count, plural, one {# position} other {# positions}}",
       "nextTitle": "Next expiry",
       "noUpcoming": "None upcoming",
-      "soonTitle": "Expiring within {days} days",
+      "soonTitle": "Expiring within {days, plural, one {# day} other {# days}}",
       "today": "Expires today",
       "inDays": "{days, plural, one {in # day} other {in # days}}",
       "expiredAgo": "{days, plural, one {expired # day ago} other {expired # days ago}}",

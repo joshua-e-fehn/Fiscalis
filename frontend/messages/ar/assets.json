@@ -125,7 +125,7 @@
       "positions": "{count, plural, zero {لا مراكز} one {مركز واحد} two {مركزان} few {# مراكز} many {# مركزًا} other {# مركز}}",
       "nextTitle": "أقرب استحقاق",
       "noUpcoming": "لا استحقاقات قادمة",
-      "soonTitle": "تستحق خلال {days} يومًا",
+      "soonTitle": "تستحق خلال {days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
       "today": "يستحق اليوم",
       "inDays": "{days, plural, zero {خلال # يوم} one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
       "expiredAgo": "{days, plural, zero {انتهى منذ # يوم} one {انتهى منذ يوم واحد} two {انتهى منذ يومين} few {انتهى منذ # أيام} many {انتهى منذ # يومًا} other {انتهى منذ # يوم}}",

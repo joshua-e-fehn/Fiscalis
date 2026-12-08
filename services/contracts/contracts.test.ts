@@ -10,6 +10,7 @@ import {
   extractSepaIdentifiers,
   holidayRegionForCurrency,
   isBankHoliday,
+  needsDisplayNameCleanup,
   normalizeDescriptor,
   parseMerchantEnrichmentResponse,
   redactMerchantLabel,
@@ -595,16 +596,27 @@ describe("Phase 2 — Merge & Loan-link suggestions, deadlines & LLM parser", ()
     expect(notif?.dedupeKey).toContain("14d");
   });
 
+  it("flags messy bank descriptors for LLM cleanup while leaving clean brand names alone", () => {
+    expect(needsDisplayNameCleanup("Anthropic..claude.sub Dublin.")).toBe(true);
+    expect(needsDisplayNameCleanup("Openai..chatgpt.subscr Dublin")).toBe(true);
+    expect(needsDisplayNameCleanup("OpenAI Ireland Limited")).toBe(true);
+    expect(needsDisplayNameCleanup("NETFLIX.COM")).toBe(true);
+    expect(needsDisplayNameCleanup("Vercel")).toBe(false);
+    expect(needsDisplayNameCleanup("Spotify")).toBe(false);
+    expect(needsDisplayNameCleanup("Anthropic Claude")).toBe(false);
+  });
+
   it("redacts PII from merchant labels, uses opaque IDs, and parses strict LLM JSON output", () => {
     expect(
       redactMerchantLabel("allianz user@test.de DE89370400440532013000 987654"),
     ).toBe("allianz");
     const rawKey = "tok:hetzner user@test.de DE89370400440532013000";
     const { messages, keyById } = buildMerchantEnrichmentMessages([rawKey]);
-    expect(messages).toHaveLength(2);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].role).toBe("user");
     // Raw key / PII must never appear in the outbound LLM payload
-    expect(messages[1].content).not.toContain("user@test.de");
-    expect(messages[1].content).not.toContain("DE89370400440532013000");
+    expect(messages[0].content).not.toContain("user@test.de");
+    expect(messages[0].content).not.toContain("DE89370400440532013000");
     expect(keyById).toEqual({ m0: rawKey });
 
     const parsed = parseMerchantEnrichmentResponse(

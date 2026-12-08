@@ -12,18 +12,20 @@
  */
 
 import { v } from "convex/values";
-import { mutation, query, type MutationCtx } from "./_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { getOwnedDoc, getUserId, requireUserId } from "./lib/auth";
 import { userError } from "./lib/userError";
 import { ensureSyncTarget } from "./lib/syncTargets";
 import { manualAssetFields } from "./lib/manualAssetValidators";
 import { scheduleSnapshot } from "./portfolioSnapshots";
+import { loadToBaseOn } from "./lib/netWorth";
 import {
   cleanAttributes,
   manualAssetCurrency,
   normalizeValuations,
   validateManualAsset,
+  valuationSteps,
   type ManualAssetInput,
 } from "../../services/portfolio/manualAssets";
 
@@ -75,6 +77,53 @@ export const get = query({
     const userId = await getUserId(ctx);
     if (!userId) return null;
     return await getOwnedDoc(ctx, userId, assetId);
+  },
+});
+
+/**
+ * The valuation history of a user's manual assets in one subcategory, for
+ * the Activity tab of a manual subcategory page (ENG-349): per asset its
+ * valuations newest first, each with the change since the previous one,
+ * in the asset's currency and in EUR at the rate of the valuation's date
+ * (lib/netWorth.ts loadToBaseOn). Read by valuationHistory and, per
+ * sharing member, teamViews.getManualValuationHistory.
+ */
+export async function valuationHistoryView(
+  ctx: QueryCtx,
+  userId: string,
+  category: string,
+  subcategory: string,
+) {
+  const assets = await ctx.db
+    .query("manualAssets")
+    .withIndex("by_subcategory", (q) =>
+      q.eq("userId", userId).eq("category", category).eq("subcategory", subcategory),
+    )
+    .collect();
+  const toBaseOn = await loadToBaseOn(
+    ctx,
+    assets.flatMap((a) => a.valuations.map((v) => ({ date: v.date, currency: a.currency }))),
+  );
+  return assets.map((asset) => ({
+    assetId: asset._id,
+    name: asset.name,
+    currency: asset.currency,
+    valuations: valuationSteps(asset.valuations).map((step) => ({
+      ...step,
+      valueBase: toBaseOn(step.value, asset.currency, step.date),
+      changeBase:
+        step.change === null ? null : toBaseOn(step.change, asset.currency, step.date),
+    })),
+  }));
+}
+
+/** The user's valuationHistoryView of a subcategory; empty when signed out. */
+export const valuationHistory = query({
+  args: { category: v.string(), subcategory: v.string() },
+  handler: async (ctx, { category, subcategory }) => {
+    const userId = await getUserId(ctx);
+    if (!userId) return [];
+    return await valuationHistoryView(ctx, userId, category, subcategory);
   },
 });
 

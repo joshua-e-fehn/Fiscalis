@@ -261,7 +261,20 @@
     "historyRelink": {
       "title": "Alargar o histórico de transações para 2 anos",
       "description": "Volta a associar este banco para importar até 24 meses de histórico e detetar contratos trimestrais e anuais. A tua ligação atual será substituída automaticamente.",
-      "action": "Voltar a associar"
+      "action": "Voltar a associar",
+      "modalTitle": "Alargar histórico bancário para 24 meses",
+      "modalDescription": "Estas ligações bancárias foram associadas antes de o histórico de 24 meses ser ativado. Volte a ligar cada uma abaixo para importar até 2 anos de histórico e detetar automaticamente contratos trimestrais e anuais.",
+      "remainingProgress": "Faltam {remaining} de {total} ligação(ões) bancária(s) afetada(s)",
+      "allDoneProgress": "Todas as {count} ligação(ões) bancária(s) atualizadas",
+      "defaultBankName": "Ligação bancária",
+      "historySince": "Histórico desde {date} · precisa de atualização para 24 meses",
+      "limitedHistory": "Histórico limitado (~90 dias) · precisa de atualização para 24 meses",
+      "upgradedSyncing": "Atualizado · a importar até 24 meses de histórico",
+      "upgradedBadge": "Atualizado",
+      "later": "Lembrar mais tarde",
+      "done": "Concluído",
+      "bannerNotice": "{count} ligação(ões) bancária(s) ainda têm histórico limitado. Volte a ligá-las para desbloquear até 24 meses na deteção de contratos trimestrais e anuais.",
+      "openModalAction": "Alargar histórico bancário"
     }
   },
   "brokers": {

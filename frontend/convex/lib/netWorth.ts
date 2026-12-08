@@ -525,21 +525,19 @@ export async function loadHoldings(
 }
 
 /**
- * The securities a bank depot holds, derived from its trades: those
- * imported from the bank's export (depotTrades.ts), and those Plaid
- * delivered (plaidTransactions tagged with securityIsin,
- * services/banking/securityTrades.ts), one per settlement reference. Each is valued at the stored Yahoo
- * price of its ISIN (actions/securityPrices.ts) and counted at cost,
- * without P/L, when there is no price from the last LISTING_MAX_AGE_MS.
- * A trade Plaid lists twice (pending, then posted) counts once, by the
- * bank's settlement reference.
+ * The securities trades settled on a user's bank depots: those imported
+ * from the bank's export (depotTrades.ts), and those Plaid delivered
+ * (plaidTransactions tagged with securityIsin,
+ * services/banking/securityTrades.ts), one per settlement reference. The
+ * bank's own export wins over a Plaid row of the same settlement, and a
+ * trade Plaid lists twice (pending, then posted) counts once, the posted
+ * copy. Read by the depot holdings (loadDepotHoldings) and the equities
+ * activity (lib/equityActivity.ts).
  */
-async function loadDepotHoldings(
+export async function loadSettledDepotTrades(
   ctx: QueryCtx,
   userId: string,
-  now: number,
-  toBaseAmount: ToBaseAmount,
-): Promise<LoadedHolding[]> {
+): Promise<(SettledSecurityTrade & { pending: boolean })[]> {
   const [rows, imported] = await Promise.all([
     ctx.db
       .query("plaidTransactions")
@@ -553,7 +551,6 @@ async function loadDepotHoldings(
       .collect(),
   ]);
   if (rows.length === 0 && imported.length === 0) return [];
-  // The bank's own export wins over a Plaid row of the same settlement
   const byReference = new Map<string, SettledSecurityTrade & { pending: boolean }>();
   for (const trade of imported) {
     byReference.set(`${trade.depot}:${trade.reference}`, {
@@ -583,9 +580,26 @@ async function loadDepotHoldings(
       pending: row.pending,
     });
   }
+  return [...byReference.values()];
+}
+
+/**
+ * The securities a bank depot holds, derived from its settled trades
+ * (loadSettledDepotTrades). Each is valued at the stored Yahoo
+ * price of its ISIN (actions/securityPrices.ts) and counted at cost,
+ * without P/L, when there is no price from the last LISTING_MAX_AGE_MS.
+ */
+async function loadDepotHoldings(
+  ctx: QueryCtx,
+  userId: string,
+  now: number,
+  toBaseAmount: ToBaseAmount,
+): Promise<LoadedHolding[]> {
+  const trades = await loadSettledDepotTrades(ctx, userId);
+  if (trades.length === 0) return [];
 
   const holdings: LoadedHolding[] = [];
-  for (const position of depotPositions([...byReference.values()])) {
+  for (const position of depotPositions(trades)) {
     const stored = await ctx.db
       .query("assetPrices")
       .withIndex("by_provider_symbol", (q) =>
@@ -642,7 +656,7 @@ async function loadDepotHoldings(
  * the mirror's history takes its earliest rate). A date or currency not
  * among `dated` converts only from EUR; null otherwise.
  */
-async function loadToBaseOn(
+export async function loadToBaseOn(
   ctx: QueryCtx,
   dated: readonly { date: string; currency: string }[],
 ): Promise<ToBaseOn> {

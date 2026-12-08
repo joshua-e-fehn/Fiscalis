@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { BanksCard } from "@/components/atomic/organisms/banksCard";
 import { DepotImportCard } from "@/components/atomic/organisms/depotImportCard";
+import { HistoryRelinkModal } from "@/components/atomic/organisms/historyRelinkModal";
 import { PaypalCard } from "@/components/atomic/organisms/paypalCard";
 import { PlaidLinkButton } from "@/components/atomic/atoms/plaidLinkButton";
 import { PageHeader } from "@/components/atomic/molecules/investments";
@@ -169,6 +170,9 @@ export default function BankingPage() {
 
       {/* DKB depot trades, which Plaid does not deliver (ENG-267) */}
       {hasAccounts && <DepotImportCard />}
+
+      {/* Auto-prompt legacy Plaid connections to upgrade to 24-month history */}
+      <HistoryRelinkModal />
     </div>
   );
 }

@@ -187,6 +187,29 @@ export function latestValuation(
   return latest;
 }
 
+/** A valuation with the change since the one before it. */
+export interface ValuationStep extends ManualValuation {
+  /** value − the previous valuation's; null for the first */
+  change: number | null;
+}
+
+/**
+ * The history of an asset's valuations, newest first, each with its
+ * change since the previous one (by date, normalizeValuations): what the
+ * Activity tab of a manual subcategory lists (ENG-349).
+ */
+export function valuationSteps(
+  valuations: readonly ManualValuation[],
+): ValuationStep[] {
+  const ordered = normalizeValuations(valuations);
+  return ordered
+    .map((v, i) => ({
+      ...v,
+      change: i === 0 ? null : v.value - ordered[i - 1].value,
+    }))
+    .reverse();
+}
+
 /** The fields of a stored manual asset this module reads. */
 export interface ManualAssetLike {
   currency: string;

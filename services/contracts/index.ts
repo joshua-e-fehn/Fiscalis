@@ -17,6 +17,7 @@ import {
   rollToBusinessDay,
 } from "./calendar";
 import { preprocessTransactions, type CanonicalTxn } from "./preprocess";
+import type { ContractLearningContext } from "./learning";
 import {
   evaluateSingleAnnualCandidate,
   inferLifecycleState,
@@ -40,6 +41,7 @@ export * from "./types";
 export * from "./suggestions";
 export * from "./events";
 export * from "./merchantEnrichment";
+export * from "./learning";
 export {
   bankHolidaysForYear,
   easterSunday,
@@ -76,6 +78,8 @@ export function detectContracts(params: {
   /** Explicit reference date (YYYY-MM-DD) for deterministic lifecycle evaluation */
   asOfIso: string;
   config?: Partial<DetectionConfig>;
+  /** Optional closed-loop learning snapshot (Tier 1 user feedback + Tier 2 global priors) */
+  learning?: ContractLearningContext;
 }): DetectionResult {
   const config: DetectionConfig = {
     ...DEFAULT_DETECTION_CONFIG,
@@ -96,6 +100,12 @@ export function detectContracts(params: {
       .filter((r) => r.kind === "dismiss")
       .flatMap((r) => r.merchantKeys),
   );
+  // Reserve transactions explicitly pinned by a split rule so other candidate streams cannot steal them
+  const pinnedSplitTxnKeys = new Set<string>(
+    rules
+      .filter((r) => r.kind === "split" && r.pinnedTxnKeys?.length)
+      .flatMap((r) => r.pinnedTxnKeys ?? []),
+  );
 
   const sourceHealthById = new Map<string, ContractSourceHealth>();
   for (const h of params.sourceHealth ?? []) {
@@ -103,7 +113,11 @@ export function detectContracts(params: {
   }
 
   // Stage 0 & 1: Preprocess, dedup, filter, normalize & fuzzy-merge
-  const canonical = preprocessTransactions(params.transactions, mergeGroups);
+  const eligibleTxns =
+    pinnedSplitTxnKeys.size > 0
+      ? params.transactions.filter((t) => !pinnedSplitTxnKeys.has(t.txnKey))
+      : params.transactions;
+  const canonical = preprocessTransactions(eligibleTxns, mergeGroups);
 
   // Group by (canonicalMerchantKey, direction, currency)
   const groups = new Map<string, CanonicalTxn[]>();
@@ -187,7 +201,16 @@ export function detectContracts(params: {
       // Stage 4: Decoupled amount & step-change modeling
       const amount = analyzeAmounts(matchedCharges, currency);
 
-      // Stage 5: Calibrated scoring & tiering
+      // Identify existing contract (if any) so Tier 1 learning excludes self-voting
+      const streamKeys = matchedCharges.map((c) => c.txnKey);
+      const matchedExistingForSelfExclusion = (params.existingContracts ?? []).find(
+        (ex) =>
+          ex.direction === direction &&
+          (txnJaccard(streamKeys, ex.txnKeys) >= 0.5 ||
+            (ex.merchantKey === merchantKey && ex.cadence === cadenceFit.cadence)),
+      );
+
+      // Stage 5: Calibrated scoring & tiering (with optional closed-loop learning)
       const score = scoreStream({
         txns: stream.txns,
         matchedCharges,
@@ -195,6 +218,10 @@ export function detectContracts(params: {
         cadenceFit,
         amount,
         config,
+        merchantKey,
+        learning: params.learning,
+        asOfMs,
+        existingContractId: matchedExistingForSelfExclusion?.id,
       });
 
       if (score.confidenceTier === "low") continue;
@@ -267,6 +294,8 @@ export function detectContracts(params: {
         occurrenceCount: matchedCharges.length,
         lifecycleState,
         confidence: score.confidence,
+        baseConfidence: score.baseConfidence,
+        learnedAdjustment: score.learnedAdjustment,
         confidenceTier: score.confidenceTier,
         confidenceReasons: score.confidenceReasons,
         sourceConnectionIds,

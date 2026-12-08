@@ -261,7 +261,20 @@
     "historyRelink": {
       "title": "Extend transaction history to 2 years",
       "description": "Re-link this bank to import up to 24 months of history for quarterly and annual contract detection. Your existing connection will be replaced automatically.",
-      "action": "Re-link bank"
+      "action": "Re-link bank",
+      "modalTitle": "Upgrade bank history to 24 months",
+      "modalDescription": "These bank connections were linked before 24-month transaction history was enabled. Re-link each one below to import up to 2 years of history so quarterly and annual contracts are detected automatically.",
+      "remainingProgress": "{remaining} of {total} affected bank connection(s) remaining",
+      "allDoneProgress": "All {count} bank connection(s) upgraded",
+      "defaultBankName": "Bank connection",
+      "historySince": "History since {date} · needs 24-month upgrade",
+      "limitedHistory": "Limited history (~90 days) · needs 24-month upgrade",
+      "upgradedSyncing": "Upgraded · importing up to 24 months of history",
+      "upgradedBadge": "Upgraded",
+      "later": "Remind me later",
+      "done": "Done",
+      "bannerNotice": "{count} bank connection(s) still have limited transaction history. Re-link them to unlock up to 24 months for quarterly and annual contract detection.",
+      "openModalAction": "Upgrade bank history"
     }
   },
   "brokers": {

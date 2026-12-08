@@ -12,6 +12,7 @@
  */
 
 import { isolateLtr } from "@/../services/i18n/bidi";
+import { inMajorUnits } from "@/../services/finance/currency";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 
 /**
@@ -113,6 +114,8 @@ function resolveSuffix(currency: string): string {
  * Format a number as currency, the symbol after the amount: "-15'795.87€".
  * Takes a display currency or a stored ISO code ("EUR", "GBP"): "1'234.00£";
  * only codes with no known symbol are written as a code ("1'234.00 SEK").
+ * A minor-unit quote code is shown in its major unit: 1'250 "GBp" (pence)
+ * is "12.50£", never "1'250.00£" (currency.ts inMajorUnits).
  * `fractionDigits` (default 2) sets the decimals, e.g. 0 for whole-unit
  * axis labels and summaries ("84'998€"); it is ignored when `compact`.
  */
@@ -123,7 +126,9 @@ export function formatCurrency(
 ): string {
   const { compact = false, showSign = false, fractionDigits = 2 } =
     options ?? {};
-  const suffix = resolveSuffix(currency);
+  const major = inMajorUnits(value, currency);
+  value = major.amount;
+  const suffix = resolveSuffix(major.currency);
 
   const formatted = compact
     ? formatCompactAmount(Math.abs(value), suffix)

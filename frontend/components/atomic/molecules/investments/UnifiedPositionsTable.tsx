@@ -52,9 +52,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { InvestmentCurrency } from "@/lib/types/investments";
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
 import { isolateLtr } from "@/../services/i18n/bidi";
+import { inMajorUnits } from "@/../services/finance/currency";
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -653,12 +653,11 @@ export function UnifiedPositionsTable({
                           className="ms-1"
                         />
                       )}
-                      {position.currency !== currency.toUpperCase() && (
+                      {inMajorUnits(0, position.currency).currency !==
+                        currency.toUpperCase() && (
                         <div className="text-xs text-muted-foreground">
-                          {formatCurrency(
-                            position.marketValue,
-                            position.currency.toLowerCase() as InvestmentCurrency,
-                          )}
+                          {/* As stored: "GBp" pence are shown in pounds */}
+                          {formatCurrency(position.marketValue, position.currency)}
                         </div>
                       )}
                     </TableCell>

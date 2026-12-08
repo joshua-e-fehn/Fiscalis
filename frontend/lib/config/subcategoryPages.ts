@@ -94,14 +94,8 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
   { type: "category-share" },
 ];
 
-const SYNCED_TABS = ["overview", "holdings", "activity"] as const;
-/** Synced, with the type's own analysis tab (`typeTab`) */
-const SYNCED_TABS_WITH_ANALYSIS = [
-  "overview",
-  "holdings",
-  "activity",
-  "analysis",
-] as const;
+/** Every page's tabs, ending with its type's own tab (`typeTab`) */
+const PAGE_TABS = ["overview", "holdings", "activity", "analysis"] as const;
 
 /**
  * Synced positions: partial P/L, prices that stopped updating, a manual
@@ -130,7 +124,7 @@ export const equitiesSubcategoryPages: {
   stocks: {
     category: "equities",
     slug: "stocks",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "concentration",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -141,7 +135,7 @@ export const equitiesSubcategoryPages: {
   etfs: {
     category: "equities",
     slug: "etfs",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -152,7 +146,7 @@ export const equitiesSubcategoryPages: {
   funds: {
     category: "equities",
     slug: "funds",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -163,7 +157,7 @@ export const equitiesSubcategoryPages: {
   options: {
     category: "equities",
     slug: "options",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "expiry",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
@@ -174,7 +168,7 @@ export const equitiesSubcategoryPages: {
   private: {
     category: "equities",
     slug: "private",
-    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    tabs: PAGE_TABS,
     typeTab: "capital",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",

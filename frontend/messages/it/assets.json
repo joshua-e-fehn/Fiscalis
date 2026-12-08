@@ -30,11 +30,12 @@
     "tabs": {
       "overview": "Panoramica",
       "holdings": "Posizioni",
-      "capital": "Capitale"
+      "activity": "Attività"
     },
     "emptyBroker": "Collega un broker per vedere qui queste posizioni.",
     "emptyManual": "Aggiungi un bene per seguirlo qui. Conta nel tuo patrimonio netto alla sua ultima valutazione.",
     "capital": {
+      "tab": "Capitale",
       "empty": "Aggiungi un investimento di private equity per vederne qui il conto capitale: versamenti, distribuzioni, TVPI, DPI, IRR e curva a J.",
       "investment": "Investimento",
       "allInvestments": "Tutti gli investimenti",
@@ -115,6 +116,78 @@
           "valuations": "Il valore netto a ogni valutazione rispetto al capitale versato."
         }
       }
+    },
+    "activity": {
+      "summary": {
+        "bought": "Acquistato",
+        "sold": "Venduto",
+        "dividends": "Dividendi",
+        "fees": "Commissioni",
+        "count": "{count, plural, one {# transazione} other {# transazioni}}",
+        "countWithLeftOut": "{count, plural, one {# transazione} other {# transazioni}} · {leftOut} senza tasso di cambio",
+        "feesNote": "Addebiti di commissioni e commissioni sulle operazioni"
+      },
+      "types": {
+        "buy": "Acquisto",
+        "sell": "Vendita",
+        "dividend": "Dividendo",
+        "fee": "Commissione",
+        "interest": "Interessi",
+        "transfer": "Trasferimento",
+        "other": "Altro"
+      },
+      "allTypes": "Tutti i tipi",
+      "noMatch": "Nessuna attività corrisponde alla tua ricerca.",
+      "dateUnknown": "Data sconosciuta",
+      "searchTransactions": "Cerca per nome, simbolo o ISIN",
+      "searchValuations": "Cerca per nome del bene",
+      "emptyTransactions": "Ancora nessuna transazione. Acquisti, dividendi e commissioni dei broker collegati, di Bitpanda e dei depositi bancari importati appariranno qui dopo la sincronizzazione.",
+      "emptyValuations": "Ancora nessuna valutazione. Aggiungi un bene o registra una nuova valutazione per costruirne qui lo storico.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Nessun tasso di cambio per questa data",
+      "fee": "Commissione {amount}",
+      "valuation": "Valutazione",
+      "firstValuation": "Prima valutazione"
+    },
+    "concentration": {
+      "tab": "Concentrazione",
+      "warningTitle": "Posizione concentrata",
+      "warning": "{name} rappresenta il {share} di questa sottocategoria, oltre la soglia indicativa del {threshold} per una singola posizione.",
+      "effectiveTitle": "Posizioni effettive",
+      "effectiveCaption": "Diversificato quanto questo numero di posizioni uguali, su {count, plural, one {# posizione} other {# posizioni}}",
+      "largestTitle": "Posizione più grande",
+      "topTitle": "Quota delle prime {count}",
+      "topCaption": "Peso complessivo delle posizioni più grandi",
+      "weightsTitle": "Pesi delle posizioni",
+      "weightsDescription": "Quota di ogni posizione nella sottocategoria, dalla più grande. I pesi oltre il {threshold} sono evidenziati.",
+      "excluded": "{count, plural, one {# posizione senza valore positivo (ad es. una posizione corta) non è ponderata.} other {# posizioni senza valore positivo (ad es. posizioni corte) non sono ponderate.}}"
+    },
+    "expiry": {
+      "tab": "Scadenzario",
+      "totalTitle": "Valore delle opzioni",
+      "positions": "{count, plural, one {# posizione} other {# posizioni}}",
+      "nextTitle": "Prossima scadenza",
+      "noUpcoming": "Nessuna in arrivo",
+      "soonTitle": "In scadenza entro {days} giorni",
+      "today": "Scade oggi",
+      "inDays": "{days, plural, one {tra # giorno} other {tra # giorni}}",
+      "expiredAgo": "{days, plural, one {scaduta da # giorno} other {scaduta da # giorni}}",
+      "soonBadge": "In scadenza",
+      "expiredBadge": "Scaduta",
+      "unknownExpiry": "Scadenza sconosciuta",
+      "unknownHint": "Non è stato possibile leggere il simbolo di questi contratti, quindi scadenza, tipo e strike sono sconosciuti.",
+      "columns": {
+        "underlying": "Sottostante",
+        "right": "Tipo",
+        "strike": "Strike",
+        "side": "Posizione",
+        "contracts": "Contratti",
+        "value": "Valore"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Lunga",
+      "short": "Corta"
     }
   },
   "realEstate": {

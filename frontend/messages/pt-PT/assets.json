@@ -30,11 +30,12 @@
     "tabs": {
       "overview": "Resumo",
       "holdings": "Posições",
-      "capital": "Capital"
+      "activity": "Atividade"
     },
     "emptyBroker": "Liga uma corretora para veres aqui estas posições.",
     "emptyManual": "Adiciona um ativo para o acompanhares aqui. Conta para o teu património líquido pela avaliação mais recente.",
     "capital": {
+      "tab": "Capital",
       "empty": "Adiciona um investimento de private equity para veres aqui a sua conta de capital: realizações, distribuições, TVPI, DPI, TIR e curva J.",
       "investment": "Investimento",
       "allInvestments": "Todos os investimentos",
@@ -115,6 +116,78 @@
           "valuations": "O valor líquido em cada avaliação face ao capital realizado."
         }
       }
+    },
+    "activity": {
+      "summary": {
+        "bought": "Comprado",
+        "sold": "Vendido",
+        "dividends": "Dividendos",
+        "fees": "Comissões",
+        "count": "{count, plural, one {# transação} other {# transações}}",
+        "countWithLeftOut": "{count, plural, one {# transação} other {# transações}} · {leftOut} sem taxa de câmbio",
+        "feesNote": "Lançamentos de comissões e comissões sobre operações"
+      },
+      "types": {
+        "buy": "Compra",
+        "sell": "Venda",
+        "dividend": "Dividendo",
+        "fee": "Comissão",
+        "interest": "Juros",
+        "transfer": "Transferência",
+        "other": "Outro"
+      },
+      "allTypes": "Todos os tipos",
+      "noMatch": "Nenhuma atividade corresponde à sua pesquisa.",
+      "dateUnknown": "Data desconhecida",
+      "searchTransactions": "Pesquisar por nome, símbolo ou ISIN",
+      "searchValuations": "Pesquisar por nome do ativo",
+      "emptyTransactions": "Ainda não há transações. As compras, dividendos e comissões das suas corretoras ligadas, da Bitpanda e dos depósitos bancários importados aparecem aqui após a sincronização.",
+      "emptyValuations": "Ainda não há avaliações. Adicione um ativo ou registe uma nova avaliação para construir aqui o seu histórico.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Sem taxa de câmbio para esta data",
+      "fee": "Comissão {amount}",
+      "valuation": "Avaliação",
+      "firstValuation": "Primeira avaliação"
+    },
+    "concentration": {
+      "tab": "Concentração",
+      "warningTitle": "Posição concentrada",
+      "warning": "{name} representa {share} desta subcategoria, acima da referência de {threshold} para uma única posição.",
+      "effectiveTitle": "Posições efetivas",
+      "effectiveCaption": "Tão diversificado como este número de posições iguais, de {count, plural, one {# posição} other {# posições}}",
+      "largestTitle": "Maior posição",
+      "topTitle": "Peso das {count} maiores",
+      "topCaption": "Peso conjunto das maiores posições",
+      "weightsTitle": "Pesos das posições",
+      "weightsDescription": "Peso de cada posição na subcategoria, da maior para a menor. Os pesos acima de {threshold} estão destacados.",
+      "excluded": "{count, plural, one {# posição sem valor positivo (p. ex. uma posição curta) não é ponderada.} other {# posições sem valor positivo (p. ex. posições curtas) não são ponderadas.}}"
+    },
+    "expiry": {
+      "tab": "Escalonamento de vencimentos",
+      "totalTitle": "Valor das opções",
+      "positions": "{count, plural, one {# posição} other {# posições}}",
+      "nextTitle": "Próximo vencimento",
+      "noUpcoming": "Nenhum próximo",
+      "soonTitle": "Vencem dentro de {days} dias",
+      "today": "Vence hoje",
+      "inDays": "{days, plural, one {dentro de # dia} other {dentro de # dias}}",
+      "expiredAgo": "{days, plural, one {venceu há # dia} other {venceu há # dias}}",
+      "soonBadge": "Vence em breve",
+      "expiredBadge": "Vencida",
+      "unknownExpiry": "Vencimento desconhecido",
+      "unknownHint": "Não foi possível ler o símbolo destes contratos, por isso o vencimento, o tipo e o preço de exercício são desconhecidos.",
+      "columns": {
+        "underlying": "Ativo subjacente",
+        "right": "Tipo",
+        "strike": "Preço de exercício",
+        "side": "Posição",
+        "contracts": "Contratos",
+        "value": "Valor"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Longa",
+      "short": "Curta"
     }
   },
   "realEstate": {

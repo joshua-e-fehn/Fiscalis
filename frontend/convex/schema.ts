@@ -1632,6 +1632,8 @@ export default defineSchema({
 		occurrenceCount: v.number(),
 		lifecycleState: contractLifecycleStateValidator,
 		confidence: v.number(),
+		baseConfidence: v.optional(v.number()),
+		learnedAdjustment: v.optional(v.number()),
 		confidenceTier: contractConfidenceTierValidator,
 		confidenceReasons: v.array(v.string()),
 		userStatus: contractUserStatusValidator,
@@ -1665,6 +1667,7 @@ export default defineSchema({
 		kind: contractRuleKindValidator,
 		merchantKeys: v.array(v.string()),
 		targetContractId: v.optional(v.id("contracts")),
+		pinnedTxnKeys: v.optional(v.array(v.string())),
 		createdAt: v.number(),
 	})
 		.index("by_user", ["userId"])
@@ -1683,19 +1686,49 @@ export default defineSchema({
 		detectedCount: v.optional(v.number()),
 	}).index("by_user", ["userId"]),
 
-	// Calibration telemetry logged on Confirm / Dismiss (no raw descriptors or amounts)
+	// Closed-loop learning & calibration telemetry (zero raw descriptors or amounts; GDPR-purged via by_user)
 	contractFeedback: defineTable({
 		userId: v.string(),
 		contractId: v.id("contracts"),
-		outcome: v.union(v.literal("confirm"), v.literal("dismiss")),
+		outcome: v.union(
+			v.literal("confirm"),
+			v.literal("dismiss"),
+			v.literal("restore"),
+			v.literal("merge"),
+			v.literal("split"),
+			v.literal("override"),
+			v.literal("cancel"),
+		),
+		merchantKey: v.optional(v.string()),
+		globalKey: v.optional(v.string()),
+		direction: v.optional(contractDirectionValidator),
+		category: v.optional(contractCategoryValidator),
 		confidence: v.number(),
+		baseConfidence: v.optional(v.number()),
 		confidenceTier: contractConfidenceTierValidator,
 		occurrenceCount: v.number(),
 		cadence: contractCadenceValidator,
 		amountModel: contractAmountModelValidator,
 		reasons: v.array(v.string()),
+		overrideCategory: v.optional(contractCategoryValidator),
+		overrideCadence: v.optional(contractCadenceValidator),
 		createdAt: v.number(),
-	}).index("by_user", ["userId"]),
+	})
+		.index("by_user", ["userId"])
+		.index("by_global_key", ["globalKey"]),
+
+	// Anonymized cross-user merchant priors (zero userId, zero PII, k >= 5 distinct users)
+	merchantPriors: defineTable({
+		globalKey: v.string(),
+		direction: contractDirectionValidator,
+		distinctUsers: v.number(),
+		n: v.number(),
+		confirm: v.number(),
+		expected: v.number(),
+		consensusCategory: v.optional(contractCategoryValidator),
+		consensusCadence: v.optional(contractCadenceValidator),
+		computedAt: v.number(),
+	}).index("by_key", ["globalKey", "direction"]),
 
 	// Global anonymized LLM merchant cache (zero userId, zero PII, zero amounts)
 	merchantKnowledge: defineTable({

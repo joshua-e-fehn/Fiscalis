@@ -165,7 +165,7 @@ interface CostBook {
  * Time of a trade in ms. Stored dates are ISO 8601, or epoch seconds (or
  * ms) as a string when the provider sent a unix time; unknown is 0.
  */
-function tradeTime(date: string): number {
+export function tradeTime(date: string): number {
   if (/^\d+(\.\d+)?$/.test(date.trim())) {
     const n = Number(date);
     return n < 1e12 ? n * 1000 : n;

@@ -26,6 +26,10 @@ interface PlaidLinkButtonProps {
   size?: "default" | "sm" | "lg" | "icon";
   /** Existing Plaid itemId to replace (history re-link flow) */
   replacingItemId?: string;
+  /** Optional callback invoked after token exchange succeeds */
+  onConnected?: () => void;
+  /** Optional callback invoked when Plaid Link opens or closes */
+  onLinkOpenChange?: (open: boolean) => void;
 }
 
 export function PlaidLinkButton({
@@ -34,6 +38,8 @@ export function PlaidLinkButton({
   variant = "default",
   size = "default",
   replacingItemId,
+  onConnected,
+  onLinkOpenChange,
 }: PlaidLinkButtonProps = {}) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -78,7 +84,8 @@ export function PlaidLinkButton({
     setLinkOpen(false);
     setIsLoading(false);
     setToken(null);
-  }, []);
+    onLinkOpenChange?.(false);
+  }, [onLinkOpenChange]);
 
   // Success handler
   const onSuccess = useCallback(
@@ -94,6 +101,7 @@ export function PlaidLinkButton({
         // Show temporary success message
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 3000);
+        onConnected?.();
       } catch (error) {
         console.error("Error linking account", error);
         setErrorMessage(toErrorMessage(error));
@@ -101,7 +109,7 @@ export function PlaidLinkButton({
         resetStates();
       }
     },
-    [exchangeTokenHook, replacingItemId, resetStates, toErrorMessage],
+    [exchangeTokenHook, onConnected, replacingItemId, resetStates, toErrorMessage],
   );
 
   // Initialize Plaid Link
@@ -114,8 +122,11 @@ export function PlaidLinkButton({
 
   // Auto-open when ready
   useEffect(() => {
-    if (token && ready) open();
-  }, [token, ready, open]);
+    if (token && ready) {
+      onLinkOpenChange?.(true);
+      open();
+    }
+  }, [token, ready, open, onLinkOpenChange]);
 
   // Determine button state and text
   const accountsLoading = accounts === undefined;

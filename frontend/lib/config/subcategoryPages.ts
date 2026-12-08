@@ -18,11 +18,25 @@ import type {
 } from "@/lib/types/classification";
 
 /**
- * A tab of a subcategory page, in display order. "capital" is private
- * equity's capital account (ENG-352): paid-in, distributions, TVPI/DPI/
- * RVPI, IRR and the J-curve of the manual assets that record one.
+ * A tab of a subcategory page, in display order. "analysis" is the
+ * per-type tab: what it shows is the page's `typeTab`.
  */
-export type SubcategoryTabId = "overview" | "holdings" | "capital";
+export type SubcategoryTabId =
+  | "overview"
+  | "holdings"
+  | "activity"
+  | "analysis";
+
+/**
+ * What a type's own "analysis" tab shows (ENG-350): the concentration of
+ * a stock book, the expiry ladder of an options book, private equity's
+ * capital account (ENG-352: paid-in, distributions, TVPI/DPI/RVPI, IRR
+ * and the J-curve of the manual assets that record one). Each kind has its
+ * body, icon and label in SubcategoryPage's TYPE_TABS and its strings
+ * under assets.subcategoryPage.<kind>; a new kind is one more entry in
+ * each.
+ */
+export type SubcategoryTypeTab = "concentration" | "expiry" | "capital";
 
 /** What the allocation chart on the Overview tab splits the value by. */
 export type AllocationDimension = "position" | "provider";
@@ -33,16 +47,28 @@ export type AllocationDimension = "position" | "provider";
  */
 export type SubcategoryEntry = "broker" | "manual";
 
+/**
+ * What the Activity tab lists (ENG-349): the providers' transactions of
+ * the subcategory's securities (categories.getEquitiesTransactions), or
+ * the valuation history of its manual assets (manualAssets.valuationHistory),
+ * for a subcategory that has no transactions of its own.
+ */
+export type SubcategoryActivitySource = "transactions" | "valuations";
+
 export interface SubcategoryPageConfig<
   C extends PositionCategory = PositionCategory,
 > {
   category: C;
   slug: SubcategoryByCategory[C];
+  /** Include "analysis" only together with `typeTab` */
   tabs: readonly SubcategoryTabId[];
+  /** What the "analysis" tab shows; without one the page has none */
+  typeTab?: SubcategoryTypeTab;
   /** The Overview's KPI cards (InvestmentDashboardSection), three or four */
   kpis: readonly KPICardConfig[];
   allocationBy: AllocationDimension;
   entry: SubcategoryEntry;
+  activity: SubcategoryActivitySource;
 }
 
 /**
@@ -56,7 +82,14 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
   { type: "category-share" },
 ];
 
-const SYNCED_TABS = ["overview", "holdings"] as const;
+const SYNCED_TABS = ["overview", "holdings", "activity"] as const;
+/** Synced, with the type's own analysis tab (`typeTab`) */
+const SYNCED_TABS_WITH_ANALYSIS = [
+  "overview",
+  "holdings",
+  "activity",
+  "analysis",
+] as const;
 
 /** The equities subcategory pages, one per slug. */
 export const equitiesSubcategoryPages: {
@@ -67,10 +100,12 @@ export const equitiesSubcategoryPages: {
   stocks: {
     category: "equities",
     slug: "stocks",
-    tabs: SYNCED_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "concentration",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   etfs: {
     category: "equities",
@@ -79,6 +114,7 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   funds: {
     category: "equities",
@@ -87,22 +123,27 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   options: {
     category: "equities",
     slug: "options",
-    tabs: SYNCED_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "expiry",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
   },
   private: {
     category: "equities",
     slug: "private",
-    tabs: ["overview", "holdings", "capital"],
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "capital",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "manual",
+    activity: "valuations",
   },
 };
 

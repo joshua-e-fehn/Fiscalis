@@ -261,7 +261,20 @@
     "historyRelink": {
       "title": "将交易记录扩展至 2 年",
       "description": "重新关联此银行以导入最多 24 个月的历史记录，用于识别季度和年度合同。现有连接将自动替换。",
-      "action": "重新关联银行"
+      "action": "重新关联银行",
+      "modalTitle": "将银行交易历史升级至 24 个月",
+      "modalDescription": "以下银行连接在启用 24 个月历史记录前已绑定。请在下方重新连接每一项，以导入最多 2 年的交易历史，自动识别季度和年度合同。",
+      "remainingProgress": "剩余 {remaining} / {total} 个受影响的银行连接",
+      "allDoneProgress": "全部 {count} 个银行连接已升级",
+      "defaultBankName": "银行连接",
+      "historySince": "历史始于 {date} · 需要升级至 24 个月",
+      "limitedHistory": "历史受限（约 90 天）· 需要升级至 24 个月",
+      "upgradedSyncing": "已升级 · 正在导入最多 24 个月历史",
+      "upgradedBadge": "已升级",
+      "later": "稍后提醒",
+      "done": "完成",
+      "bannerNotice": "仍有 {count} 个银行连接的交易历史受限。重新连接它们可解锁最多 24 个月历史，以便识别季度和年度合同。",
+      "openModalAction": "升级银行历史"
     }
   },
   "brokers": {

@@ -98,6 +98,9 @@ import {
   useUpdateContractOverrides,
 } from "@/hooks/convex/contracts";
 import { useDisplayCurrency } from "@/hooks/convex/displayCurrency";
+import { usePlaidItems } from "@/hooks/convex/banking";
+import { HistoryRelinkModal } from "@/components/atomic/organisms/historyRelinkModal";
+import { needsHistoryRelink } from "@/../services/banking/transactionSync";
 import { formatCurrency } from "@/lib/utils/currency";
 import { computeCancellationDeadline } from "@/../services/contracts/events";
 import {
@@ -256,6 +259,19 @@ export default function ContractsPage() {
   const [selectedTxnIds, setSelectedTxnIds] = useState<
     Id<"contractTransactions">[]
   >([]);
+
+  const [relinkModalOpen, setRelinkModalOpen] = useState(false);
+  const plaidItems = usePlaidItems();
+  const affectedHistoryCount = useMemo(
+    () =>
+      (plaidItems ?? []).filter(
+        (item) =>
+          item.status !== "replaced" &&
+          needsHistoryRelink(item.transactionsDaysRequested),
+      ).length,
+    [plaidItems],
+  );
+  const tHistory = useTranslations("integrations.banking.historyRelink");
 
   // Manual create state
   const [newDirection, setNewDirection] = useState<ContractDirection>("expense");
@@ -715,15 +731,33 @@ export default function ContractsPage() {
       {!isLoading &&
         summary &&
         summary.hasBankOrPaypal &&
-        summary.historyDays > 0 &&
-        summary.historyDays < 90 && (
-          <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-sm dark:border-blue-900 dark:bg-blue-950/20">
-            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
-            <p className="text-muted-foreground">
-              {t("notices.shortHistory", { days: summary.historyDays })}
-            </p>
+        (affectedHistoryCount > 0 ||
+          (summary.historyDays > 0 && summary.historyDays < 90)) && (
+          <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-blue-900 dark:bg-blue-950/20">
+            <div className="flex items-start gap-2.5">
+              <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+              <p className="text-muted-foreground">
+                {affectedHistoryCount > 0
+                  ? tHistory("bannerNotice", { count: affectedHistoryCount })
+                  : t("notices.shortHistory", { days: summary.historyDays })}
+              </p>
+            </div>
+            {affectedHistoryCount > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setRelinkModalOpen(true)}
+              >
+                {tHistory("openModalAction")}
+              </Button>
+            )}
           </div>
         )}
+
+      <HistoryRelinkModal
+        open={relinkModalOpen}
+        onOpenChange={setRelinkModalOpen}
+      />
 
       {!isLoading && summary && summary.itemsNeedingReauth > 0 && (
         <div className="flex items-start justify-between gap-3 rounded-lg border border-yellow-200 bg-yellow-50/50 p-3 text-sm dark:border-yellow-900 dark:bg-yellow-950/20">

@@ -17,6 +17,7 @@ import {
   contractOverdueNotification,
   contractPriceChangeNotification,
   detectContracts,
+  needsDisplayNameCleanup,
   suggestContractMerges,
   suggestLoanLinks,
   type ContractInputTransaction,
@@ -1052,6 +1053,7 @@ export const detectForUser = internalMutation({
 
     const existingById = new Map(existingContracts.map((c) => [String(c._id), c]));
     const ambiguousKeysForLlm: string[] = [];
+    const labelsByKeyForLlm: Record<string, string> = {};
 
     for (const det of result.contracts) {
       const existing = det.existingId ? existingById.get(det.existingId) : undefined;
@@ -1062,19 +1064,27 @@ export const detectForUser = internalMutation({
         .query("merchantKnowledge")
         .withIndex("by_key", (q) => q.eq("normalizedKey", baseKey))
         .first();
-      const enrichedDisplayName =
-        cachedKnowledge && det.category === "other"
-          ? cachedKnowledge.canonicalName
-          : det.displayName;
+      const hasTrustedKnowledge =
+        cachedKnowledge !== null &&
+        cachedKnowledge.confidence >= 0.6 &&
+        cachedKnowledge.canonicalName.trim().length >= 2;
+      const enrichedDisplayName = hasTrustedKnowledge
+        ? cachedKnowledge.canonicalName.trim()
+        : det.displayName;
       const enrichedCategory =
-        cachedKnowledge && det.category === "other"
+        hasTrustedKnowledge && det.category === "other"
           ? cachedKnowledge.category
           : det.category;
       if (
         !cachedKnowledge &&
-        (det.confidenceTier === "review" || det.category === "other")
+        (det.confidenceTier === "review" ||
+          det.category === "other" ||
+          needsDisplayNameCleanup(det.displayName))
       ) {
         ambiguousKeysForLlm.push(baseKey);
+        if (!labelsByKeyForLlm[baseKey]) {
+          labelsByKeyForLlm[baseKey] = det.displayName;
+        }
       }
 
       let contractId: Doc<"contracts">["_id"];
@@ -1258,11 +1268,19 @@ export const detectForUser = internalMutation({
     }
 
     if (ambiguousKeysForLlm.length > 0) {
+      const uniqueKeys = [...new Set(ambiguousKeysForLlm)].slice(0, 20);
+      const labelsByKey: Record<string, string> = {};
+      for (const key of uniqueKeys) {
+        if (labelsByKeyForLlm[key]) {
+          labelsByKey[key] = labelsByKeyForLlm[key];
+        }
+      }
       await ctx.scheduler.runAfter(
         0,
         internal.actions.contracts.enrichAmbiguousMerchants,
         {
-          normalizedKeys: [...new Set(ambiguousKeysForLlm)].slice(0, 20),
+          normalizedKeys: uniqueKeys,
+          labelsByKey,
           userId: args.userId,
         },
       );

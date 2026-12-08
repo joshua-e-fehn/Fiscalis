@@ -10,6 +10,7 @@ import {
   extractSepaIdentifiers,
   holidayRegionForCurrency,
   isBankHoliday,
+  needsDisplayNameCleanup,
   normalizeDescriptor,
   parseMerchantEnrichmentResponse,
   redactMerchantLabel,
@@ -593,6 +594,16 @@ describe("Phase 2 — Merge & Loan-link suggestions, deadlines & LLM parser", ()
     });
     expect(notif?.message).toBe("contractCancellationDeadline");
     expect(notif?.dedupeKey).toContain("14d");
+  });
+
+  it("flags messy bank descriptors for LLM cleanup while leaving clean brand names alone", () => {
+    expect(needsDisplayNameCleanup("Anthropic..claude.sub Dublin.")).toBe(true);
+    expect(needsDisplayNameCleanup("Openai..chatgpt.subscr Dublin")).toBe(true);
+    expect(needsDisplayNameCleanup("OpenAI Ireland Limited")).toBe(true);
+    expect(needsDisplayNameCleanup("NETFLIX.COM")).toBe(true);
+    expect(needsDisplayNameCleanup("Vercel")).toBe(false);
+    expect(needsDisplayNameCleanup("Spotify")).toBe(false);
+    expect(needsDisplayNameCleanup("Anthropic Claude")).toBe(false);
   });
 
   it("redacts PII from merchant labels, uses opaque IDs, and parses strict LLM JSON output", () => {

@@ -152,7 +152,12 @@
       "missingCostBasisAll": "Aucun prix de revient n’est connu pour {count, plural, one {cette position} other {ces # positions}}, donc il n’y a pas encore de gain/perte à afficher.",
       "stalePrice": "Le cours de {count, plural, one {# position} other {# positions}} n’a pas été mis à jour depuis {days, plural, one {# jour} other {# jours}}. Vérifie la connexion.",
       "staleValuation": "{count, plural, one {# valorisation date} other {# valorisations datent}} de plus de {months, plural, one {# mois} other {# mois}}. Ajoute une valorisation à jour.",
-      "concentration": "{name} représente {share, number, percent} de cette sous-catégorie."
+      "concentration": "{name} représente {share, number, percent} de cette sous-catégorie.",
+      "optionsExpiring": "{count, plural, one {# contrat d’option arrive} other {# contrats d’option arrivent}} à échéance sous {days, plural, one {# jour} other {# jours}}, le premier {soonest, plural, =0 {aujourd’hui} one {dans # jour} other {dans # jours}}.",
+      "etfOverlap": "{first} et {second} ont {overlap, number, percent} de leurs 10 premières positions en commun.",
+      "etfOverlapMore": "{first} et {second} ont {overlap, number, percent} de leurs 10 premières positions en commun, et {more, plural, one {# autre paire se recoupe} other {# autres paires se recoupent}} aussi.",
+      "highTer": "Ces fonds coûtent en moyenne {ter, number, ::percent .00#} par an (environ {fees} par an), au-dessus de ta limite de {threshold, number, ::percent .00#}.",
+      "terUnknown": "Les frais de {count, plural, one {# fonds sont inconnus} other {# fonds sont inconnus}}, les coûts laissent donc de côté {share, number, percent} de la valeur."
     },
     "capital": {
       "tab": "Capital",
@@ -165,7 +170,7 @@
       "unpricedLeftOut": "Les investissements dans une devise sans taux de change sont exclus du total.",
       "unconvertedFlows": "{count, plural, one {# flux n’a pas de taux de change à sa date et est exclu.} other {# flux n’ont pas de taux de change à leur date et sont exclus.}}",
       "stale": "Valorisation périmée",
-      "staleHint": "La dernière valorisation date du {date}, il y a plus de 12 mois.",
+      "staleHint": "La dernière valorisation date du {date}, il y a plus de {months, plural, one {# mois} other {# mois}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

@@ -152,7 +152,12 @@
       "missingCostBasisAll": "{count, plural, one {इस पोज़िशन की} other {इन # पोज़िशनों की}} लागत ज्ञात नहीं है, इसलिए अभी दिखाने के लिए कोई लाभ/हानि नहीं है।",
       "stalePrice": "{count, plural, one {# पोज़िशन का} other {# पोज़िशनों का}} भाव {days, plural, one {# दिन} other {# दिनों}} से अपडेट नहीं हुआ है। कनेक्शन जाँचो।",
       "staleValuation": "{count, plural, one {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराना है} other {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराने हैं}}। एक ताज़ा मूल्यांकन जोड़ो।",
-      "concentration": "{name} इस उप-श्रेणी का {share, number, percent} है।"
+      "concentration": "{name} इस उप-श्रेणी का {share, number, percent} है।",
+      "optionsExpiring": "{count, plural, one {# ऑप्शन कॉन्ट्रैक्ट} other {# ऑप्शन कॉन्ट्रैक्ट}} {days, plural, one {# दिन} other {# दिनों}} के भीतर एक्सपायर हो रहे हैं, पहला {soonest, plural, =0 {आज} one {# दिन में} other {# दिनों में}}।",
+      "etfOverlap": "{first} और {second} की टॉप 10 होल्डिंग्स में {overlap, number, percent} साझा है।",
+      "etfOverlapMore": "{first} और {second} की टॉप 10 होल्डिंग्स में {overlap, number, percent} साझा है, और {more, plural, one {# और जोड़ी} other {# और जोड़ियाँ}} भी ओवरलैप करती हैं।",
+      "highTer": "इन फ़ंड्स की औसत लागत {ter, number, ::percent .00#} प्रति वर्ष है (लगभग {fees} प्रति वर्ष), जो तुम्हारी {threshold, number, ::percent .00#} सीमा से अधिक है।",
+      "terUnknown": "{count, plural, one {# फ़ंड की} other {# फ़ंड्स की}} फ़ीस अज्ञात है, इसलिए लागत में मूल्य का {share, number, percent} शामिल नहीं है।"
     },
     "capital": {
       "tab": "पूंजी",
@@ -165,7 +170,7 @@
       "unpricedLeftOut": "जिस मुद्रा की विनिमय दर नहीं है, उसमें किए निवेश कुल में शामिल नहीं हैं।",
       "unconvertedFlows": "{count, plural, one {# नकदी प्रवाह की तारीख के लिए कोई विनिमय दर नहीं है, इसलिए वह शामिल नहीं है।} other {# नकदी प्रवाहों की तारीख के लिए कोई विनिमय दर नहीं है, इसलिए वे शामिल नहीं हैं।}}",
       "stale": "पुराना मूल्यांकन",
-      "staleHint": "नवीनतम मूल्यांकन {date} का है, 12 महीने से अधिक पुराना।",
+      "staleHint": "नवीनतम मूल्यांकन {date} का है, {months, plural, one {# महीने} other {# महीनों}} से अधिक पुराना।",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

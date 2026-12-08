@@ -11,6 +11,7 @@ import {
 } from "./lib/manualAssetValidators";
 import { pieFields } from "./lib/pieValidators";
 import { securityMetadataFields } from "./lib/securityMetadataValidators";
+import { investmentSettingsValidator } from "./lib/investmentSettingsValidator";
 import {
 	syncProviderValidator,
 	syncRunStatusValidator,
@@ -833,6 +834,9 @@ export default defineSchema({
 		language: v.optional(v.string()), // "en" or "de"
 		theme: v.union(v.literal("light"), v.literal("dark"), v.literal("system")),
 		dashboardLayout: v.optional(v.any()),
+		// Investment thresholds (ENG-402, services/settings/investmentSettings.ts):
+		// only the values the user changed from the defaults
+		investments: v.optional(investmentSettingsValidator),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_user", ["userId"]),

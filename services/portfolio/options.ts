@@ -13,13 +13,46 @@
  * "AAPL 2025-01-17 150 CALL"). Anything else is a contract with an
  * unknown expiry: listed, never dropped.
  *
- * Framework-free: the subcategory pages' Expiry ladder tab reads it.
+ * Days to expiry are counted on the exchange's calendar, not the
+ * viewer's: an OCC contract is a US-listed option and expires at the end
+ * of its expiry date in New York (America/New_York, OPTIONS_EXCHANGE_TIME_ZONE).
+ * "Today" is therefore the date in New York (exchangeToday), so a viewer
+ * in Europe after midnight local time, or in Asia on the next morning,
+ * still sees a contract expiring today as "today" and not as expired.
+ *
+ * Framework-free: the subcategory pages' Expiry ladder tab and the
+ * options-expiring insight (insights.ts) read it.
  */
 
 import { daysBetween, parseIsoDate } from "../contracts/calendar";
 
 /** Contracts expiring within this many days are highlighted */
 export const EXPIRING_SOON_DAYS = 14;
+
+/**
+ * Where OCC options are listed and expire: the US exchanges, on the
+ * New York calendar.
+ */
+export const OPTIONS_EXCHANGE_TIME_ZONE = "America/New_York";
+
+/**
+ * The calendar date (YYYY-MM-DD) at `now` (ms) in the exchange's time
+ * zone (OPTIONS_EXCHANGE_TIME_ZONE by default): the "today" days to
+ * expiry are counted from.
+ */
+export function exchangeToday(
+  now: number,
+  timeZone: string = OPTIONS_EXCHANGE_TIME_ZONE,
+): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(now));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
 
 export type OptionRight = "call" | "put";
 export type OptionSide = "long" | "short";

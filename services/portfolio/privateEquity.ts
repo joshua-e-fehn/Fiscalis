@@ -36,6 +36,7 @@
 
 import { addMonthsClamped, formatIsoDate, parseIsoDate } from "../contracts/calendar";
 import type { UserErrorCode } from "../i18n/userErrorCodes";
+import { STALE_VALUATION_MONTHS } from "./insights";
 import {
   isIsoDate,
   latestValuation,
@@ -303,20 +304,34 @@ export interface CapitalAccountMetrics {
   irr: number | null;
   /** For a total: "costBasis" when any account fell back to its cost basis */
   paidInSource: PaidInSource;
-  /** The NAV (any account's, for a total) is more than 12 months old */
+  /**
+   * The NAV (any account's, for a total) is older than the stale-valuation
+   * months (STALE_VALUATION_MONTHS unless the user set their own)
+   */
   isStale: boolean;
   /** Cumulative cash flows and NAV over time, oldest first */
   jCurve: JCurvePoint[];
 }
 
-/** How old a NAV may get before it is flagged, in months. */
-export const STALE_VALUATION_MONTHS = 12;
-
-/** Whether a NAV dated `navDate` is more than 12 months old on `today`. */
-export function isValuationStale(navDate: string | null, today: string): boolean {
+/**
+ * Whether a NAV dated `navDate` is more than `months` old on `today`: the
+ * user's stale-valuation months, the same limit as the stale-valuation
+ * insight (insights.ts STALE_VALUATION_MONTHS by default).
+ */
+export function isValuationStale(
+  navDate: string | null,
+  today: string,
+  months: number = STALE_VALUATION_MONTHS,
+): boolean {
   const day = parseIsoDate(today);
   if (!navDate || !day) return false;
-  return navDate < formatIsoDate(addMonthsClamped(day, -STALE_VALUATION_MONTHS));
+  return navDate < formatIsoDate(addMonthsClamped(day, -months));
+}
+
+/** How capital account metrics are measured. */
+export interface CapitalAccountOptions {
+  /** A NAV older than this many months is stale (default 12) */
+  staleMonths?: number;
 }
 
 /** The account's flows and where its paid-in comes from (the cost basis fallback). */
@@ -394,6 +409,7 @@ export function jCurveSeries(
 export function pooledCapitalAccountMetrics(
   inputs: readonly CapitalAccountInput[],
   today: string,
+  options?: CapitalAccountOptions,
 ): CapitalAccountMetrics {
   let paidIn = 0;
   let distributed = 0;
@@ -434,7 +450,7 @@ export function pooledCapitalAccountMetrics(
     if (latest) {
       nav += latest.value;
       if (navDate === null || latest.date < navDate) navDate = latest.date;
-      if (isValuationStale(latest.date, today)) isStale = true;
+      if (isValuationStale(latest.date, today, options?.staleMonths)) isStale = true;
       if (measured) {
         measuredNav += latest.value;
         const lastFlow = flows.at(-1)?.date;
@@ -472,8 +488,9 @@ export function pooledCapitalAccountMetrics(
 export function capitalAccountMetrics(
   input: CapitalAccountInput,
   today: string,
+  options?: CapitalAccountOptions,
 ): CapitalAccountMetrics {
-  return pooledCapitalAccountMetrics([input], today);
+  return pooledCapitalAccountMetrics([input], today, options);
 }
 
 /**

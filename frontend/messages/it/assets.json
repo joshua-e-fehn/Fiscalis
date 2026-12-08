@@ -152,7 +152,12 @@
       "missingCostBasisAll": "Il costo di carico di {count, plural, one {questa posizione} other {queste # posizioni}} non è noto, quindi non c’è ancora un utile/perdita da mostrare.",
       "stalePrice": "Il prezzo di {count, plural, one {# posizione} other {# posizioni}} non si aggiorna da {days, plural, one {# giorno} other {# giorni}}. Controlla il collegamento.",
       "staleValuation": "{count, plural, one {# valutazione risale} other {# valutazioni risalgono}} a più di {months, plural, one {# mese} other {# mesi}} fa. Aggiungi una valutazione aggiornata.",
-      "concentration": "{name} rappresenta il {share, number, percent} di questa sottocategoria."
+      "concentration": "{name} rappresenta il {share, number, percent} di questa sottocategoria.",
+      "optionsExpiring": "{count, plural, one {# contratto di opzioni scade} other {# contratti di opzioni scadono}} entro {days, plural, one {# giorno} other {# giorni}}, il primo {soonest, plural, =0 {scade oggi} one {tra # giorno} other {tra # giorni}}.",
+      "etfOverlap": "{first} e {second} hanno in comune il {overlap, number, percent} delle loro prime 10 posizioni.",
+      "etfOverlapMore": "{first} e {second} hanno in comune il {overlap, number, percent} delle loro prime 10 posizioni, e anche {more, plural, one {# altra coppia si sovrappone} other {# altre coppie si sovrappongono}}.",
+      "highTer": "Questi fondi costano in media il {ter, number, ::percent .00#} all’anno (circa {fees} all’anno), sopra il tuo limite del {threshold, number, ::percent .00#}.",
+      "terUnknown": "I costi di {count, plural, one {# fondo sono sconosciuti} other {# fondi sono sconosciuti}}, quindi i costi escludono il {share, number, percent} del valore."
     },
     "capital": {
       "tab": "Capitale",
@@ -165,7 +170,7 @@
       "unpricedLeftOut": "Gli investimenti in una valuta senza tasso di cambio sono esclusi dal totale.",
       "unconvertedFlows": "{count, plural, one {# flusso non ha un tasso di cambio per la sua data ed è escluso.} other {# flussi non hanno un tasso di cambio per la loro data e sono esclusi.}}",
       "stale": "Valutazione obsoleta",
-      "staleHint": "L’ultima valutazione è del {date}, oltre 12 mesi fa.",
+      "staleHint": "L’ultima valutazione è del {date}, oltre {months, plural, one {# mese} other {# mesi}} fa.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

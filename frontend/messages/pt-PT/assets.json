@@ -152,7 +152,12 @@
       "missingCostBasisAll": "Não se conhece o custo de aquisição de {count, plural, one {esta posição} other {estas # posições}}, por isso ainda não há ganho/perda para mostrar.",
       "stalePrice": "O preço de {count, plural, one {# posição} other {# posições}} não é atualizado há {days, plural, one {# dia} other {# dias}}. Verifica a ligação.",
       "staleValuation": "{count, plural, one {# avaliação tem} other {# avaliações têm}} mais de {months, plural, one {# mês} other {# meses}}. Adiciona uma avaliação atual.",
-      "concentration": "{name} representa {share, number, percent} desta subcategoria."
+      "concentration": "{name} representa {share, number, percent} desta subcategoria.",
+      "optionsExpiring": "{count, plural, one {# contrato de opções vence} other {# contratos de opções vencem}} dentro de {days, plural, one {# dia} other {# dias}}, o primeiro {soonest, plural, =0 {vence hoje} one {daqui a # dia} other {daqui a # dias}}.",
+      "etfOverlap": "{first} e {second} partilham {overlap, number, percent} das suas 10 maiores posições.",
+      "etfOverlapMore": "{first} e {second} partilham {overlap, number, percent} das suas 10 maiores posições, e {more, plural, one {mais # par também se sobrepõe} other {mais # pares também se sobrepõem}}.",
+      "highTer": "Estes fundos custam em média {ter, number, ::percent .00#} por ano (cerca de {fees} por ano), acima do teu limite de {threshold, number, ::percent .00#}.",
+      "terUnknown": "Os custos de {count, plural, one {# fundo são desconhecidos} other {# fundos são desconhecidos}}, por isso os custos deixam de fora {share, number, percent} do valor."
     },
     "capital": {
       "tab": "Capital",
@@ -165,7 +170,7 @@
       "unpricedLeftOut": "Os investimentos numa moeda sem taxa de câmbio ficam fora do total.",
       "unconvertedFlows": "{count, plural, one {# fluxo não tem taxa de câmbio para a sua data e fica excluído.} other {# fluxos não têm taxa de câmbio para a sua data e ficam excluídos.}}",
       "stale": "Avaliação desatualizada",
-      "staleHint": "A última avaliação é de {date}, há mais de 12 meses.",
+      "staleHint": "A última avaliação é de {date}, há mais de {months, plural, one {# mês} other {# meses}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

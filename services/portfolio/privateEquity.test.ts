@@ -178,6 +178,12 @@ describe("isValuationStale", () => {
     expect(isValuationStale("2025-11-14", TODAY)).toBe(true);
     expect(isValuationStale(null, TODAY)).toBe(false);
   });
+
+  it("takes the user's stale-valuation months", () => {
+    expect(isValuationStale("2026-06-01", TODAY)).toBe(false);
+    expect(isValuationStale("2026-06-01", TODAY, 3)).toBe(true);
+    expect(capitalAccountMetrics(FUND, TODAY, { staleMonths: 1 }).isStale).toBe(true);
+  });
 });
 
 describe("capitalAccountMetrics", () => {

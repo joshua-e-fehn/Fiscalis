@@ -23,6 +23,53 @@
     },
     "saveFailed": "No hemos podido guardar tus ajustes. Inténtalo de nuevo."
   },
+  "investments": {
+    "title": "Inversiones",
+    "subtitle": "Los límites a partir de los cuales avisan tus páginas de inversión.",
+    "thresholds": {
+      "title": "Umbrales",
+      "description": "Se aplican a tus propias páginas y a las vistas de equipo que abras."
+    },
+    "fields": {
+      "largestPositionWarning": {
+        "label": "Aviso de posición mayor",
+        "hint": "La pestaña Concentración resalta una posición por encima de esta parte de su subcategoría."
+      },
+      "concentrationThreshold": {
+        "label": "Aviso de concentración",
+        "hint": "Un aviso nombra la mayor posición cuando supera esta parte."
+      },
+      "stalePriceDays": {
+        "label": "Precio desactualizado",
+        "hint": "Se marca un precio sincronizado más antiguo; revisa la conexión."
+      },
+      "staleValuationMonths": {
+        "label": "Valoración desactualizada",
+        "hint": "Se marca una valoración manual más antigua."
+      },
+      "expiringSoonDays": {
+        "label": "Opciones a punto de vencer",
+        "hint": "Se resaltan los contratos de opciones que vencen en este plazo, contado según la fecha de Nueva York que usan las bolsas de EE. UU."
+      },
+      "etfOverlapThreshold": {
+        "label": "Solapamiento de ETF",
+        "hint": "Se marcan dos ETF que comparten más de esta parte de sus 10 principales posiciones."
+      },
+      "highTerThreshold": {
+        "label": "Costes altos de fondos",
+        "hint": "Se marcan los fondos cuyo coste anual medio (TER) supera este valor."
+      }
+    },
+    "units": {
+      "percent": "%",
+      "days": "días",
+      "months": "meses"
+    },
+    "outOfRange": "Introduce un valor de {min} a {max} {unit}.",
+    "defaultValue": "Predeterminado: {value} {unit}.",
+    "resetDefaults": "Restablecer valores predeterminados",
+    "saveFailed": "No hemos podido guardar tus ajustes. Inténtalo de nuevo."
+  },
   "apiKeys": {
     "title": "Claves API",
     "subtitle": "Consulta tu patrimonio neto de forma programática. Las claves son privadas y están limitadas a tu cuenta.",

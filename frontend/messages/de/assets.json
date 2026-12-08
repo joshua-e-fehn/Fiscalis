@@ -152,7 +152,12 @@
       "missingCostBasisAll": "Für {count, plural, one {diese Position} other {diese # Positionen}} ist kein Einstandswert bekannt, daher gibt es noch keinen Gewinn/Verlust.",
       "stalePrice": "Der Kurs von {count, plural, one {# Position} other {# Positionen}} wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht aktualisiert. Prüfe die Verbindung.",
       "staleValuation": "{count, plural, one {# Bewertung ist} other {# Bewertungen sind}} älter als {months, plural, one {# Monat} other {# Monate}}. Füge eine aktuelle Bewertung hinzu.",
-      "concentration": "{name} macht {share, number, percent} dieser Unterkategorie aus."
+      "concentration": "{name} macht {share, number, percent} dieser Unterkategorie aus.",
+      "optionsExpiring": "{count, plural, one {# Optionskontrakt verfällt} other {# Optionskontrakte verfallen}} innerhalb von {days, plural, one {# Tag} other {# Tagen}}, der erste {soonest, plural, =0 {schon heute} one {in # Tag} other {in # Tagen}}.",
+      "etfOverlap": "{first} und {second} haben {overlap, number, percent} ihrer Top-10-Positionen gemeinsam.",
+      "etfOverlapMore": "{first} und {second} haben {overlap, number, percent} ihrer Top-10-Positionen gemeinsam, und {more, plural, one {# weiteres Paar überschneidet} other {# weitere Paare überschneiden}} sich ebenfalls.",
+      "highTer": "Diese Fonds kosten im Schnitt {ter, number, ::percent .00#} pro Jahr (etwa {fees} pro Jahr), mehr als dein Limit von {threshold, number, ::percent .00#}.",
+      "terUnknown": "Die Kosten von {count, plural, one {# Fonds sind} other {# Fonds sind}} unbekannt, daher fehlen {share, number, percent} des Werts in den Kosten."
     },
     "capital": {
       "tab": "Kapital",
@@ -165,7 +170,7 @@
       "unpricedLeftOut": "Beteiligungen in einer Währung ohne Wechselkurs sind in der Summe nicht enthalten.",
       "unconvertedFlows": "{count, plural, one {# Zahlung hat keinen Wechselkurs zu ihrem Datum und bleibt unberücksichtigt.} other {# Zahlungen haben keinen Wechselkurs zu ihrem Datum und bleiben unberücksichtigt.}}",
       "stale": "Veraltete Bewertung",
-      "staleHint": "Die letzte Bewertung ist vom {date}, also älter als 12 Monate.",
+      "staleHint": "Die letzte Bewertung ist vom {date}, also älter als {months, plural, one {# Monat} other {# Monate}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

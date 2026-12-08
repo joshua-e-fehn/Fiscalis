@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   daysToExpiry,
+  exchangeToday,
   expiryLadder,
   optionSide,
   parseOccSymbol,
@@ -153,5 +154,22 @@ describe("expiryLadder", () => {
 
   it("is empty for no positions", () => {
     expect(expiryLadder([], "2025-01-01")).toEqual([]);
+  });
+});
+
+describe("exchangeToday", () => {
+  it("is the New York date, not the UTC or viewer's one", () => {
+    // 03:00 UTC is still the previous evening in New York
+    expect(exchangeToday(Date.parse("2026-12-08T03:00:00Z"))).toBe("2026-12-07");
+    expect(exchangeToday(Date.parse("2026-12-08T12:00:00Z"))).toBe("2026-12-08");
+    // Daylight saving time: UTC-4 in July
+    expect(exchangeToday(Date.parse("2026-07-01T03:59:00Z"))).toBe("2026-06-30");
+    expect(exchangeToday(Date.parse("2026-07-01T04:00:00Z"))).toBe("2026-07-01");
+  });
+
+  it("takes another time zone", () => {
+    expect(exchangeToday(Date.parse("2026-12-08T23:30:00Z"), "Europe/Berlin")).toBe(
+      "2026-12-09",
+    );
   });
 });

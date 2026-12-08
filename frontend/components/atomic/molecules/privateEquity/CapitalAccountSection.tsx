@@ -107,7 +107,7 @@ function canEdit(account: CapitalAccountView): boolean {
 
 export function CapitalAccountSection() {
   const t = useTranslations("assets.subcategoryPage.capital");
-  const { accounts, total, currency, isLoading } = useCapitalAccounts();
+  const { accounts, total, currency, staleMonths, isLoading } = useCapitalAccounts();
   const [selectedId, setSelectedId] = useState<string>(ALL);
   const [dialog, setDialog] = useState<Omit<CapitalFlowDialogProps, "open" | "onOpenChange"> | null>(
     null,
@@ -150,7 +150,7 @@ export function CapitalAccountSection() {
           </SelectContent>
         </Select>
         <div className="flex flex-wrap items-center gap-2">
-          {metrics?.isStale && <StaleBadge navDate={metrics.navDate} />}
+          {metrics?.isStale && <StaleBadge navDate={metrics.navDate} months={staleMonths} />}
           {selected && canEdit(selected) && (
             <Button size="sm" onClick={() => openAdd(selected)}>
               <Plus className="me-2 h-4 w-4" />
@@ -195,6 +195,7 @@ export function CapitalAccountSection() {
         <InvestmentsTable
           accounts={accounts}
           currency={currency}
+          staleMonths={staleMonths}
           isLoading={isLoading}
           onSelect={setSelectedId}
         />
@@ -220,7 +221,7 @@ function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
-function StaleBadge({ navDate }: { navDate: string | null }) {
+function StaleBadge({ navDate, months }: { navDate: string | null; months: number }) {
   const t = useTranslations("assets.subcategoryPage.capital");
   const format = useFormatter();
   return (
@@ -229,7 +230,7 @@ function StaleBadge({ navDate }: { navDate: string | null }) {
       className="gap-1 border-amber-500/50 text-amber-600 dark:text-amber-400"
       title={
         navDate
-          ? t("staleHint", { date: format.dateTime(dayDate(navDate), "dateOnly") })
+          ? t("staleHint", { date: format.dateTime(dayDate(navDate), "dateOnly"), months })
           : undefined
       }
     >
@@ -335,11 +336,13 @@ function CapitalKpis({
 function InvestmentsTable({
   accounts,
   currency,
+  staleMonths,
   isLoading,
   onSelect,
 }: {
   accounts: CapitalAccountView[];
   currency: InvestmentCurrency;
+  staleMonths: number;
   isLoading: boolean;
   onSelect: (assetId: string) => void;
 }) {
@@ -384,7 +387,7 @@ function InvestmentsTable({
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{a.name}</span>
-                        {m.isStale && <StaleBadge navDate={m.navDate} />}
+                        {m.isStale && <StaleBadge navDate={m.navDate} months={staleMonths} />}
                         {m.paidInSource === "costBasis" && (
                           <Badge variant="secondary">{t("fromCostBasis")}</Badge>
                         )}

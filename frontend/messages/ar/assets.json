@@ -152,7 +152,12 @@
       "missingCostBasisAll": "تكلفة شراء {count, plural, zero {هذه المراكز} one {هذا المركز} two {هذين المركزين} few {هذه المراكز الـ#} many {هذه المراكز الـ#} other {هذه المراكز الـ#}} غير معروفة، لذا لا يوجد ربح/خسارة لعرضه بعد.",
       "stalePrice": "لم يُحدَّث سعر {count, plural, zero {أي مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}} منذ {days, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}. تحقّق من الاتصال.",
       "staleValuation": "{count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}} أقدم من {months, plural, zero {شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}. أضف تقييمًا حديثًا.",
-      "concentration": "يشكّل {name} نسبة {share, number, percent} من هذه الفئة الفرعية."
+      "concentration": "يشكّل {name} نسبة {share, number, percent} من هذه الفئة الفرعية.",
+      "optionsExpiring": "{count, plural, zero {لا تنتهي أي عقود خيارات} one {ينتهي عقد خيارات واحد} two {ينتهي عقدا خيارات} few {تنتهي # عقود خيارات} many {ينتهي # عقدًا للخيارات} other {ينتهي # عقد خيارات}} خلال {days, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}، أوّلها {soonest, plural, =0 {اليوم} one {بعد يوم واحد} two {بعد يومين} few {بعد # أيام} many {بعد # يومًا} other {بعد # يوم}}.",
+      "etfOverlap": "يشترك {first} و{second} في {overlap, number, percent} من أكبر 10 حيازات لديهما.",
+      "etfOverlapMore": "يشترك {first} و{second} في {overlap, number, percent} من أكبر 10 حيازات لديهما، ويتداخل أيضًا {more, plural, zero {لا أزواج أخرى} one {زوج آخر} two {زوجان آخران} few {# أزواج أخرى} many {# زوجًا آخر} other {# زوج آخر}}.",
+      "highTer": "تكلّف هذه الصناديق في المتوسط {ter, number, ::percent .00#} سنويًا (نحو {fees} سنويًا)، وهذا أعلى من حدّك البالغ {threshold, number, ::percent .00#}.",
+      "terUnknown": "تكاليف {count, plural, zero {أي صندوق} one {صندوق واحد} two {صندوقين} few {# صناديق} many {# صندوقًا} other {# صندوق}} غير معروفة، لذا تستبعد التكاليف {share, number, percent} من القيمة."
     },
     "capital": {
       "tab": "رأس المال",
@@ -165,7 +170,7 @@
       "unpricedLeftOut": "الاستثمارات بعملة لا يتوفر لها سعر صرف مستبعدة من الإجمالي.",
       "unconvertedFlows": "{count, plural, one {تدفق نقدي واحد بلا سعر صرف في تاريخه، فاستُبعد.} two {تدفقان نقديان بلا سعر صرف في تاريخهما، فاستُبعدا.} few {# تدفقات نقدية بلا سعر صرف في تواريخها، فاستُبعدت.} many {# تدفقًا نقديًا بلا سعر صرف في تواريخها، فاستُبعدت.} other {# تدفق نقدي بلا سعر صرف في تواريخها، فاستُبعدت.}}",
       "stale": "تقييم قديم",
-      "staleHint": "آخر تقييم بتاريخ {date}، أي قبل أكثر من 12 شهرًا.",
+      "staleHint": "آخر تقييم بتاريخ {date}، أي قبل أكثر من {months, plural, zero {أقل من شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",

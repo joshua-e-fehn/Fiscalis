@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import {
   FALLBACK_FX_RATES,
@@ -10,7 +10,9 @@ import {
   convertBetween,
   dayWindows,
   fxRatesFromDaily,
+  inMajorUnits,
   mergeFxDailyRates,
+  needsRestamp,
   parseEcbCsv,
   positionWithBaseFields,
   normalizeCurrency,
@@ -445,5 +447,98 @@ describe("convertBetween", () => {
     expect(convertBetween(8_800, "GBX", "EUR", unitsPerEur)).toBeCloseTo(100);
     expect(convertBetween(8_800, "GBp", "GBP", unitsPerEur)).toBeCloseTo(88);
     expect(convertBetween(1, "GBP", "GBX", unitsPerEur)).toBeCloseTo(100);
+  });
+});
+
+describe("the January 2025 fallback table (ENG-380)", () => {
+  it("fills only the currencies a caller read the mirror for", () => {
+    const r = fxRatesFromDaily(
+      [{ date: "2026-11-10", currency: "USD", unitsPerEur: 1.17 }],
+      undefined,
+      ["USD", "GBP"],
+    );
+    expect(Object.keys(r).sort()).toEqual(["GBP", "USD"]);
+    expect(r.USD.source).toBe("market");
+    expect(r.GBP.source).toBe("fallback");
+    // CHF was not read: no rate rather than the 2025 table
+    expect(toBase(100, "CHF", r)).toEqual({ ok: false, reason: "unknown_currency" });
+  });
+
+  it("logs a conversion at the fallback table once per currency", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const only = { NOK: { eurPerUnit: 0.084, source: "fallback" as const } };
+      toBase(10, "NOK", only);
+      toBase(20, "NOK", only);
+      toBase(10, "USD", rates);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain("NOK");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe("read-time re-stamping of a degraded stamp (ENG-380)", () => {
+  // Synced while the mirror had no USD row: value and cost at 0.92 EUR/USD
+  const fallbackStamped = {
+    marketValue: 1_170,
+    totalCostBasis: 1_053,
+    currency: "USD",
+    ...positionBaseFields(
+      { marketValue: 1_170, totalCostBasis: 1_053, currency: "USD" },
+      { USD: { eurPerUnit: 0.92, source: "fallback" } },
+    ),
+  };
+
+  it("re-stamps a fallback-stamped position at the newest stored rate", () => {
+    expect(fallbackStamped.valueInBaseCurrency).toBeCloseTo(1_076.4, 9);
+    const p = positionWithBaseFields(fallbackStamped, rates);
+    // Value, cost and P/L at the one mirrored rate
+    expect(p.valueInBaseCurrency).toBeCloseTo(1_000, 9);
+    expect(p.costBasisInBaseCurrency).toBeCloseTo(900, 9);
+    expect(p.unrealizedPLInBaseCurrency).toBeCloseTo(100, 9);
+    expect(p).toMatchObject({ exchangeRateSource: "market", exchangeRateDate: "2026-11-10" });
+  });
+
+  it("re-stamps a stale stamp only for a newer mirrored day", () => {
+    const stale = {
+      ...fallbackStamped,
+      exchangeRateSource: "stale" as const,
+      exchangeRateDate: "2026-10-01",
+    };
+    expect(needsRestamp(stale, "USD", rates)).toBe(true);
+    expect(positionWithBaseFields(stale, rates).valueInBaseCurrency).toBeCloseTo(1_000, 9);
+    const sameDay = { ...stale, exchangeRateDate: "2026-11-10" };
+    expect(positionWithBaseFields(sameDay, rates)).toBe(sameDay);
+  });
+
+  it("keeps a degraded stamp while the mirror has nothing better", () => {
+    expect(needsRestamp(fallbackStamped, "USD", FALLBACK_FX_RATES)).toBe(false);
+    expect(needsRestamp(fallbackStamped, "USD", {})).toBe(false);
+    // A market stamp is final until the next sync
+    expect(needsRestamp({ exchangeRateSource: "market" }, "USD", rates)).toBe(false);
+  });
+
+  it("values an unknown-stamped account once a rate exists", () => {
+    const unknown = {
+      currentBalance: 940,
+      currency: "CHF",
+      exchangeRateSource: "unknown" as const,
+    };
+    expect(bankAccountWithBaseFields(unknown, rates).valueInBaseCurrency).toBeCloseTo(1_000, 9);
+    const broker = brokerAccountWithBaseFields(
+      { cash: 1_170, currency: "CHF", balanceCurrency: "USD", exchangeRateSource: "fallback" as const },
+      rates,
+    );
+    expect(broker.cashValueInBaseCurrency).toBeCloseTo(1_000, 9);
+  });
+});
+
+describe("inMajorUnits", () => {
+  it("shows pence in pounds and keeps other codes", () => {
+    expect(inMajorUnits(1_250, "GBp")).toEqual({ amount: 12.5, currency: "GBP" });
+    expect(inMajorUnits(10, "usd")).toEqual({ amount: 10, currency: "USD" });
+    expect(inMajorUnits(10, "XXX")).toEqual({ amount: 10, currency: "XXX" });
   });
 });

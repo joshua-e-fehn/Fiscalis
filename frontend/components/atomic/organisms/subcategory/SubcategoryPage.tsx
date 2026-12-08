@@ -42,6 +42,7 @@ import {
   type SubcategoryTypeTab,
 } from "@/lib/config/subcategoryPages";
 import { useSubcategorySummary } from "@/hooks/convex/subcategorySummary";
+import { useWorkspace } from "@/providers/workspaceProvider";
 import { isManualAssetCategory } from "@/../services/portfolio/manualAssets";
 import {
   SubcategoryCapitalTab,
@@ -149,6 +150,8 @@ function SubcategoryPageView({ config }: { config: SubcategoryPageConfig }) {
   const data = useSubcategorySummary(category, slug);
   const [activeTab, selectTab] = useActiveTab(tabs.map((tab) => tab.id));
   const [adding, setAdding] = useState(false);
+  // A team workspace is a read-only aggregate: nothing to add or connect
+  const { team } = useWorkspace();
 
   const label = subcategoryLabel(category, slug);
   const manual = config.entry === "manual" && isManualAssetCategory(category);
@@ -158,11 +161,16 @@ function SubcategoryPageView({ config }: { config: SubcategoryPageConfig }) {
       label: labels.categoryName(category),
       href: `/assets/${category}`,
       icon: ArrowLeft,
+      iconClassName: "rtl:-scale-x-100",
       variant: "outline",
     },
-    manual
-      ? { label: tManual("add"), onClick: () => setAdding(true), icon: Plus }
-      : { label: tAction("connectBroker"), href: BROKERS_ROUTE, icon: Link2 },
+    ...(team
+      ? []
+      : [
+          manual
+            ? { label: tManual("add"), onClick: () => setAdding(true), icon: Plus }
+            : { label: tAction("connectBroker"), href: BROKERS_ROUTE, icon: Link2 },
+        ]),
   ];
 
   return (
@@ -190,7 +198,7 @@ function SubcategoryPageView({ config }: { config: SubcategoryPageConfig }) {
         ))}
       </Tabs>
 
-      {manual && (
+      {manual && !team && (
         <ManualAssetDialog
           open={adding}
           onOpenChange={setAdding}

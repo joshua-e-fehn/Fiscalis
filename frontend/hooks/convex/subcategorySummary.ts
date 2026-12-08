@@ -5,7 +5,7 @@
  * (useCategorySummary, useUnifiedPositions); nothing is summed twice.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type {
   CategorySummary,
   InvestmentCurrency,
@@ -14,6 +14,12 @@ import { subcategoryUIByCategory } from "@/lib/config/categoryUI";
 import { subcategoryCards, useCategorySummary } from "./categorySummary";
 import { useCategoryPositionsQuery, type PositionCategory } from "./workspace";
 import { useUnifiedPositions } from "./providers";
+import {
+  evaluateInsights,
+  toInsightPosition,
+  type Insight,
+  type InsightRuleId,
+} from "@/../services/portfolio/insights";
 
 /** A position as useUnifiedPositions returns it (display currency). */
 export type SubcategoryPosition = ReturnType<
@@ -94,4 +100,29 @@ export function useSubcategorySummary(
     currency,
     isLoading: summaryLoading || positionsLoading,
   };
+}
+
+/**
+ * The insights (services/portfolio/insights.ts) of a subcategory page:
+ * the `rules` of its config over its positions and P/L coverage. Empty
+ * while loading, so no card flashes. Staleness is judged against the time
+ * the page mounted.
+ */
+export function useSubcategoryInsights(
+  rules: readonly InsightRuleId[],
+  data: SubcategorySummaryResult,
+): Insight[] {
+  const [now] = useState(() => Date.now());
+  const { positions, summary, isLoading } = data;
+  return useMemo(
+    () =>
+      isLoading || rules.length === 0
+        ? []
+        : evaluateInsights(rules, {
+            positions: positions.map(toInsightPosition),
+            profitLossCoverage: summary?.profitLossCoverage ?? null,
+            now,
+          }),
+    [rules, positions, summary, isLoading, now],
+  );
 }

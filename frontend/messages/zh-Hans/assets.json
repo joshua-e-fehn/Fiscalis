@@ -30,7 +30,7 @@
     "tabs": {
       "overview": "概览",
       "holdings": "持仓",
-      "costs": "费用"
+      "activity": "动态"
     },
     "emptyBroker": "连接券商即可在此查看这些持仓。",
     "emptyManual": "添加资产即可在这里追踪。它会按最新估值计入你的净资产。",
@@ -71,7 +71,8 @@
         "accumulating": "累积型",
         "distributing": "派息型"
       },
-      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。"
+      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。",
+      "tab": "费用"
     },
     "lookThrough": {
       "caveat": "仅基于每只 ETF 的前 10 大持仓（Yahoo Finance）：只是下限，并非完整敞口。",
@@ -104,6 +105,86 @@
         "energy": "能源",
         "healthcare": "医疗保健"
       }
+    },
+    "activity": {
+      "summary": {
+        "bought": "买入",
+        "sold": "卖出",
+        "dividends": "股息",
+        "fees": "费用",
+        "count": "{count, plural, other {# 笔交易}}",
+        "countWithLeftOut": "{count, plural, other {# 笔交易}} · {leftOut} 笔无汇率",
+        "feesNote": "费用记录及交易中收取的费用"
+      },
+      "types": {
+        "buy": "买入",
+        "sell": "卖出",
+        "dividend": "股息",
+        "fee": "费用",
+        "interest": "利息",
+        "transfer": "转账",
+        "other": "其他"
+      },
+      "allTypes": "全部类型",
+      "noMatch": "没有符合搜索条件的动态。",
+      "dateUnknown": "日期未知",
+      "searchTransactions": "按名称、代码或 ISIN 搜索",
+      "searchValuations": "按资产名称搜索",
+      "emptyTransactions": "暂无交易。已连接券商、Bitpanda 和已导入银行证券账户的买卖、股息与费用同步后将显示在这里。",
+      "emptyValuations": "暂无估值。添加资产或记录新的估值，即可在此建立其历史。",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "该日期无汇率",
+      "fee": "费用 {amount}",
+      "valuation": "估值",
+      "firstValuation": "首次估值"
+    },
+    "concentration": {
+      "tab": "集中度",
+      "warningTitle": "持仓过于集中",
+      "warning": "{name} 占该子类别的 {share}，超过单一持仓 {threshold} 的参考上限。",
+      "effectiveTitle": "有效持仓数",
+      "effectiveCaption": "分散程度相当于这么多个等额持仓，共 {count} 个持仓",
+      "largestTitle": "最大持仓",
+      "topTitle": "前 {count} 大占比",
+      "topCaption": "最大几个持仓的合计权重",
+      "weightsTitle": "持仓权重",
+      "weightsDescription": "各持仓在该子类别中的占比，从大到小排列。超过 {threshold} 的权重会突出显示。",
+      "excluded": "{count} 个没有正值的持仓（如空头）未计入权重。"
+    },
+    "expiry": {
+      "tab": "到期阶梯",
+      "totalTitle": "期权价值",
+      "positions": "{count} 个持仓",
+      "nextTitle": "最近到期日",
+      "noUpcoming": "暂无即将到期",
+      "soonTitle": "{days} 天内到期",
+      "today": "今天到期",
+      "inDays": "{days} 天后",
+      "expiredAgo": "已过期 {days} 天",
+      "soonBadge": "即将到期",
+      "expiredBadge": "已到期",
+      "unknownExpiry": "到期日未知",
+      "unknownHint": "无法识别这些合约的代码，因此其到期日、类型和行权价未知。",
+      "columns": {
+        "underlying": "标的",
+        "right": "类型",
+        "strike": "行权价",
+        "side": "方向",
+        "contracts": "合约数",
+        "value": "价值"
+      },
+      "call": "看涨",
+      "put": "看跌",
+      "long": "多头",
+      "short": "空头"
+    },
+    "insights": {
+      "label": "提示",
+      "missingCostBasis": "{count, plural, other {# 个持仓}}没有成本价，因此盈亏只覆盖了价值的 {coverage, number, percent}。",
+      "missingCostBasisAll": "{count, plural, other {这 # 个持仓}}的成本价未知，因此暂无盈亏可显示。",
+      "stalePrice": "{count, plural, other {# 个持仓}}的价格已有 {days, plural, other {# 天}}未更新。请检查连接。",
+      "staleValuation": "{count, plural, other {# 项估值}}已超过 {months, plural, other {# 个月}}。请添加最新估值。",
+      "concentration": "{name} 占该子类别的 {share, number, percent}。"
     }
   },
   "realEstate": {

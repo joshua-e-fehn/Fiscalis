@@ -116,7 +116,11 @@
     "single_charge": "Single charge seen",
     "p2p_rent_candidate": "Recurring standing order / P2P",
     "off_cycle_noise": "Mixed with off-cycle purchases",
-    "manual": "Added manually"
+    "manual": "Added manually",
+    "learned_user_boost": "Renforcé par vos confirmations précédentes",
+    "learned_user_penalty": "Réduit par vos rejets précédents",
+    "learned_community_boost": "Confirmé par la communauté Fiscalis",
+    "learned_community_penalty": "Souvent rejeté par la communauté Fiscalis"
   },
   "detail": {
     "displayName": "Display Name",

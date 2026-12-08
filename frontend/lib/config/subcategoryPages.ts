@@ -12,16 +12,31 @@
 
 import type { KPICardConfig } from "@/components/atomic/molecules/investments";
 import type { PositionCategory } from "@/hooks/convex/workspace";
+import type { InsightRuleId } from "@/../services/portfolio/insights";
 import type {
   InvestmentCategory,
   SubcategoryByCategory,
 } from "@/lib/types/classification";
 
 /**
- * A tab of a subcategory page, in display order. "costs" is a fund tab
- * (ENG-351): TER, yearly fees and the fee projection.
+ * A tab of a subcategory page, in display order. "analysis" is the
+ * per-type tab: what it shows is the page's `typeTab`.
  */
-export type SubcategoryTabId = "overview" | "holdings" | "costs";
+export type SubcategoryTabId =
+  | "overview"
+  | "holdings"
+  | "activity"
+  | "analysis";
+
+/**
+ * What a type's own "analysis" tab shows (ENG-350): the concentration of
+ * a stock book, the expiry ladder of an options book, the costs of a
+ * fund book (ENG-351: TER, yearly fees, the fee projection). Each kind has its
+ * body, icon and label in SubcategoryPage's TYPE_TABS and its strings
+ * under assets.subcategoryPage.<kind>; a new kind is one more entry in
+ * each.
+ */
+export type SubcategoryTypeTab = "concentration" | "expiry" | "costs";
 
 /** What the allocation chart on the Overview tab splits the value by. */
 export type AllocationDimension = "position" | "provider";
@@ -32,16 +47,34 @@ export type AllocationDimension = "position" | "provider";
  */
 export type SubcategoryEntry = "broker" | "manual";
 
+/**
+ * What the Activity tab lists (ENG-349): the providers' transactions of
+ * the subcategory's securities (categories.getEquitiesTransactions), or
+ * the valuation history of its manual assets (manualAssets.valuationHistory),
+ * for a subcategory that has no transactions of its own.
+ */
+export type SubcategoryActivitySource = "transactions" | "valuations";
+
 export interface SubcategoryPageConfig<
   C extends PositionCategory = PositionCategory,
 > {
   category: C;
   slug: SubcategoryByCategory[C];
+  /** Include "analysis" only together with `typeTab` */
   tabs: readonly SubcategoryTabId[];
+  /** What the "analysis" tab shows; without one the page has none */
+  typeTab?: SubcategoryTypeTab;
   /** The Overview's KPI cards (InvestmentDashboardSection), three or four */
   kpis: readonly KPICardConfig[];
   allocationBy: AllocationDimension;
   entry: SubcategoryEntry;
+  activity: SubcategoryActivitySource;
+  /**
+   * The insight rules (services/portfolio/insights.ts) whose cards the
+   * Overview shows between the KPIs and the charts, in this order after
+   * the warnings; none, or none that fires, shows no row
+   */
+  insights: readonly InsightRuleId[];
   /**
    * The Costs tab also shows what the positions hold underneath: combined
    * top-10 holdings, sector look-through and pairwise overlap (ENG-373)
@@ -60,9 +93,32 @@ const VALUE_PL_YTD_SHARE: SubcategoryPageConfig["kpis"] = [
   { type: "category-share" },
 ];
 
-const SYNCED_TABS = ["overview", "holdings"] as const;
-/** Funds also have their costs (TER from Yahoo, ENG-351). */
-const FUND_TABS = [...SYNCED_TABS, "costs"] as const;
+const SYNCED_TABS = ["overview", "holdings", "activity"] as const;
+/** Synced, with the type's own analysis tab (`typeTab`) */
+const SYNCED_TABS_WITH_ANALYSIS = [
+  "overview",
+  "holdings",
+  "activity",
+  "analysis",
+] as const;
+
+/**
+ * Synced positions: partial P/L, prices that stopped updating, a manual
+ * price override gone old, and one position dominating.
+ */
+const SYNCED_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  "missing-cost-basis",
+  "stale-price",
+  "stale-valuation",
+  "concentration",
+];
+
+/** Manual assets carry no synced price, only the user's valuations. */
+const MANUAL_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  "missing-cost-basis",
+  "stale-valuation",
+  "concentration",
+];
 
 /** The equities subcategory pages, one per slug. */
 export const equitiesSubcategoryPages: {
@@ -73,35 +129,47 @@ export const equitiesSubcategoryPages: {
   stocks: {
     category: "equities",
     slug: "stocks",
-    tabs: SYNCED_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "concentration",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
+    insights: SYNCED_INSIGHTS,
   },
   etfs: {
     category: "equities",
     slug: "etfs",
-    tabs: FUND_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
+    insights: SYNCED_INSIGHTS,
     lookThrough: true,
   },
   funds: {
     category: "equities",
     slug: "funds",
-    tabs: FUND_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "costs",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
+    insights: SYNCED_INSIGHTS,
   },
   options: {
     category: "equities",
     slug: "options",
-    tabs: SYNCED_TABS,
+    tabs: SYNCED_TABS_WITH_ANALYSIS,
+    typeTab: "expiry",
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "broker",
+    activity: "transactions",
+    insights: SYNCED_INSIGHTS,
   },
   private: {
     category: "equities",
@@ -110,6 +178,8 @@ export const equitiesSubcategoryPages: {
     kpis: VALUE_PL_YTD_SHARE,
     allocationBy: "position",
     entry: "manual",
+    activity: "valuations",
+    insights: MANUAL_INSIGHTS,
   },
 };
 

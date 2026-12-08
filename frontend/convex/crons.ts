@@ -156,6 +156,17 @@ crons.daily(
 );
 
 // ═══════════════════════════════════════════════════════════════
+// Closed-Loop Contract Learning — Global Merchant Priors (ENG-389)
+// Daily at 05:15 UTC: refold surviving contractFeedback into k>=5
+// anonymized merchantPriors (exact GDPR & restore cleanup).
+// ═══════════════════════════════════════════════════════════════
+crons.daily(
+  "refresh-merchant-priors",
+  { hourUTC: 5, minuteUTC: 15 },
+  internal.contracts.refreshMerchantPriors,
+);
+
+// ═══════════════════════════════════════════════════════════════
 // Contract Cancellation Deadlines (Kündigungsfrist alerts)
 // Daily at 07:00 UTC: emit 14d / 3d in-app alerts for approaching deadlines
 // ═══════════════════════════════════════════════════════════════

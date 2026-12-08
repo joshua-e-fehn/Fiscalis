@@ -10,6 +10,7 @@
  */
 
 import { useQuery } from "convex/react";
+import type { FunctionArgs } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { useWorkspaceTarget } from "@/providers/workspaceProvider";
 import type { FinancialProvider } from "@/lib/types/portfolio";
@@ -95,6 +96,41 @@ export function useCryptoTransactionsQuery(limit: number | undefined) {
   const { teamId, pending } = useWorkspaceTarget();
   const personal = useQuery(api.categories.getCryptoTransactions, teamId || pending ? "skip" : { limit });
   return pending ? undefined : teamId ? NO_TRANSACTIONS : personal;
+}
+
+type EquitiesTransactionsArgs = FunctionArgs<typeof api.categories.getEquitiesTransactions>;
+
+/** categories.getEquitiesTransactions, or the team's (rows with their owners). */
+export function useEquitiesTransactionsQuery(args: EquitiesTransactionsArgs) {
+  const { teamId, pending } = useWorkspaceTarget();
+  const personal = useQuery(
+    api.categories.getEquitiesTransactions,
+    teamId || pending ? "skip" : args,
+  );
+  const team = useQuery(
+    api.teamViews.getEquitiesTransactions,
+    teamId ? { ...args, teamId } : "skip",
+  );
+  return pending ? undefined : teamId ? team : personal;
+}
+
+/**
+ * manualAssets.valuationHistory of a subcategory, or the team's (assets
+ * with their owners); "skip" reads nothing.
+ */
+export function useManualValuationHistoryQuery(
+  args: { category: string; subcategory: string } | "skip",
+) {
+  const { teamId, pending } = useWorkspaceTarget();
+  const personal = useQuery(
+    api.manualAssets.valuationHistory,
+    teamId || pending || args === "skip" ? "skip" : args,
+  );
+  const team = useQuery(
+    api.teamViews.getManualValuationHistory,
+    teamId && args !== "skip" ? { ...args, teamId } : "skip",
+  );
+  return pending ? undefined : teamId ? team : personal;
 }
 
 /** securityMetadata.getPositionMetadata or the team's (ENG-351). */

@@ -11,6 +11,7 @@ import {
   StaggerItem,
   FadeIn,
 } from "@/components/atomic/atoms/metals";
+import { groupByMonth } from "@/../services/portfolio/activity";
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -26,46 +27,17 @@ interface TransactionListProps {
   className?: string;
 }
 
-interface TransactionGroup {
-  /** "2026-11" (UTC month of the stored date); null: date unknown */
-  month: string | null;
-  /** A date in the month, for its label */
-  date: Date | null;
-  transactions: Transaction[];
-}
-
 /**
- * The transactions by month, in list order. Stored dates are calendar dates
- * (YYYY-MM-DD, UTC midnight), so the month is read in UTC. Opening balances
- * of unknown date (held since before any range) come last: before any dated
- * transaction in the newest-first list.
+ * The transactions by UTC month, in list order (services/portfolio/activity.ts
+ * groupByMonth). Opening balances of unknown date (held since before any
+ * range) come last: before any dated transaction in the newest-first list.
  */
-function groupTransactionsByMonth(
-  transactions: Transaction[],
-): TransactionGroup[] {
-  const groups = new Map<string, TransactionGroup>();
-  const undated: Transaction[] = [];
-
-  for (const tx of transactions) {
-    if (tx.transactionDate === null) {
-      undated.push(tx);
-      continue;
-    }
-    const date = new Date(tx.transactionDate);
-    const month = date.toISOString().slice(0, 7);
-    let group = groups.get(month);
-    if (!group) {
-      group = { month, date, transactions: [] };
-      groups.set(month, group);
-    }
-    group.transactions.push(tx);
-  }
-
-  const result = [...groups.values()];
-  if (undated.length > 0) {
-    result.push({ month: null, date: null, transactions: undated });
-  }
-  return result;
+function groupTransactionsByMonth(transactions: Transaction[]) {
+  return groupByMonth(transactions, (tx) => tx.transactionDate).map((group) => ({
+    month: group.month,
+    date: group.month === null ? null : new Date(`${group.month}-01T00:00:00Z`),
+    transactions: group.items,
+  }));
 }
 
 export function TransactionList({

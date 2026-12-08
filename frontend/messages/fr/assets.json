@@ -30,7 +30,7 @@
     "tabs": {
       "overview": "Aperçu",
       "holdings": "Avoirs",
-      "costs": "Frais"
+      "activity": "Activité"
     },
     "emptyBroker": "Connectez un courtier pour voir ces positions ici.",
     "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation.",
@@ -71,7 +71,8 @@
         "accumulating": "Capitalisation",
         "distributing": "Distribution"
       },
-      "source": "TER, mode de distribution et société de gestion issus de Yahoo Finance, actualisés chaque semaine. Un TER manquant est affiché comme inconnu, jamais comme 0."
+      "source": "TER, mode de distribution et société de gestion issus de Yahoo Finance, actualisés chaque semaine. Un TER manquant est affiché comme inconnu, jamais comme 0.",
+      "tab": "Frais"
     },
     "lookThrough": {
       "caveat": "Basé uniquement sur les 10 premières lignes de chaque ETF (Yahoo Finance) : un minimum, pas l’exposition complète.",
@@ -104,6 +105,86 @@
         "energy": "Énergie",
         "healthcare": "Santé"
       }
+    },
+    "activity": {
+      "summary": {
+        "bought": "Achats",
+        "sold": "Ventes",
+        "dividends": "Dividendes",
+        "fees": "Frais",
+        "count": "{count, plural, one {# transaction} other {# transactions}}",
+        "countWithLeftOut": "{count, plural, one {# transaction} other {# transactions}} · {leftOut} sans taux de change",
+        "feesNote": "Lignes de frais et frais prélevés sur les ordres"
+      },
+      "types": {
+        "buy": "Achat",
+        "sell": "Vente",
+        "dividend": "Dividende",
+        "fee": "Frais",
+        "interest": "Intérêts",
+        "transfer": "Transfert",
+        "other": "Autre"
+      },
+      "allTypes": "Tous les types",
+      "noMatch": "Aucune activité ne correspond à ta recherche.",
+      "dateUnknown": "Date inconnue",
+      "searchTransactions": "Rechercher par nom, symbole ou ISIN",
+      "searchValuations": "Rechercher par nom de l’actif",
+      "emptyTransactions": "Aucune transaction pour l’instant. Les achats, dividendes et frais de tes courtiers connectés, de Bitpanda et des dépôts bancaires importés apparaîtront ici après synchronisation.",
+      "emptyValuations": "Aucune valorisation pour l’instant. Ajoute un actif ou enregistre une nouvelle valorisation pour construire ici son historique.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Aucun taux de change pour cette date",
+      "fee": "Frais {amount}",
+      "valuation": "Valorisation",
+      "firstValuation": "Première valorisation"
+    },
+    "concentration": {
+      "tab": "Concentration",
+      "warningTitle": "Position concentrée",
+      "warning": "{name} représente {share} de cette sous-catégorie, au-delà du repère de {threshold} pour une seule position.",
+      "effectiveTitle": "Positions effectives",
+      "effectiveCaption": "Aussi diversifié que ce nombre de positions égales, sur {count, plural, one {# position} other {# positions}}",
+      "largestTitle": "Plus grande position",
+      "topTitle": "Part des {count} premières",
+      "topCaption": "Poids cumulé des plus grandes positions",
+      "weightsTitle": "Poids des positions",
+      "weightsDescription": "Part de chaque position dans la sous-catégorie, de la plus grande à la plus petite. Les poids au-delà de {threshold} sont mis en évidence.",
+      "excluded": "{count, plural, one {# position sans valeur positive (p. ex. une vente à découvert) n’est pas pondérée.} other {# positions sans valeur positive (p. ex. des ventes à découvert) ne sont pas pondérées.}}"
+    },
+    "expiry": {
+      "tab": "Échéancier",
+      "totalTitle": "Valeur des options",
+      "positions": "{count, plural, one {# position} other {# positions}}",
+      "nextTitle": "Prochaine échéance",
+      "noUpcoming": "Aucune à venir",
+      "soonTitle": "Échéance sous {days} jours",
+      "today": "Expire aujourd’hui",
+      "inDays": "{days, plural, one {dans # jour} other {dans # jours}}",
+      "expiredAgo": "{days, plural, one {expirée depuis # jour} other {expirée depuis # jours}}",
+      "soonBadge": "Expire bientôt",
+      "expiredBadge": "Expirée",
+      "unknownExpiry": "Échéance inconnue",
+      "unknownHint": "Le symbole de ces contrats n’a pas pu être lu : leur échéance, leur type et leur prix d’exercice sont inconnus.",
+      "columns": {
+        "underlying": "Sous-jacent",
+        "right": "Type",
+        "strike": "Prix d’exercice",
+        "side": "Position",
+        "contracts": "Contrats",
+        "value": "Valeur"
+      },
+      "call": "Call",
+      "put": "Put",
+      "long": "Acheteuse",
+      "short": "Vendeuse"
+    },
+    "insights": {
+      "label": "Points d’attention",
+      "missingCostBasis": "{count, plural, one {# position n’a pas} other {# positions n’ont pas}} de prix de revient, donc le gain/la perte ne couvre que {coverage, number, percent} de la valeur.",
+      "missingCostBasisAll": "Aucun prix de revient n’est connu pour {count, plural, one {cette position} other {ces # positions}}, donc il n’y a pas encore de gain/perte à afficher.",
+      "stalePrice": "Le cours de {count, plural, one {# position} other {# positions}} n’a pas été mis à jour depuis {days, plural, one {# jour} other {# jours}}. Vérifie la connexion.",
+      "staleValuation": "{count, plural, one {# valorisation date} other {# valorisations datent}} de plus de {months, plural, one {# mois} other {# mois}}. Ajoute une valorisation à jour.",
+      "concentration": "{name} représente {share, number, percent} de cette sous-catégorie."
     }
   },
   "realEstate": {

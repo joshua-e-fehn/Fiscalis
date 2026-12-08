@@ -612,10 +612,11 @@ describe("Phase 2 — Merge & Loan-link suggestions, deadlines & LLM parser", ()
     ).toBe("allianz");
     const rawKey = "tok:hetzner user@test.de DE89370400440532013000";
     const { messages, keyById } = buildMerchantEnrichmentMessages([rawKey]);
-    expect(messages).toHaveLength(2);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].role).toBe("user");
     // Raw key / PII must never appear in the outbound LLM payload
-    expect(messages[1].content).not.toContain("user@test.de");
-    expect(messages[1].content).not.toContain("DE89370400440532013000");
+    expect(messages[0].content).not.toContain("user@test.de");
+    expect(messages[0].content).not.toContain("DE89370400440532013000");
     expect(keyById).toEqual({ m0: rawKey });
 
     const parsed = parseMerchantEnrichmentResponse(

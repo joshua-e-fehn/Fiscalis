@@ -84,23 +84,23 @@ export function buildMerchantEnrichmentMessages(
     sanitized.push({ id, label });
   }
 
+  // One user message: some OpenAI-compatible proxies (cliproxy on a
+  // subscription account) replace the system prompt with their own.
+  const instructions =
+    "Clean and classify these anonymized bank merchant descriptors for a personal finance app. " +
+    "Return ONLY a JSON array of objects (no markdown, no prose) with keys: " +
+    "id (exact input id), canonicalName (short, clean human-friendly brand/product name without legal suffixes, cities, or URL noise, e.g. 'Anthropic Claude', 'OpenAI ChatGPT'), " +
+    `category (one of: ${CONTRACT_CATEGORIES.join(", ")}), ` +
+    "isLikelyContract (boolean: true for subscriptions, utilities, insurance, telecom, rent, SaaS, memberships; false for supermarkets, cafes, one-off retail), " +
+    `typicalCadence (optional, one of: ${CONTRACT_CADENCES.join(", ")}), ` +
+    "confidence (number 0..1).";
+
   return {
     keyById,
     messages: [
       {
-        role: "system",
-        content:
-          "You clean and classify anonymized bank merchant descriptors for a personal finance app. " +
-          "Return ONLY a JSON array of objects with keys: " +
-          "id (exact input id), canonicalName (short, clean human-friendly brand/product name without legal suffixes, cities, or URL noise, e.g. 'Anthropic Claude', 'OpenAI ChatGPT'), " +
-          `category (one of: ${CONTRACT_CATEGORIES.join(", ")}), ` +
-          "isLikelyContract (boolean: true for subscriptions, utilities, insurance, telecom, rent, SaaS, memberships; false for supermarkets, cafes, one-off retail), " +
-          `typicalCadence (optional, one of: ${CONTRACT_CADENCES.join(", ")}), ` +
-          "confidence (number 0..1). No markdown, no extra text.",
-      },
-      {
         role: "user",
-        content: JSON.stringify(sanitized),
+        content: `${instructions}\n\nInput:\n${JSON.stringify(sanitized)}`,
       },
     ],
   };
@@ -120,7 +120,14 @@ export function parseMerchantEnrichmentResponse(
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    return [];
+    const start = trimmed.indexOf("[");
+    const end = trimmed.lastIndexOf("]");
+    if (start === -1 || end <= start) return [];
+    try {
+      parsed = JSON.parse(trimmed.slice(start, end + 1));
+    } catch {
+      return [];
+    }
   }
   if (!Array.isArray(parsed)) return [];
 

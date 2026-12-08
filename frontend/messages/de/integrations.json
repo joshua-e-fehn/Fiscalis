@@ -261,7 +261,20 @@
     "historyRelink": {
       "title": "Transaktionsverlauf auf 2 Jahre erweitern",
       "description": "Verknüpfe diese Bank neu, um bis zu 24 Monate Verlauf für die Erkennung quartalsweiser und jährlicher Verträge zu importieren. Deine bestehende Verbindung wird automatisch ersetzt.",
-      "action": "Bank neu verknüpfen"
+      "action": "Bank neu verknüpfen",
+      "modalTitle": "Bankhistorie auf 24 Monate erweitern",
+      "modalDescription": "Diese Bankverbindungen wurden verknüpft, bevor die 24-Monats-Historie aktiviert wurde. Verbinde jede betroffene Bank unten neu, um bis zu 2 Jahre Historie zu importieren und vierteljährliche sowie jährliche Verträge automatisch zu erkennen.",
+      "remainingProgress": "Noch {remaining} von {total} betroffenen Bankverbindung(en)",
+      "allDoneProgress": "Alle {count} Bankverbindung(en) aktualisiert",
+      "defaultBankName": "Bankverbindung",
+      "historySince": "Historie seit {date} · 24-Monats-Upgrade nötig",
+      "limitedHistory": "Begrenzte Historie (~90 Tage) · 24-Monats-Upgrade nötig",
+      "upgradedSyncing": "Aktualisiert · importiert bis zu 24 Monate Historie",
+      "upgradedBadge": "Aktualisiert",
+      "later": "Später erinnern",
+      "done": "Fertig",
+      "bannerNotice": "{count} Bankverbindung(en) haben noch eine begrenzte Transaktionshistorie. Verbinde sie neu, um bis zu 24 Monate für vierteljährliche und jährliche Verträge freizuschalten.",
+      "openModalAction": "Bankhistorie erweitern"
     }
   },
   "brokers": {

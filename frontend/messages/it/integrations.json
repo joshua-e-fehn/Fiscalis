@@ -261,7 +261,20 @@
     "historyRelink": {
       "title": "Estendi la cronologia delle transazioni a 2 anni",
       "description": "Ricollega questa banca per importare fino a 24 mesi di cronologia per il rilevamento dei contratti trimestrali e annuali. La connessione esistente verrà sostituita automaticamente.",
-      "action": "Ricollega banca"
+      "action": "Ricollega banca",
+      "modalTitle": "Estendi la cronologia bancaria a 24 mesi",
+      "modalDescription": "Questi collegamenti bancari sono stati configurati prima dell'attivazione della cronologia a 24 mesi. Ricollega ciascuno qui sotto per importare fino a 2 anni di cronologia e rilevare automaticamente i contratti trimestrali e annuali.",
+      "remainingProgress": "{remaining} di {total} collegamento/i bancario/i interessato/i rimanente/i",
+      "allDoneProgress": "Tutti i {count} collegamenti bancari aggiornati",
+      "defaultBankName": "Collegamento bancario",
+      "historySince": "Cronologia dal {date} · aggiornamento a 24 mesi necessario",
+      "limitedHistory": "Cronologia limitata (~90 giorni) · aggiornamento a 24 mesi necessario",
+      "upgradedSyncing": "Aggiornato · importazione fino a 24 mesi di cronologia",
+      "upgradedBadge": "Aggiornato",
+      "later": "Ricordamelo più tardi",
+      "done": "Fatto",
+      "bannerNotice": "{count} collegamento/i bancario/i hanno ancora una cronologia limitata. Ricollegali per sbloccare fino a 24 mesi e rilevare i contratti trimestrali e annuali.",
+      "openModalAction": "Estendi cronologia"
     }
   },
   "brokers": {

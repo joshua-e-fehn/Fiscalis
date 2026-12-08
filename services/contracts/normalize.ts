@@ -75,6 +75,11 @@ const FACILITATOR_PATTERNS: Array<{
 }> = [
   {
     name: "paypal",
+    regex: /^(?:paypal\s+)?europe\s+s\.?a\.?r\.?l\.?\s+et\s+cie\.?\s+s\.?c\.?a\.?[\s\-/:.,]+(.+)$/i,
+    opaqueWhenEmpty: true,
+  },
+  {
+    name: "paypal",
     regex: /^(?:paypal|pp)[\s.*\-/]+(.+)$/i,
     opaqueWhenEmpty: true,
   },
@@ -131,7 +136,10 @@ const FACILITATOR_PATTERNS: Array<{
 ];
 
 const OPAQUE_EXACT_PATTERNS: Array<{ name: string; regex: RegExp }> = [
-  { name: "paypal", regex: /^(?:paypal|paypal\s+europe(?:\s+s\.?a\.?r\.?l\.?)?)$/i },
+  {
+    name: "paypal",
+    regex: /^(?:paypal|paypal\s+europe(?:\s+s\.?a\.?r\.?l\.?)?|(?:paypal\s+)?europe\s+s\.?a\.?r\.?l\.?\s+et\s+cie\.?\s+s\.?c\.?a\.?)$/i,
+  },
   { name: "apple", regex: /^(?:apple\.com\/bill|apple\.com|itunes\.com\/bill|apple\s+bill)$/i },
   { name: "amazon", regex: /^(?:amazon|amzn\s*mktp(?:\s+[a-z]{2})?|amazon\s+eu)$/i },
   { name: "google", regex: /^(?:google|google\s+play|google\s+services)$/i },
@@ -168,7 +176,16 @@ const DATE_FRAGMENT_RE =
 const STORE_OR_CARD_NOISE_RE =
   /(?:#\s*\d+|\b(?:store|filiale|fil|nr|no|ref|trx|txn|id|card|karte)\s*[:.#-]?\s*[a-z0-9-]{2,}|\*+\d{3,})/gi;
 
-/** Strip bank rail noise, dates, reference codes, and legal forms into clean tokens. */
+const UUID_RE =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
+const IBAN_CLAUSE_RE =
+  /(?:\s*[-–/|]\s*)?\biban\s*[:#-]?\s*[a-z]{2}\d{2}[a-z0-9]{10,30}\b/gi;
+
+const PAYPAL_SUB_BOILERPLATE_RE =
+  /(?:,\s*)?(?:ihr\s+einkauf\s+bei|ihre\s+zahlung\s+an|your\s+purchase\s+at|payment\s+to)\b.*$/i;
+
+/** Strip bank rail noise, dates, reference codes, UUIDs, and legal forms into clean tokens. */
 export function cleanDescriptorText(raw: string): string {
   let s = foldText(raw).trim();
   // Strip repeated rail prefixes
@@ -177,6 +194,9 @@ export function cleanDescriptorText(raw: string): string {
     if (next === s) break;
     s = next;
   }
+  s = s.replace(UUID_RE, " ");
+  s = s.replace(IBAN_CLAUSE_RE, " ");
+  s = s.replace(PAYPAL_SUB_BOILERPLATE_RE, " ");
   s = s.replace(SEPA_TAG_RE, " ");
   s = s.replace(DATE_FRAGMENT_RE, " ");
   s = s.replace(STORE_OR_CARD_NOISE_RE, " ");
@@ -195,16 +215,40 @@ export function cleanDescriptorText(raw: string): string {
   return tokens.join(" ").trim();
 }
 
+function cleanSubMerchantText(sub: string): string {
+  return sub
+    .replace(IBAN_CLAUSE_RE, "")
+    .replace(UUID_RE, "")
+    .replace(/^\d{4,}[\s/.:\-]+/, "")
+    .replace(PAYPAL_SUB_BOILERPLATE_RE, "")
+    .replace(/^[\s\-/:.,]+|[\s\-/:.,]+$/g, "")
+    .trim();
+}
+
 function toDisplayName(raw: string): string {
-  const trimmed = raw.trim().replace(/\s+/g, " ");
-  if (!trimmed) return "Unknown Merchant";
+  let cleaned = raw
+    .replace(IBAN_CLAUSE_RE, "")
+    .replace(UUID_RE, "")
+    .replace(PAYPAL_SUB_BOILERPLATE_RE, "")
+    .replace(/\.\.+/g, " ")
+    .replace(/\.(?:subscr|sub)\b/gi, "")
+    .replace(/[\s\-–/:.,]+$/g, "")
+    .replace(/\b(?:dublin|london)\.?$/i, "")
+    .replace(/[\s\-–/:.,]+$/g, "")
+    .replace(/\b(?:ireland\s+limited|limited|inc\.?|llc\.?|ltd\.?|gmbh|se|b\.v\.|s\.a\.r\.l\.?)\s*$/i, "")
+    .replace(/[\s\-–/:.,]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned) cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return "Unknown Merchant";
   // If ALL CAPS, title-case gently
-  if (trimmed === trimmed.toUpperCase() && trimmed.length > 3) {
-    return trimmed
+  if (cleaned === cleaned.toUpperCase() && cleaned.length > 3) {
+    return cleaned
       .toLowerCase()
       .replace(/(^|\s|[-/])([a-z])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
   }
-  return trimmed;
+  return cleaned;
 }
 
 /**
@@ -248,7 +292,7 @@ export function normalizeDescriptor(input: {
       const m = pat.regex.exec(workingText.trim());
       if (m) {
         facilitator = pat.name;
-        const sub = (m[1] ?? "").trim();
+        const sub = cleanSubMerchantText(m[1] ?? "");
         const cleanedSub = cleanDescriptorText(sub);
         if (cleanedSub.length >= 2) {
           workingText = sub;
@@ -286,11 +330,15 @@ export function normalizeDescriptor(input: {
   }
 
   const displaySource =
-    !isOpaqueFacilitator && input.merchantName?.trim()
-      ? input.merchantName.trim()
-      : !isOpaqueFacilitator && input.counterpartyName?.trim()
-        ? input.counterpartyName.trim()
-        : workingText || primaryText;
+    isOpaqueFacilitator && facilitator === "paypal"
+      ? "PayPal"
+      : !isOpaqueFacilitator && facilitator
+        ? workingText
+        : !isOpaqueFacilitator && input.merchantName?.trim()
+          ? input.merchantName.trim()
+          : !isOpaqueFacilitator && input.counterpartyName?.trim()
+            ? input.counterpartyName.trim()
+            : workingText || primaryText;
 
   return {
     merchantKey,

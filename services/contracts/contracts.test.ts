@@ -89,6 +89,45 @@ describe("SEPA & descriptor normalization", () => {
     expect(apple.facilitator).toBe("apple");
     expect(apple.isOpaqueFacilitator).toBe(true);
     expect(apple.merchantKey).toBe("fac:apple");
+
+    // PayPal Europe S.a.r.l. et Cie S.C.A. wrapping AldiTalk -> extracts AldiTalk cleanly
+    const aldi = normalizeDescriptor({
+      name: "Europe S.a.r.l. et Cie S.C.A - 1054506388779/. AldiTalk, Ihr Einkauf bei AldiTalk - IBAN: LU89751000135104200E",
+    });
+    expect(aldi.facilitator).toBe("paypal");
+    expect(aldi.isOpaqueFacilitator).toBe(false);
+    expect(aldi.displayName).toBe("AldiTalk");
+    expect(aldi.merchantKey).toBe("tok:alditalk");
+
+    // Bare PayPal Europe S.a.r.l. et Cie S.C.A. -> opaque PayPal
+    const barePaypal = normalizeDescriptor({
+      name: "Europe S.a.r.l. Et Cie S.c.a",
+    });
+    expect(barePaypal.facilitator).toBe("paypal");
+    expect(barePaypal.isOpaqueFacilitator).toBe(true);
+    expect(barePaypal.displayName).toBe("PayPal");
+
+    // UUIDs, IBANs, and legal/city suffixes stripped cleanly from displayName & tokens
+    const vercelUuid = normalizeDescriptor({
+      name: "VERCEL INC. - ba4bce39-4381-350d-900e-22863dfbb483",
+    });
+    expect(vercelUuid.displayName).toBe("Vercel");
+    expect(vercelUuid.merchantKey).toBe("tok:vercel");
+
+    const openaiLtd = normalizeDescriptor({ name: "OpenAI Ireland Limited" });
+    expect(openaiLtd.displayName).toBe("OpenAI");
+
+    const openaiSub = normalizeDescriptor({ name: "Openai..chatgpt.subscr Dublin" });
+    expect(openaiSub.displayName).toBe("Openai chatgpt");
+
+    const ionos = normalizeDescriptor({ name: "Ionos Se" });
+    expect(ionos.displayName).toBe("Ionos");
+
+    const withIban = normalizeDescriptor({
+      name: "Dr. Thomas Fehn - monatlicher Zuschuss - IBAN: DE25500105175407620444",
+    });
+    expect(withIban.displayName).not.toContain("IBAN");
+    expect(withIban.displayName).not.toContain("DE25500105175407620444");
   });
 
   it("strips German umlauts, bank prefixes, dates, and legal forms", () => {

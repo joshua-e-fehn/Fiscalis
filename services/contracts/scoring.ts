@@ -55,7 +55,7 @@ const EXPENSE_RULES: Array<{
   {
     category: "telecom",
     pattern:
-      /\b(?:telekom|vodafone|o2\s*telefonica|telefonica|congstar|fraenk|1&1|drillisch|freenet|pyur|verizon|at&t|t-mobile|comcast|xfinity|spectrum|orange|swisscom)\b/i,
+      /\b(?:telekom|vodafone|o2\s*telefonica|telefonica|congstar|fraenk|alditalk|aldi\s+talk|1&1|drillisch|freenet|pyur|verizon|at&t|t-mobile|comcast|xfinity|spectrum|orange|swisscom)\b/i,
     prior: 0.92,
   },
   {

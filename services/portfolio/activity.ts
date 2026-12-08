@@ -19,6 +19,8 @@
  */
 
 import type { EquitiesSubcategory } from "../../frontend/lib/types/classification";
+import { securitySubcategory } from "../banking/securityTrades";
+import { classifySnaptradePosition } from "../classification";
 import { tradeTime } from "./categorySummary";
 
 // ═══════════════════════════════════════════════════════════════
@@ -86,7 +88,9 @@ export interface ActivityRow {
  * dividend (REI) and a stock dividend are dividends; a tax is a fee; cash
  * moved in or out of the account and units moved between brokers are
  * transfers. Anything else (a split, an option exercise or expiry, a type
- * not known here) is "other".
+ * not known here) is "other". An REI is a dividend only while it is the
+ * dividend's one record: reconcileReinvestments re-types it when the
+ * broker reports the cash dividend too.
  */
 const SNAPTRADE_TYPES: Record<string, ActivityType> = {
   BUY: "buy",
@@ -226,6 +230,229 @@ const BITPANDA_NON_SECURITY_TYPES = new Set([
  */
 export function isBitpandaSecurityType(assetType: string | undefined): boolean {
   return !BITPANDA_NON_SECURITY_TYPES.has((assetType ?? "unknown").toLowerCase());
+}
+
+/**
+ * What a SnapTrade activity's own fields say its security is, for a row
+ * whose security is no longer held (ENG-400); undefined when nothing is
+ * known (the row is then equities of subcategory "unknown"). An option's
+ * activity (it names an option contract, or is an option exercise,
+ * assignment or expiry) is Options; a stored security type is classified
+ * as a position of that type would be (rules.ts, so a coin is not
+ * equities); else the security's stored Yahoo quote type
+ * (securityMetadata) decides between funds, ETFs and stocks. Rows synced
+ * before the type was stored are backfilled by the next sync
+ * (brokers.upsertTransactions).
+ */
+/**
+ * Whether a SnapTrade activity is an option's: it names an option
+ * contract, or is an option exercise, assignment or expiry (which a
+ * broker may report under the underlying's symbol). Such a row belongs to
+ * Options whatever else its symbol is held as.
+ */
+export function isSnaptradeOptionActivity(tx: {
+  type: string;
+  optionSymbol?: string | null;
+}): boolean {
+  return Boolean(tx.optionSymbol) || /^OPTION/i.test(tx.type.trim());
+}
+
+export function snaptradeActivityClassification(
+  tx: {
+    type: string;
+    symbol?: string | null;
+    assetType?: string | null;
+    optionSymbol?: string | null;
+  },
+  quoteType?: string | null,
+): HeldClassification | undefined {
+  if (isSnaptradeOptionActivity(tx)) {
+    return { category: "equities", subcategory: "options" };
+  }
+  if (tx.assetType) {
+    const { category, subcategory } = classifySnaptradePosition({
+      assetType: tx.assetType,
+      symbol: tx.symbol ?? "",
+      name: null,
+      quantity: 1,
+      marketValue: null,
+    });
+    return { category, subcategory };
+  }
+  if (quoteType) {
+    return { category: "equities", subcategory: securitySubcategory([quoteType]) };
+  }
+  return undefined;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Reinvested dividends (ENG-399)
+// ═══════════════════════════════════════════════════════════════
+
+/** Days between a dividend and its reinvestment that still pair them. */
+export const REINVESTMENT_WINDOW_DAYS = 5;
+
+type ReconcilableRow = Pick<
+  ActivityRow,
+  "provider" | "type" | "rawType" | "symbol" | "date" | "amount" | "currency" | "quantity"
+>;
+
+const DAY_MS = 86_400_000;
+
+function withinDays(a: string | null, b: string | null, days: number): boolean {
+  const ta = a ? Date.parse(a) : NaN;
+  const tb = b ? Date.parse(b) : NaN;
+  return Number.isFinite(ta) && Number.isFinite(tb) && Math.abs(ta - tb) <= days * DAY_MS;
+}
+
+/** Amounts equal to the cent or within 2 % (a broker rounds or nets a fraction). */
+function sameAmount(a: number, b: number): boolean {
+  const x = Math.abs(a);
+  const y = Math.abs(b);
+  return Math.abs(x - y) <= Math.max(0.01, 0.02 * Math.max(x, y));
+}
+
+function sameQuantity(a: number | null, b: number | null): boolean {
+  return a !== null && b !== null && Math.abs(Math.abs(a) - Math.abs(b)) <= 1e-6;
+}
+
+/**
+ * SnapTrade's REI ("dividend reinvestment") is the purchase of units with
+ * a dividend's cash. Brokers report it in one of three ways, and counting
+ * it as a dividend each time double counts the dividend (ENG-399):
+ *
+ * - REI alone: the REI is the dividend's only record, so it stays a
+ *   dividend (normalizeActivityType).
+ * - DIVIDEND + REI: the dividend is counted by its own row; the REI is
+ *   the units bought with it, a buy.
+ * - DIVIDEND + REI + BUY: the BUY already records that purchase, so the
+ *   REI duplicates it and is "other" (listed, counted in no total).
+ *
+ * An REI pairs with a SnapTrade DIVIDEND of the same symbol and currency
+ * and the same amount (to the cent or 2 %) within
+ * REINVESTMENT_WINDOW_DAYS, and with a BUY of the same symbol and units in
+ * that window; each DIVIDEND and BUY pairs with one REI at most. Rows of
+ * other providers and types are returned as they are, in the same order.
+ */
+export function reconcileReinvestments<T extends ReconcilableRow>(rows: readonly T[]): T[] {
+  const usedDividends = new Set<number>();
+  const usedBuys = new Set<number>();
+  const pairOf = (rei: T, rawType: string, used: Set<number>, match: (row: T) => boolean) => {
+    const index = rows.findIndex(
+      (row, i) =>
+        !used.has(i) &&
+        row.provider === "snaptrade" &&
+        row.rawType.toUpperCase() === rawType &&
+        row.symbol.toUpperCase() === rei.symbol.toUpperCase() &&
+        withinDays(row.date, rei.date, REINVESTMENT_WINDOW_DAYS) &&
+        match(row),
+    );
+    if (index >= 0) used.add(index);
+    return index >= 0;
+  };
+  return rows.map((row) => {
+    if (row.provider !== "snaptrade" || row.rawType.toUpperCase() !== "REI") return row;
+    const dividend = pairOf(
+      row,
+      "DIVIDEND",
+      usedDividends,
+      (d) => d.currency.toUpperCase() === row.currency.toUpperCase() && sameAmount(d.amount, row.amount),
+    );
+    if (!dividend) return row;
+    const bought = pairOf(row, "BUY", usedBuys, (b) => sameQuantity(b.quantity, row.quantity));
+    return { ...row, type: bought ? "other" : "buy" };
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Cursor pagination (ENG-401)
+// ═══════════════════════════════════════════════════════════════
+
+/** Where a list of activity rows stands: a row's date (ms, null undated) and id. */
+type ActivityKey = { time: number | null; id: string };
+
+/** A stored date (ISO, or epoch seconds or ms as a string, tradeTime) as a key. */
+function keyOf(row: { date: string | null; id?: string }): ActivityKey {
+  const t = row.date ? tradeTime(row.date) : 0;
+  return { time: t !== 0 && Number.isFinite(t) ? t : null, id: row.id ?? "" };
+}
+
+function compareKeys(a: ActivityKey, b: ActivityKey): number {
+  if (a.time !== b.time) {
+    if (a.time === null) return 1;
+    if (b.time === null) return -1;
+    return b.time - a.time;
+  }
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/** The cursor past every row: a page bound by it takes rows added at the end. */
+const END_CURSOR = "end";
+
+function encodeCursor(key: ActivityKey): string {
+  return JSON.stringify([key.time, key.id]);
+}
+
+/** A cursor's key; null for the start (or an unreadable cursor), "end" past the last row. */
+function decodeCursor(cursor: string | null | undefined): ActivityKey | "end" | null {
+  if (!cursor) return null;
+  if (cursor === END_CURSOR) return "end";
+  try {
+    const [time, id] = JSON.parse(cursor) as [unknown, unknown];
+    if ((time === null || typeof time === "number") && typeof id === "string") {
+      return { time, id };
+    }
+  } catch {
+    // An unreadable cursor starts over
+  }
+  return null;
+}
+
+/** Convex's pagination options (paginationOptsValidator), the fields read here. */
+export interface ActivityPageOptions {
+  numItems: number;
+  cursor: string | null;
+  endCursor?: string | null;
+}
+
+export interface ActivityPage<T> {
+  page: T[];
+  isDone: boolean;
+  continueCursor: string;
+}
+
+/**
+ * One page of rows sorted by compareActivityByDateDesc: the rows after
+ * `cursor` (from the first when null), up to and including `endCursor`
+ * when given (a page the client has bound, convex-helpers
+ * usePaginatedQuery, so pages never leave a gap or overlap as rows
+ * arrive), else the next `numItems`. The cursors are the sort keys of
+ * rows (date, id), so a page stays put while rows are added before or
+ * after it; the cursor of a finished list is past every row.
+ */
+export function pageActivity<T extends { date: string | null; id: string }>(
+  sorted: readonly T[],
+  options: ActivityPageOptions,
+): ActivityPage<T> {
+  const start = decodeCursor(options.cursor);
+  if (start === "end") return { page: [], isDone: true, continueCursor: END_CURSOR };
+  const end = decodeCursor(options.endCursor);
+  const after = start
+    ? sorted.filter((row) => compareKeys(keyOf(row), start) > 0)
+    : [...sorted];
+  if (options.endCursor) {
+    const page = end && end !== "end" ? after.filter((row) => compareKeys(keyOf(row), end) <= 0) : after;
+    return { page, isDone: end === "end", continueCursor: options.endCursor };
+  }
+  const size = Math.max(0, Math.floor(options.numItems));
+  const page = after.slice(0, size);
+  const isDone = after.length <= size;
+  const last = page.at(-1);
+  return {
+    page,
+    isDone,
+    continueCursor: isDone || !last ? END_CURSOR : encodeCursor(keyOf(last)),
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -376,14 +603,13 @@ export function activityDate(raw: string | null | undefined): string | null {
   return Number.isFinite(Date.parse(trimmed)) ? trimmed : null;
 }
 
-/** Newest first; rows without a date last. */
+/**
+ * Newest first, rows without a date last; rows of one time by id, so the
+ * order is total and a cursor (pageActivity) names one place in it.
+ */
 export function compareActivityByDateDesc(
-  a: Pick<ActivityRow, "date">,
-  b: Pick<ActivityRow, "date">,
+  a: { date: string | null; id?: string },
+  b: { date: string | null; id?: string },
 ): number {
-  const ta = a.date ? Date.parse(a.date) : NaN;
-  const tb = b.date ? Date.parse(b.date) : NaN;
-  const va = Number.isFinite(ta) ? ta : -Infinity;
-  const vb = Number.isFinite(tb) ? tb : -Infinity;
-  return vb - va;
+  return compareKeys(keyOf(a), keyOf(b));
 }

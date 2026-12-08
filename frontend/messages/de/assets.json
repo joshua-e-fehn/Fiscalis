@@ -104,7 +104,9 @@
       "noRate": "Kein Wechselkurs für dieses Datum",
       "fee": "Gebühr {amount}",
       "valuation": "Bewertung",
-      "firstValuation": "Erste Bewertung"
+      "firstValuation": "Erste Bewertung",
+      "loadMore": "Mehr laden",
+      "loadingMore": "Wird geladen…"
     },
     "concentration": {
       "tab": "Konzentration",
@@ -323,7 +325,8 @@
         "dividend": "Dividende",
         "interest": "Zinsen",
         "fee": "Gebühr"
-      }
+      },
+      "searchPlaceholder": "Nach Symbol oder Art suchen"
     },
     "allocation": {
       "title": "Aufteilung nach Position",

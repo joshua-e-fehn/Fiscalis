@@ -104,7 +104,9 @@
       "noRate": "Sin tipo de cambio para esta fecha",
       "fee": "Comisión {amount}",
       "valuation": "Valoración",
-      "firstValuation": "Primera valoración"
+      "firstValuation": "Primera valoración",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando…"
     },
     "concentration": {
       "tab": "Concentración",
@@ -323,7 +325,8 @@
         "dividend": "Dividendo",
         "interest": "Intereses",
         "fee": "Comisión"
-      }
+      },
+      "searchPlaceholder": "Buscar por símbolo o tipo"
     },
     "allocation": {
       "title": "Distribución por posición",

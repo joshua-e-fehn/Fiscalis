@@ -3,9 +3,12 @@
 /**
  * Crypto Assets Transactions Page
  *
- * Complete transaction history across all connected crypto accounts.
+ * Complete transaction history across all connected crypto accounts, in
+ * the generic ActivityList (month groups, search, type filter, and "load
+ * more" over the paged query, ENG-401).
  */
 
+import { useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -27,8 +30,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useFormatter, useNow, useTranslations } from "next-intl";
+import { ActivityList } from "@/components/atomic/molecules/activity";
 import { formatCurrency } from "@/lib/utils/currency";
 import { isolateLtr } from "@/../services/i18n/bidi";
+import { activityDate } from "@/../services/portfolio/activity";
 
 /** Provider transaction types with a translated name; others show as stored */
 const KNOWN_TYPES = [
@@ -50,6 +55,22 @@ const KNOWN_TYPES = [
 function isKnownType(type: string): type is (typeof KNOWN_TYPES)[number] {
   return (KNOWN_TYPES as readonly string[]).includes(type);
 }
+
+/** A listed transaction: its type in lower case, so the type filter matches any provider's case. */
+interface CryptoActivityRow {
+  id: string;
+  type: string;
+  symbol: string;
+  provider: string;
+  quantity: number;
+  value: number;
+  currency: string;
+  date: string;
+}
+
+// Bitpanda may store epoch seconds: read as ISO for the month groups
+const rowDate = (row: CryptoActivityRow) => activityDate(row.date);
+const rowText = (row: CryptoActivityRow) => [row.symbol, row.type];
 
 const MINUTE_MS = 60_000;
 const WEEK_MS = 7 * 24 * 60 * MINUTE_MS;
@@ -79,7 +100,14 @@ function useTransactionDateLabel() {
 }
 
 export default function CryptoAssetsTransactionsPage() {
-  const transactions = useCryptoTransactions(100);
+  const { transactions, isLoading, isLoadingMore, loadMore } = useCryptoTransactions();
+  const rows = useMemo(
+    () =>
+      transactions.map(
+        (tx): CryptoActivityRow => ({ ...tx, id: tx.id, type: (tx.type ?? "").toLowerCase() }),
+      ),
+    [transactions],
+  );
   const hasConnections = useHasCryptoHoldings();
   const t = useTranslations("assets.crypto.transactions");
   const tAction = useTranslations("assets.actions");
@@ -88,6 +116,16 @@ export default function CryptoAssetsTransactionsPage() {
     const key = type?.toLowerCase();
     return isKnownType(key) ? t(`types.${key}`) : type;
   };
+  // The types the loaded rows have, each once
+  const typeOptions = useMemo(
+    () =>
+      [...new Set(rows.map((row) => row.type).filter(Boolean))]
+        .sort()
+        .map((type) => ({ value: type, label: typeLabel(type) })),
+    // typeLabel reads only t
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, t],
+  );
 
   // Format a value in the transaction's own currency (broker
   // transactions are often USD, so a fixed EUR would mislabel them)
@@ -160,47 +198,45 @@ export default function CryptoAssetsTransactionsPage() {
           <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent>
-          {transactions && transactions.length > 0 ? (
-            <div className="space-y-4">
-              {transactions.map((tx, index) => (
-                <div
-                  key={tx._id || index}
-                  className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-full bg-muted">
-                      {getTransactionIcon(tx.type)}
-                    </div>
-                    <div>
-                      <div className="font-medium flex items-center gap-2">
-                        <span className="capitalize">{typeLabel(tx.type)}</span>
-                        <span className="text-muted-foreground">
-                          {tx.symbol}
-                        </span>
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {tx.date ? dateLabel(tx.date) : t("unknownDate")}
-                      </div>
-                    </div>
+          <ActivityList
+            rows={rows}
+            isLoading={isLoading}
+            dateOf={rowDate}
+            searchTextOf={rowText}
+            renderRow={(tx) => (
+              <div className="flex items-center justify-between p-3 hover:bg-accent/50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-full bg-muted">
+                    {getTransactionIcon(tx.type)}
                   </div>
-                  <div className="text-end">
-                    <div className="font-medium">
-                      {isolateLtr(
-                        `${tx.quantity?.toFixed(6) ?? ""} ${tx.symbol ?? ""}`.trim(),
-                      )}
+                  <div>
+                    <div className="font-medium flex items-center gap-2">
+                      <span className="capitalize">{typeLabel(tx.type)}</span>
+                      <span className="text-muted-foreground">{tx.symbol}</span>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {formatValue(tx.value, tx.currency)}
+                      {tx.date ? dateLabel(tx.date) : t("unknownDate")}
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <p>{t("empty")}</p>
-            </div>
-          )}
+                <div className="text-end">
+                  <div className="font-medium">
+                    {isolateLtr(
+                      `${tx.quantity?.toFixed(6) ?? ""} ${tx.symbol ?? ""}`.trim(),
+                    )}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {formatValue(tx.value, tx.currency)}
+                  </div>
+                </div>
+              </div>
+            )}
+            typeOptions={typeOptions}
+            loadMore={loadMore}
+            isLoadingMore={isLoadingMore}
+            searchPlaceholder={t("searchPlaceholder")}
+            emptyText={t("empty")}
+          />
         </CardContent>
       </Card>
     </div>

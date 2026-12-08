@@ -77,7 +77,8 @@ const transactionText = (row: DisplayActivityRow) => [row.symbol, row.name, row.
 
 function TransactionActivity({ subcategory }: { subcategory: ActivitySubcategory }) {
   const t = useTranslations("assets.subcategoryPage.activity");
-  const { rows, currency, isLoading } = useEquitiesActivity(subcategory);
+  const { rows, currency, isLoading, loadMore, isLoadingMore } =
+    useEquitiesActivity(subcategory);
 
   const summary = useCallback(
     (listed: readonly DisplayActivityRow[]): ActivitySummaryItem[] => {
@@ -140,6 +141,8 @@ function TransactionActivity({ subcategory }: { subcategory: ActivitySubcategory
         value: type,
         label: t(`types.${type}`),
       }))}
+      loadMore={loadMore}
+      isLoadingMore={isLoadingMore}
       searchPlaceholder={t("searchTransactions")}
       emptyText={t("emptyTransactions")}
     />

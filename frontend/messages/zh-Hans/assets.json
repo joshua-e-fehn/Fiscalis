@@ -104,7 +104,9 @@
       "noRate": "该日期无汇率",
       "fee": "费用 {amount}",
       "valuation": "估值",
-      "firstValuation": "首次估值"
+      "firstValuation": "首次估值",
+      "loadMore": "加载更多",
+      "loadingMore": "正在加载…"
     },
     "concentration": {
       "tab": "集中度",
@@ -323,7 +325,8 @@
         "dividend": "股息",
         "interest": "利息",
         "fee": "手续费"
-      }
+      },
+      "searchPlaceholder": "按代码或类型搜索"
     },
     "allocation": {
       "title": "按头寸配置",

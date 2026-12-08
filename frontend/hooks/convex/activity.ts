@@ -17,6 +17,7 @@ import type {
 } from "@/../services/portfolio/activity";
 import { useDisplayCurrency } from "./displayCurrency";
 import {
+  ACTIVITY_PAGE_SIZE,
   useEquitiesTransactionsQuery,
   useManualValuationHistoryQuery,
 } from "./workspace";
@@ -35,6 +36,10 @@ export interface ActivityResult<T> {
   rows: T[];
   currency: InvestmentCurrency;
   isLoading: boolean;
+  /** Reads the next page; absent when every row is loaded (or the list is not paged) */
+  loadMore?: () => void;
+  /** The next page is being read */
+  isLoadingMore?: boolean;
 }
 
 const nullableFromEur = (amount: number | null | undefined, rate: number) =>
@@ -52,18 +57,24 @@ function inDisplayCurrency(currency: string, displayCode: string): boolean {
   return normalized !== null && normalized.divisor === 1 && normalized.code === displayCode;
 }
 
-/** The equities activity of a subcategory (all equities when absent). */
+/**
+ * The equities activity of a subcategory (all equities when absent), a
+ * page at a time (ENG-401): `loadMore` reads the next ACTIVITY_PAGE_SIZE
+ * rows.
+ */
 export function useEquitiesActivity(
   subcategory?: ActivitySubcategory,
 ): ActivityResult<DisplayActivityRow> {
   const result = useEquitiesTransactionsQuery(subcategory ? { subcategory } : {});
   const display = useDisplayCurrency();
   const { unitsPerEur, code } = display;
+  const loaded = result?.results;
+  const firstPageLoading = !result || result.status === "LoadingFirstPage";
   const rows = useMemo(
     () =>
-      display.isLoading || !result
+      display.isLoading || !loaded
         ? []
-        : result.map((row) => {
+        : loaded.map((row) => {
             const native = inDisplayCurrency(row.currency, code);
             return {
               ...row,
@@ -75,12 +86,16 @@ export function useEquitiesActivity(
                 : nullableFromEur(row.feeBase, unitsPerEur),
             };
           }),
-    [result, display.isLoading, unitsPerEur, code],
+    [loaded, display.isLoading, unitsPerEur, code],
   );
+  const loadMore = result?.loadMore;
+  const canLoadMore = result?.status === "CanLoadMore";
   return {
     rows,
     currency: display.currency,
-    isLoading: result === undefined || display.isLoading,
+    isLoading: firstPageLoading || display.isLoading,
+    loadMore: canLoadMore && loadMore ? () => loadMore(ACTIVITY_PAGE_SIZE) : undefined,
+    isLoadingMore: result?.status === "LoadingMore",
   };
 }
 

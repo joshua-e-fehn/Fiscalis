@@ -141,7 +141,8 @@
     "shown": "{count, plural, zero {لا مراكز معروضة} one {مركز واحد معروض} two {مركزان معروضان} few {# مراكز معروضة} many {# مركزًا معروضًا} other {# مركز معروض}}",
     "total": "الإجمالي: {amount}",
     "costFxEstimated": "(تقديري)",
-    "costFxEstimatedHint": "حُوّلت التكلفة بسعر صرف اليوم: تواريخ الشراء غير معروفة"
+    "costFxEstimatedHint": "حُوّلت التكلفة بسعر صرف اليوم: تواريخ الشراء غير معروفة",
+    "accountLevel": "رصيد الحساب — بلا تفاصيل المراكز"
   },
   "cashHoldings": {
     "bankAccount": "حساب مصرفي",

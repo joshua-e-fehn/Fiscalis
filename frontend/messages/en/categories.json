@@ -286,6 +286,8 @@
   },
   "override": {
     "action": "Change category",
+    "moveTo": "Move to {type}",
+    "moved": "{name} moved to {type}",
     "reset": "Reset to automatic",
     "manual": "Manual",
     "manualHint": "You chose this category. It is kept when the provider syncs.",

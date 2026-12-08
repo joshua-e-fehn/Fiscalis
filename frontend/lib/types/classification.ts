@@ -400,6 +400,23 @@ export function overrideCategoriesFor(
 }
 
 /**
+ * The subcategories a row on a subcategory page can be moved to in one
+ * step ("Move to", ENG-381): the other subcategories of its category, when
+ * the row's target may be filed there (overrideCategoriesFor). None for a
+ * bank account in an investment category, which can only move to cash or
+ * liabilities, or for an unknown category.
+ */
+export function moveTargetSubcategories(
+  target: ClassificationTarget,
+  category: string,
+  current: string | undefined,
+): InvestmentSubcategory[] {
+  const allowed = overrideCategoriesFor(target).find((c) => c === category);
+  if (!allowed) return [];
+  return subcategoriesByCategory[allowed].filter((slug) => slug !== current);
+}
+
+/**
  * The subcategory to keep selected after the category changes: the current
  * one when it belongs to the new category, otherwise the category's first.
  */

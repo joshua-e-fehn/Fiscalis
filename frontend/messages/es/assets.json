@@ -124,7 +124,9 @@
       "noRate": "Sin tipo de cambio para esta fecha",
       "fee": "Comisión {amount}",
       "valuation": "Valoración",
-      "firstValuation": "Primera valoración"
+      "firstValuation": "Primera valoración",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando…"
     },
     "concentration": {
       "tab": "Concentración",
@@ -145,7 +147,7 @@
       "positions": "{count, plural, one {# posición} other {# posiciones}}",
       "nextTitle": "Próximo vencimiento",
       "noUpcoming": "Ninguno próximo",
-      "soonTitle": "Vencen en {days} días o menos",
+      "soonTitle": "Vencen en {days, plural, one {# día} other {# días}} o menos",
       "today": "Vence hoy",
       "inDays": "{days, plural, one {en # día} other {en # días}}",
       "expiredAgo": "{days, plural, one {venció hace # día} other {venció hace # días}}",
@@ -172,7 +174,12 @@
       "missingCostBasisAll": "No se conoce el coste de adquisición de {count, plural, one {esta posición} other {estas # posiciones}}, así que aún no hay ganancia/pérdida que mostrar.",
       "stalePrice": "El precio de {count, plural, one {# posición} other {# posiciones}} lleva {days, plural, one {# día} other {# días}} sin actualizarse. Revisa la conexión.",
       "staleValuation": "{count, plural, one {# valoración tiene} other {# valoraciones tienen}} más de {months, plural, one {# mes} other {# meses}}. Añade una valoración actual.",
-      "concentration": "{name} supone el {share, number, percent} de esta subcategoría."
+      "concentration": "{name} supone el {share, number, percent} de esta subcategoría.",
+      "optionsExpiring": "{count, plural, one {# contrato de opciones vence} other {# contratos de opciones vencen}} en {days, plural, one {# día} other {# días}} o menos, el primero {soonest, plural, =0 {vence hoy} one {en # día} other {en # días}}.",
+      "etfOverlap": "{first} y {second} comparten el {overlap, number, percent} de sus 10 principales posiciones.",
+      "etfOverlapMore": "{first} y {second} comparten el {overlap, number, percent} de sus 10 principales posiciones, y {more, plural, one {# par más se solapa} other {# pares más se solapan}} también.",
+      "highTer": "Estos fondos cuestan de media un {ter, number, ::percent .00#} al año (unos {fees} al año), por encima de tu límite del {threshold, number, ::percent .00#}.",
+      "terUnknown": "Se desconocen los costes de {count, plural, one {# fondo} other {# fondos}}, así que los costes dejan fuera el {share, number, percent} del valor."
     },
     "capital": {
       "tab": "Capital",
@@ -185,13 +192,13 @@
       "unpricedLeftOut": "Las inversiones en una divisa sin tipo de cambio no se incluyen en el total.",
       "unconvertedFlows": "{count, plural, one {# flujo no tiene tipo de cambio para su fecha y queda excluido.} other {# flujos no tienen tipo de cambio para su fecha y quedan excluidos.}}",
       "stale": "Valoración desactualizada",
-      "staleHint": "La última valoración es del {date}, hace más de 12 meses.",
+      "staleHint": "La última valoración es del {date}, hace más de {months, plural, one {# mes} other {# meses}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "TIR neta",
+        "irr": "TIR",
         "paidIn": "Desembolsado",
         "tvpiCaption": "Valor total {value}",
         "dpiCaption": "Distribuido {value}",
@@ -199,7 +206,8 @@
         "irrCaption": "Anual, con la última valoración",
         "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} pendientes",
         "noCommitment": "Sin compromiso registrado",
-        "noPaidIn": "Aún sin capital desembolsado"
+        "noPaidIn": "Aún sin capital desembolsado",
+        "noPaidInWithDistributions": "Añade desembolsos para medir"
       },
       "investments": "Inversiones",
       "columns": {
@@ -255,7 +263,9 @@
           "jCurve": "Distribuciones menos desembolsos: baja mientras se aporta capital y sube a medida que vuelve.",
           "valuations": "El valor liquidativo de cada valoración frente al capital desembolsado."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Hay distribuciones registradas, pero ningún desembolso ni precio de compra: sin capital desembolsado no hay con qué compararlas. Añade los desembolsos para ver los múltiplos y la TIR.",
+      "distributionsWithoutPaidInTotal": "Algunas inversiones tienen distribuciones pero ningún desembolso ni precio de compra: quedan fuera de los múltiplos y la TIR."
     },
     "lookThrough": {
       "caveat": "Basado solo en las 10 principales posiciones de cada ETF (Yahoo Finance): un mínimo, no la exposición completa.",
@@ -299,6 +309,56 @@
       "viaFunds": "A través de ETF",
       "split": "Acciones {direct}, a través de ETF {viaFunds}",
       "unclassified": "{value} ({share}) sin sector conocido no se muestra."
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} de {total, plural, one {# posición} other {# posiciones}}",
+      "shown": "{count, plural, one {# posición mostrada} other {# posiciones mostradas}}",
+      "searchPlaceholder": "Buscar nombre, ISIN, bróker o cuenta...",
+      "broker": "Bróker",
+      "allBrokers": "Todos los brókers",
+      "account": "Cuenta",
+      "allAccounts": "Todas las cuentas",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Sin nombre de cuenta",
+      "noMatch": "Ninguna posición coincide con estos filtros.",
+      "weight": "Peso",
+      "expand": "Mostrar cuentas",
+      "collapse": "Ocultar cuentas",
+      "details": "Detalles",
+      "accounts": "{count, plural, one {# cuenta} other {# cuentas}}",
+      "ofHolding": "{share} de la posición",
+      "partialProfitLoss": "(parcial)",
+      "partialProfitLossHint": "P&G solo de las posiciones con coste conocido",
+      "costSource": {
+        "broker": "Informado por el bróker",
+        "brokerFxEstimated": "Bróker, al tipo de cambio de hoy",
+        "trades": "Media de las operaciones sincronizadas",
+        "manual": "Introducido por ti",
+        "unknown": "Desconocido"
+      },
+      "drawer": {
+        "value": "Valor en todas las cuentas",
+        "profitLoss": "no realizado",
+        "profitLossPartial": "no realizado, posiciones con coste conocido",
+        "summary": "{quantity} unidades en {count, plural, one {# posición} other {# posiciones}}",
+        "positions": "Posiciones por cuenta",
+        "quantity": "Cantidad",
+        "cost": "Coste base",
+        "costSource": "Origen del coste",
+        "lastSync": "Última sincronización",
+        "details": "Detalles del valor",
+        "ter": "TER",
+        "distribution": "Acum./Dist.",
+        "family": "Gestora",
+        "sector": "Sector",
+        "industry": "Industria",
+        "country": "País",
+        "metadataSource": "De Yahoo Finance, actualizado semanalmente.",
+        "activity": "Actividad reciente",
+        "noActivity": "Aún no hay transacciones de este valor.",
+        "activityHint": "Las últimas {count} transacciones; la pestaña Actividad las muestra todas."
+      }
     }
   },
   "realEstate": {
@@ -354,7 +414,8 @@
         "dividend": "Dividendo",
         "interest": "Intereses",
         "fee": "Comisión"
-      }
+      },
+      "searchPlaceholder": "Buscar por símbolo o tipo"
     },
     "allocation": {
       "title": "Distribución por posición",

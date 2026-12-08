@@ -225,6 +225,10 @@ const data: Record<
 					url: "/settings/general",
 				},
 				{
+					titleKey: "investmentSettings",
+					url: "/settings/investments",
+				},
+				{
 					titleKey: "apiKeys",
 					url: "/settings/api-keys",
 				},

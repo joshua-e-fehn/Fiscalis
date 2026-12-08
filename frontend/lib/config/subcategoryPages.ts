@@ -129,6 +129,33 @@ const SYNCED_INSIGHTS: SubcategoryPageConfig["insights"] = [
   "concentration",
 ];
 
+/**
+ * ETFs (ENG-403): the synced rules, two ETFs holding largely the same
+ * top 10, a high weighted TER and the funds whose TER is unknown.
+ */
+const ETF_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  ...SYNCED_INSIGHTS,
+  "etf-overlap",
+  "high-ter",
+  "ter-unknown",
+];
+
+/**
+ * Funds (ENG-403): the synced rules and the fee rules. No overlap: Yahoo
+ * reports a mutual fund's top holdings too rarely for it to say much.
+ */
+const FUND_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  ...SYNCED_INSIGHTS,
+  "high-ter",
+  "ter-unknown",
+];
+
+/** Options (ENG-403): the synced rules and contracts expiring soon. */
+const OPTION_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  ...SYNCED_INSIGHTS,
+  "options-expiring",
+];
+
 /** Manual assets carry no synced price, only the user's valuations. */
 const MANUAL_INSIGHTS: SubcategoryPageConfig["insights"] = [
   "missing-cost-basis",
@@ -163,7 +190,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: BY_POSITION,
     entry: "broker",
     activity: "transactions",
-    insights: SYNCED_INSIGHTS,
+    insights: ETF_INSIGHTS,
     lookThrough: true,
   },
   funds: {
@@ -175,7 +202,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: BY_POSITION,
     entry: "broker",
     activity: "transactions",
-    insights: SYNCED_INSIGHTS,
+    insights: FUND_INSIGHTS,
   },
   options: {
     category: "equities",
@@ -186,7 +213,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: BY_POSITION,
     entry: "broker",
     activity: "transactions",
-    insights: SYNCED_INSIGHTS,
+    insights: OPTION_INSIGHTS,
   },
   private: {
     category: "equities",

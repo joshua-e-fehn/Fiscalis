@@ -11,6 +11,7 @@ import {
 } from "./lib/manualAssetValidators";
 import { pieFields } from "./lib/pieValidators";
 import { securityMetadataFields } from "./lib/securityMetadataValidators";
+import { investmentSettingsValidator } from "./lib/investmentSettingsValidator";
 import {
 	syncProviderValidator,
 	syncRunStatusValidator,
@@ -429,6 +430,10 @@ export default defineSchema({
 		institutionName: v.optional(v.string()), // Broker name (denormalized)
 		lastSyncAt: v.optional(v.number()),
 		createdAt: v.number(),
+		// When the account's whole activity history was last fetched with
+		// each activity's security type and option contract (ENG-400). Unset:
+		// the next sync fetches the whole history once, backfilling them.
+		activitiesTypedAt: v.optional(v.number()),
 		// Cash classification fields (for uninvested cash tracking)
 		cashInvestmentCategory: v.optional(v.string()), // "cash" or "liabilities" (if margin)
 		cashInvestmentSubcategory: v.optional(v.string()), // "broker-cash" or "margin-loans"
@@ -532,6 +537,12 @@ export default defineSchema({
 		type: v.string(), // "BUY", "SELL", "DIVIDEND", "INTEREST", "TRANSFER", "FEE", "CONTRIBUTION", "WITHDRAWAL", etc.
 		symbol: v.optional(v.string()), // Ticker symbol (for trades)
 		symbolId: v.optional(v.string()), // SnapTrade's universal symbol ID
+		// The security's type (brokerPositions.assetType vocabulary; "option"
+		// for an option's activity) and the option contract's OCC ticker, so
+		// a sold-out position's rows keep their subcategory (ENG-400). Unset
+		// on rows synced before; the next sync backfills them.
+		assetType: v.optional(v.string()),
+		optionSymbol: v.optional(v.string()),
 		description: v.optional(v.string()), // Transaction description
 		quantity: v.optional(v.number()), // Number of shares (for trades)
 		price: v.optional(v.number()), // Price per share (for trades)
@@ -849,6 +860,9 @@ export default defineSchema({
 		language: v.optional(v.string()), // "en" or "de"
 		theme: v.union(v.literal("light"), v.literal("dark"), v.literal("system")),
 		dashboardLayout: v.optional(v.any()),
+		// Investment thresholds (ENG-402, services/settings/investmentSettings.ts):
+		// only the values the user changed from the defaults
+		investments: v.optional(investmentSettingsValidator),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_user", ["userId"]),
@@ -1302,6 +1316,10 @@ export default defineSchema({
 											cost: v.optional(v.number()), // base currency
 											costNative: v.optional(v.number()), // in `currency`
 											currency: v.optional(v.string()),
+											// Net contributed capital (private
+											// equity's calls less distributions,
+											// base currency, ENG-406)
+											contributed: v.optional(v.number()),
 										}),
 									),
 								),

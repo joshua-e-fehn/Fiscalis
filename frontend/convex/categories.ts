@@ -1,13 +1,20 @@
 import { v } from "convex/values";
+import { paginationOptsValidator } from "convex/server";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import type { InvestmentCategory } from "../lib/types/classification";
 import { getOwnedDoc, getUserId } from "./lib/auth";
 import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
-import { equitiesActivityView } from "./lib/equityActivity";
+import { convertActivityRows, equitiesActivityRows } from "./lib/equityActivity";
+import {
+  compareActivityByDateDesc,
+  pageActivity,
+  type ActivityPageOptions,
+} from "../../services/portfolio/activity";
 import {
   aggregateNetWorth,
   CREDIT_BALANCE_SUBCATEGORY,
+  isAccountLevelHolding,
   placeHolding,
   profitLossCostBase,
   type CategoryAggregate,
@@ -81,8 +88,10 @@ function toCategoryPositions(holdings: LoadedHolding[]): CategoryPosition[] {
  * the aggregate counts them (lib/netWorth.ts): vault items at the spot
  * mirror and cost, named like the vault pages (custom name, else the
  * catalog name), manual assets at their latest valuation, bank depot
- * securities (derived from bank transactions, no provider row) and PayPal
- * balances (one row per currency, named after the connection).
+ * securities (derived from bank transactions, no provider row), PayPal
+ * balances (one row per currency, named after the connection) and bank
+ * accounts counted in an investment category (a Plaid investment account,
+ * known only by its balance: isAccountLevelHolding, ENG-384).
  */
 async function toManualHoldings(
   ctx: QueryCtx,
@@ -101,7 +110,8 @@ async function toManualHoldings(
       if (
         h.source === "manualAsset" ||
         h.source === "bankDepot" ||
-        h.source === "paypal"
+        h.source === "paypal" ||
+        isAccountLevelHolding(h)
       ) {
         return [Promise.resolve(row(h.name))];
       }
@@ -130,22 +140,13 @@ function subcategoryTotals(
   );
 }
 
-function sourceTotal(
-  category: CategoryAggregate,
-  sources: HoldingSource[],
-): number {
-  return sources.reduce((sum, s) => sum + (category.bySource[s] ?? 0), 0);
-}
-
 /**
  * All positions in a category across providers, with the category summary
  * (value, cost-covered P&L and coverage, per subcategory too) from the
- * shared aggregator. Vault items (manual metals, commodities only) and
- * manual assets have no position row and come as manualHoldings. The
- * summary also counts account-level holdings that have no row (a Plaid
- * investment account classified into the category); accountLevelValue is
- * their total, so the positions and manualHoldings sum to summary.value −
- * accountLevelValue.
+ * shared aggregator. Vault items (manual metals, commodities only), manual
+ * assets and account-level holdings (a Plaid investment account classified
+ * into the category) have no position row and come as manualHoldings, so
+ * the positions and manualHoldings sum to summary.value.
  */
 async function getCategoryPositions(
   ctx: QueryCtx,
@@ -172,7 +173,6 @@ export async function categoryPositionsView(
     positions: toCategoryPositions(holdings),
     manualHoldings: await toManualHoldings(ctx, holdings),
     summary,
-    accountLevelValue: sourceTotal(summary, ["bank"]),
   };
 }
 
@@ -454,18 +454,18 @@ export const getCollectibles = query({
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * Get unified crypto transactions for the current user.
+ * Get unified crypto transactions for the current user, newest first, a
+ * page at a time (ENG-401, services/portfolio/activity.ts pageActivity).
  * Sources Bitpanda transactions whose symbol is a held crypto asset, plus
  * broker (SnapTrade) transactions for symbols classified as crypto.
  */
 export const getCryptoTransactions = query({
-  args: { limit: v.optional(v.number()) },
+  args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
+    if (!identity) return pageActivity([], args.paginationOpts);
 
     const userId = identity.subject;
-    const limit = args.limit ?? 100;
 
     // Fallback only: symbols currently held as crypto on Bitpanda. Used to
     // classify transactions synced before assetType was stored on them.
@@ -492,6 +492,7 @@ export const getCryptoTransactions = query({
 
     const unified: Array<{
       _id: string;
+      id: string;
       provider: "bitpanda" | "snaptrade";
       type: string;
       symbol: string;
@@ -516,6 +517,7 @@ export const getCryptoTransactions = query({
       if (!isCrypto) continue;
       unified.push({
         _id: tx._id,
+        id: tx._id,
         provider: "bitpanda",
         type: tx.type,
         symbol: tx.symbol,
@@ -532,9 +534,16 @@ export const getCryptoTransactions = query({
       .collect();
     for (const tx of brokerTransactions) {
       const symbol = tx.symbol?.toUpperCase();
-      if (!symbol || !brokerCryptoSymbols.has(symbol)) continue;
+      // Held as crypto, or (sold out) typed as a coin at sync (ENG-400)
+      if (
+        !symbol ||
+        !(brokerCryptoSymbols.has(symbol) || tx.assetType === "cryptocurrency")
+      ) {
+        continue;
+      }
       unified.push({
         _id: tx._id,
+        id: tx._id,
         provider: "snaptrade",
         type: tx.type,
         symbol: tx.symbol ?? "",
@@ -548,8 +557,8 @@ export const getCryptoTransactions = query({
     // Bitpanda's cross-endpoint copies are removed once, at sync time
     // (services/bitpanda/normalize.ts dedupeAcrossEndpoints); every stored
     // row is a transaction of its own. Most recent first.
-    unified.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-    return unified.slice(0, limit);
+    unified.sort(compareActivityByDateDesc);
+    return pageActivity(unified, activityPageOptions(args.paginationOpts));
   },
 });
 
@@ -557,9 +566,8 @@ export const getCryptoTransactions = query({
 // EQUITIES TRANSACTIONS (unified: SnapTrade + Bitpanda + bank depot)
 // ═══════════════════════════════════════════════════════════════
 
-/** Most activity rows one read returns. */
-export const MAX_ACTIVITY_ROWS = 2_000;
-const DEFAULT_ACTIVITY_ROWS = 500;
+/** Most activity rows one page returns. */
+export const MAX_ACTIVITY_ROWS = 500;
 
 /** The arguments of getEquitiesTransactions and its team view. */
 export const equitiesTransactionsArgs = {
@@ -574,17 +582,21 @@ export const equitiesTransactionsArgs = {
       v.literal("unknown"),
     ),
   ),
-  limit: v.optional(v.number()),
+  paginationOpts: paginationOptsValidator,
 };
 
-/** The row limit of a read: the default, capped at MAX_ACTIVITY_ROWS. */
-export function activityLimit(limit: number | undefined): number {
-  const n = limit ?? DEFAULT_ACTIVITY_ROWS;
-  return Math.max(0, Math.min(MAX_ACTIVITY_ROWS, Math.floor(n)));
+/** A page request with its size capped at MAX_ACTIVITY_ROWS. */
+export function activityPageOptions(options: ActivityPageOptions): ActivityPageOptions {
+  return {
+    ...options,
+    numItems: Math.max(0, Math.min(MAX_ACTIVITY_ROWS, Math.floor(options.numItems))),
+  };
 }
 
 /**
- * The user's equities activity (ENG-349), newest first: SnapTrade
+ * The user's equities activity (ENG-349), newest first, a page at a time
+ * (ENG-401, services/portfolio/activity.ts pageActivity: the cursor is a
+ * row's date and id, so a page holds still as new rows sync): SnapTrade
  * activities, Bitpanda stock/ETF trades and bank depot trades, each with
  * its native amount and that amount in EUR at the rate of its date
  * (lib/equityActivity.ts). Optionally one subcategory's. Empty when
@@ -594,11 +606,10 @@ export const getEquitiesTransactions = query({
   args: equitiesTransactionsArgs,
   handler: async (ctx, args) => {
     const userId = await getUserId(ctx);
-    if (!userId) return [];
+    if (!userId) return pageActivity([], args.paginationOpts);
     const holdings = await loadHoldings(ctx, userId);
-    return await equitiesActivityView(ctx, userId, holdings, {
-      subcategory: args.subcategory,
-      limit: activityLimit(args.limit),
-    });
+    const rows = await equitiesActivityRows(ctx, userId, holdings, args.subcategory);
+    const result = pageActivity(rows, activityPageOptions(args.paginationOpts));
+    return { ...result, page: await convertActivityRows(ctx, result.page) };
   },
 });

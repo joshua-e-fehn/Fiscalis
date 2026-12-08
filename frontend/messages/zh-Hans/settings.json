@@ -23,6 +23,53 @@
     },
     "saveFailed": "无法保存你的设置，请重试。"
   },
+  "investments": {
+    "title": "投资",
+    "subtitle": "投资页面发出提醒的阈值。",
+    "thresholds": {
+      "title": "阈值",
+      "description": "适用于你自己的页面以及你打开的团队视图。"
+    },
+    "fields": {
+      "largestPositionWarning": {
+        "label": "最大持仓提醒",
+        "hint": "“集中度”标签页会突出显示占其子类别比例高于此值的持仓。"
+      },
+      "concentrationThreshold": {
+        "label": "集中度提示",
+        "hint": "当最大持仓的占比高于此值时，提示会指出该持仓。"
+      },
+      "stalePriceDays": {
+        "label": "价格过时",
+        "hint": "同步价格超过此时长会被标记；请检查连接。"
+      },
+      "staleValuationMonths": {
+        "label": "估值过时",
+        "hint": "手动估值超过此时长会被标记。"
+      },
+      "expiringSoonDays": {
+        "label": "即将到期的期权",
+        "hint": "在此期限内到期的期权合约会被突出显示，按美国交易所使用的纽约日期计算。"
+      },
+      "etfOverlapThreshold": {
+        "label": "ETF 重合",
+        "hint": "前 10 大持仓重合超过此比例的两只 ETF 会被标记。"
+      },
+      "highTerThreshold": {
+        "label": "基金费用过高",
+        "hint": "平均年费用（TER）高于此值的基金会被标记。"
+      }
+    },
+    "units": {
+      "percent": "%",
+      "days": "天",
+      "months": "个月"
+    },
+    "outOfRange": "请输入 {min} 到 {max} {unit} 之间的值。",
+    "defaultValue": "默认值：{value} {unit}。",
+    "resetDefaults": "恢复默认值",
+    "saveFailed": "无法保存你的设置。请重试。"
+  },
   "apiKeys": {
     "title": "API 密钥",
     "subtitle": "通过程序读取你的净资产。密钥是私密的，仅限于你的账户。",

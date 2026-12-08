@@ -23,6 +23,53 @@
     },
     "saveFailed": "Impossible d’enregistrer tes paramètres. Réessaie."
   },
+  "investments": {
+    "title": "Investissements",
+    "subtitle": "Les limites à partir desquelles tes pages d’investissement t’alertent.",
+    "thresholds": {
+      "title": "Seuils",
+      "description": "Appliqués à tes propres pages et aux vues d’équipe que tu ouvres."
+    },
+    "fields": {
+      "largestPositionWarning": {
+        "label": "Alerte plus grande position",
+        "hint": "L’onglet Concentration met en évidence une position au-dessus de cette part de sa sous-catégorie."
+      },
+      "concentrationThreshold": {
+        "label": "Alerte de concentration",
+        "hint": "Une alerte nomme la plus grande position lorsqu’elle dépasse cette part."
+      },
+      "stalePriceDays": {
+        "label": "Cours obsolète",
+        "hint": "Un cours synchronisé plus ancien est signalé ; vérifie la connexion."
+      },
+      "staleValuationMonths": {
+        "label": "Valorisation obsolète",
+        "hint": "Une valorisation manuelle plus ancienne est signalée."
+      },
+      "expiringSoonDays": {
+        "label": "Options arrivant à échéance",
+        "hint": "Les contrats d’option qui arrivent à échéance dans ce délai sont mis en évidence, comptés selon la date de New York des bourses américaines."
+      },
+      "etfOverlapThreshold": {
+        "label": "Recoupement d’ETF",
+        "hint": "Deux ETF partageant plus que cette part de leurs 10 premières positions sont signalés."
+      },
+      "highTerThreshold": {
+        "label": "Frais de fonds élevés",
+        "hint": "Les fonds dont le coût annuel moyen (TER) dépasse cette valeur sont signalés."
+      }
+    },
+    "units": {
+      "percent": "%",
+      "days": "jours",
+      "months": "mois"
+    },
+    "outOfRange": "Saisis une valeur de {min} à {max} {unit}.",
+    "defaultValue": "Par défaut : {value} {unit}.",
+    "resetDefaults": "Rétablir les valeurs par défaut",
+    "saveFailed": "Impossible d’enregistrer tes paramètres. Réessaie."
+  },
   "apiKeys": {
     "title": "Clés API",
     "subtitle": "Lis ton patrimoine net par programme. Les clés sont privées et limitées à ton compte.",

@@ -23,6 +23,53 @@
     },
     "saveFailed": "Não conseguimos guardar as tuas definições. Tenta novamente."
   },
+  "investments": {
+    "title": "Investimentos",
+    "subtitle": "Os limites a partir dos quais as tuas páginas de investimento te avisam.",
+    "thresholds": {
+      "title": "Limiares",
+      "description": "Aplicam-se às tuas páginas e às vistas de equipa que abrires."
+    },
+    "fields": {
+      "largestPositionWarning": {
+        "label": "Aviso de maior posição",
+        "hint": "O separador Concentração destaca uma posição acima desta parte da sua subcategoria."
+      },
+      "concentrationThreshold": {
+        "label": "Aviso de concentração",
+        "hint": "Um aviso indica a maior posição quando ultrapassa esta parte."
+      },
+      "stalePriceDays": {
+        "label": "Preço desatualizado",
+        "hint": "Um preço sincronizado mais antigo é assinalado; verifica a ligação."
+      },
+      "staleValuationMonths": {
+        "label": "Avaliação desatualizada",
+        "hint": "Uma avaliação manual mais antiga é assinalada."
+      },
+      "expiringSoonDays": {
+        "label": "Opções a vencer em breve",
+        "hint": "Os contratos de opções que vencem neste prazo são destacados, contados pela data de Nova Iorque das bolsas dos EUA."
+      },
+      "etfOverlapThreshold": {
+        "label": "Sobreposição de ETF",
+        "hint": "Dois ETF que partilham mais do que esta parte das suas 10 maiores posições são assinalados."
+      },
+      "highTerThreshold": {
+        "label": "Custos elevados de fundos",
+        "hint": "Os fundos cujo custo anual médio (TER) ultrapassa este valor são assinalados."
+      }
+    },
+    "units": {
+      "percent": "%",
+      "days": "dias",
+      "months": "meses"
+    },
+    "outOfRange": "Introduz um valor de {min} a {max} {unit}.",
+    "defaultValue": "Predefinição: {value} {unit}.",
+    "resetDefaults": "Repor predefinições",
+    "saveFailed": "Não foi possível guardar as tuas definições. Tenta novamente."
+  },
   "apiKeys": {
     "title": "Chaves de API",
     "subtitle": "Consulta o teu património líquido de forma programática. As chaves são privadas e limitadas à tua conta.",

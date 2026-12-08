@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   DISPLAY_CURRENCIES,
   categorySummaryInCurrency,
+  datedAmountInDisplay,
   fromEur,
+  nativeInDisplayCurrency,
   isDisplayCurrency,
   portfolioSummaryInCurrency,
   quotesInCurrency,
@@ -400,5 +402,39 @@ describe("portfolioSummaryInCurrency", () => {
 
   it("is the identity at rate 1 (EUR)", () => {
     expect(portfolioSummaryInCurrency(summary, 1)).toBe(summary);
+  });
+});
+
+describe("datedAmountInDisplay (ENG-380)", () => {
+  const chfOn = (t: number) => rateOn(history, t) ?? 0.95;
+
+  it("converts a foreign amount at the display rate of its own date", () => {
+    // $100 bought on 5 Nov = 80 EUR then; CHF/EUR was 0.93 that day, 0.95 now
+    expect(
+      datedAmountInDisplay(
+        { native: 100, currency: "USD", base: 80 },
+        "2026-11-05T10:00:00Z",
+        "CHF",
+        chfOn,
+        0.95,
+      ),
+    ).toBeCloseTo(74.4, 9);
+  });
+
+  it("keeps a native amount in the display currency, pence as pounds", () => {
+    expect(
+      datedAmountInDisplay({ native: 120, currency: "chf", base: 130 }, "2026-11-05", "CHF", chfOn, 0.95),
+    ).toBe(120);
+    expect(nativeInDisplayCurrency(1_250, "GBp", "GBP")).toBe(12.5);
+    expect(nativeInDisplayCurrency(1_250, "GBp", "EUR")).toBeNull();
+  });
+
+  it("takes the latest rate for an undated row, null without a rate", () => {
+    expect(
+      datedAmountInDisplay({ native: 100, currency: "USD", base: 80 }, null, "CHF", chfOn, 0.95),
+    ).toBeCloseTo(76, 9);
+    expect(
+      datedAmountInDisplay({ native: 100, currency: "USD", base: null }, "2026-11-05", "CHF", chfOn, 0.95),
+    ).toBeNull();
   });
 });

@@ -5,4 +5,5 @@ export {
 export {
   CategoryOverrideMenu,
   ManualCategoryBadge,
+  type MoveTarget,
 } from "./CategoryOverrideMenu";

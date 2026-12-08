@@ -141,7 +141,8 @@
     "shown": "{count, plural, other {显示 # 个头寸}}",
     "total": "合计：{amount}",
     "costFxEstimated": "（估算）",
-    "costFxEstimatedHint": "成本按今日汇率换算：购买日期未知"
+    "costFxEstimatedHint": "成本按今日汇率换算：购买日期未知",
+    "accountLevel": "账户余额 — 无持仓明细"
   },
   "cashHoldings": {
     "bankAccount": "银行账户",

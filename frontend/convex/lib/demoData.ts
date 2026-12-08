@@ -453,6 +453,32 @@ export async function insertDemoData(
     createdAt: now,
     updatedAt: now,
   });
+  // A private-equity fund with a capital account (ENG-352): 100 000
+  // committed, 60 000 called, 18 000 distributed, four NAVs
+  await insert("manualAssets", {
+    userId,
+    category: "equities",
+    subcategory: "private",
+    name: "Demo Growth Fund III",
+    currency: "EUR",
+    valuations: [
+      { date: isoDay(now - 640 * DAY_MS), value: 23500 },
+      { date: isoDay(now - 460 * DAY_MS), value: 36000 },
+      { date: isoDay(now - 280 * DAY_MS), value: 52000 },
+      { date: isoDay(now - 100 * DAY_MS), value: 57500 },
+    ],
+    commitment: 100000,
+    capitalFlows: [
+      { id: "demo-call-1", date: isoDay(now - 700 * DAY_MS), type: "call", amount: 25000 },
+      { id: "demo-call-2", date: isoDay(now - 500 * DAY_MS), type: "call", amount: 15000 },
+      { id: "demo-call-3", date: isoDay(now - 320 * DAY_MS), type: "call", amount: 15000 },
+      { id: "demo-call-4", date: isoDay(now - 200 * DAY_MS), type: "call", amount: 5000 },
+      { id: "demo-distribution-1", date: isoDay(now - 150 * DAY_MS), type: "distribution", amount: 8000 },
+      { id: "demo-distribution-2", date: isoDay(now - 40 * DAY_MS), type: "distribution", amount: 10000 },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  });
 
   // ── Bank depot trade (a DKB CSV import, depotTrades.ts) ────────
   await insert("depotTrades", {

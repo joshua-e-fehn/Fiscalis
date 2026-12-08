@@ -74,7 +74,7 @@ export function FigureCard({
   isLoading: boolean;
 }) {
   return (
-    <Card className="h-full">
+    <Card className="h-full min-w-0">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
           <Icon className="h-4 w-4" />
@@ -183,7 +183,7 @@ export function SubcategoryConcentrationTab({
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <FigureCard
           title={t("effectiveTitle")}
           icon={Layers}
@@ -380,7 +380,7 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <FigureCard
           title={t("totalTitle")}
           icon={Layers}

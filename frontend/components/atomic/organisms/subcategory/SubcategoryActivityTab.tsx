@@ -313,18 +313,26 @@ function ValuationRow({
   return (
     <div className="flex items-center gap-4 py-3 px-4 hover:bg-muted/50 transition-colors">
       <div className="w-16 shrink-0 text-sm text-muted-foreground">{dayLabel(row.date)}</div>
-      <div className="w-24 shrink-0 px-2 py-1 rounded-md text-xs font-medium text-center text-primary bg-primary/10">
+      <div className="hidden sm:block w-24 shrink-0 px-2 py-1 rounded-md text-xs font-medium text-center text-primary bg-primary/10">
         {t("valuation")}
       </div>
       <div className="flex-1 min-w-0">
         <div className="font-medium truncate">{row.assetName}</div>
+        {/* The change column is hidden on phones; its figure moves here */}
+        {change !== null && (
+          <div className="sm:hidden text-xs">
+            <span className={cn(change > 0 && "text-profit", change < 0 && "text-loss")}>
+              {formatCurrency(change, changeCurrency, { showSign: true })}
+            </span>
+          </div>
+        )}
         {row.owner && (
           <div className="text-xs text-muted-foreground">
             <OwnerLabel owner={row.owner} />
           </div>
         )}
       </div>
-      <div className="w-32 shrink-0 text-end text-sm">
+      <div className="hidden sm:block w-32 shrink-0 text-end text-sm">
         {change === null ? (
           <span className="text-muted-foreground">{t("firstValuation")}</span>
         ) : (
@@ -333,7 +341,7 @@ function ValuationRow({
           </span>
         )}
       </div>
-      <div className="w-32 shrink-0 text-end">
+      <div className="w-28 sm:w-32 shrink-0 text-end">
         <div className="font-medium">
           {row.valueDisplay !== null
             ? formatCurrency(row.valueDisplay, currency)

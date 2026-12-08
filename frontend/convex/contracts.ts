@@ -4,6 +4,7 @@ import {
   internalQuery,
   mutation,
   query,
+  type MutationCtx,
 } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -12,14 +13,20 @@ import { notify } from "./lib/notifications";
 import { loadFxRates } from "./fxRates";
 import { toBase, type FxRates } from "../../services/finance/currency";
 import {
+  aggregateGlobalMerchantPriors,
   cadenceMonthlyMultiplier,
   contractCancellationDeadlineNotification,
   contractOverdueNotification,
   contractPriceChangeNotification,
   detectContracts,
+  globalKeyFor,
   needsDisplayNameCleanup,
+  stripMerchantSuffix,
   suggestContractMerges,
   suggestLoanLinks,
+  type ContractCadence,
+  type ContractCategory,
+  type ContractFeedbackOutcome,
   type ContractInputTransaction,
   type ContractSourceHealth,
   type ExistingContractSnapshot,
@@ -31,8 +38,57 @@ import {
   contractOverridesValidator,
 } from "./schema";
 
-const ENGINE_VERSION = 1;
+const ENGINE_VERSION = 2;
 const HISTORY_WINDOW_DAYS = 735;
+
+/** Append a structured closed-loop learning event to `contractFeedback`. */
+async function recordContractFeedback(
+  ctx: MutationCtx,
+  userId: string,
+  contract: Doc<"contracts">,
+  outcome: ContractFeedbackOutcome,
+  extra?: {
+    overrideCategory?: ContractCategory;
+    overrideCadence?: ContractCadence;
+    now?: number;
+  },
+) {
+  const now = extra?.now ?? Date.now();
+  const baseKey = stripMerchantSuffix(contract.merchantKey);
+  const gKey =
+    contract.occurrenceCount >= 2
+      ? globalKeyFor({
+          merchantKey: contract.merchantKey,
+          source: contract.source,
+          direction: contract.direction,
+          reasons: contract.confidenceReasons,
+        })
+      : null;
+
+  await ctx.db.insert("contractFeedback", {
+    userId,
+    contractId: contract._id,
+    outcome,
+    merchantKey: baseKey,
+    ...(gKey ? { globalKey: gKey } : {}),
+    direction: contract.direction,
+    category: contract.category,
+    confidence: contract.confidence,
+    baseConfidence: contract.baseConfidence ?? contract.confidence,
+    confidenceTier: contract.confidenceTier,
+    occurrenceCount: contract.occurrenceCount,
+    cadence: contract.cadence,
+    amountModel: contract.amountModel,
+    reasons: contract.confidenceReasons,
+    ...(extra?.overrideCategory
+      ? { overrideCategory: extra.overrideCategory }
+      : {}),
+    ...(extra?.overrideCadence
+      ? { overrideCadence: extra.overrideCadence }
+      : {}),
+    createdAt: now,
+  });
+}
 
 function isoDateDaysAgo(nowMs: number, days: number): string {
   return new Date(nowMs - days * 86_400_000).toISOString().slice(0, 10);
@@ -243,18 +299,7 @@ export const confirm = mutation({
       updatedAt: now,
     });
 
-    await ctx.db.insert("contractFeedback", {
-      userId,
-      contractId: contract._id,
-      outcome: "confirm",
-      confidence: contract.confidence,
-      confidenceTier: contract.confidenceTier,
-      occurrenceCount: contract.occurrenceCount,
-      cadence: contract.cadence,
-      amountModel: contract.amountModel,
-      reasons: contract.confidenceReasons,
-      createdAt: now,
-    });
+    await recordContractFeedback(ctx, userId, contract, "confirm", { now });
   },
 });
 
@@ -281,18 +326,7 @@ export const dismiss = mutation({
       createdAt: now,
     });
 
-    await ctx.db.insert("contractFeedback", {
-      userId,
-      contractId: contract._id,
-      outcome: "dismiss",
-      confidence: contract.confidence,
-      confidenceTier: contract.confidenceTier,
-      occurrenceCount: contract.occurrenceCount,
-      cadence: contract.cadence,
-      amountModel: contract.amountModel,
-      reasons: contract.confidenceReasons,
-      createdAt: now,
-    });
+    await recordContractFeedback(ctx, userId, contract, "dismiss", { now });
   },
 });
 
@@ -330,6 +364,8 @@ export const restore = mutation({
     for (const r of rules) {
       if (r.kind === "dismiss") await ctx.db.delete(r._id);
     }
+
+    await recordContractFeedback(ctx, userId, contract, "restore", { now });
   },
 });
 
@@ -356,6 +392,14 @@ export const updateOverrides = mutation({
         contract.userStatus === "unreviewed" ? "confirmed" : contract.userStatus,
       updatedAt: now,
     });
+
+    if (args.overrides.category || args.overrides.cadence) {
+      await recordContractFeedback(ctx, userId, contract, "override", {
+        overrideCategory: args.overrides.category,
+        overrideCadence: args.overrides.cadence,
+        now,
+      });
+    }
   },
 });
 
@@ -371,15 +415,18 @@ export const markCancelled = mutation({
     const contract = await getOwnedDoc(ctx, userId, args.contractId);
     if (!contract) throw new Error("Contract not found");
 
-    const endedOn = args.endedOn ?? new Date().toISOString().slice(0, 10);
+    const now = Date.now();
+    const endedOn = args.endedOn ?? new Date(now).toISOString().slice(0, 10);
     await ctx.db.patch(contract._id, {
       lifecycleState: "ended",
       overrides: {
         ...(contract.overrides ?? {}),
         endedOn,
       },
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
+
+    await recordContractFeedback(ctx, userId, contract, "cancel", { now });
   },
 });
 
@@ -650,6 +697,7 @@ export const merge = mutation({
       createdAt: now,
     });
 
+    await recordContractFeedback(ctx, userId, primary, "merge", { now });
     await ctx.db.delete(secondary._id);
     return { mergedInto: primary._id };
   },
@@ -725,6 +773,18 @@ export const splitTransactions = mutation({
         pinned: true,
       });
     }
+
+    // Persist a split rule with pinnedTxnKeys so re-detection never re-attaches them
+    await ctx.db.insert("contractRules", {
+      userId,
+      kind: "split",
+      merchantKeys: [stripMerchantSuffix(source.merchantKey)],
+      targetContractId: newContractId,
+      pinnedTxnKeys: selected.map((l) => l.txnKey),
+      createdAt: now,
+    });
+
+    await recordContractFeedback(ctx, userId, source, "split", { now });
 
     const remaining = await ctx.db
       .query("contractTransactions")
@@ -906,6 +966,8 @@ export const detectForUser = internalMutation({
       existingContracts,
       rules,
       prevState,
+      userFeedbackRows,
+      globalPriorRows,
     ] = await Promise.all([
       ctx.db
         .query("plaidTransactions")
@@ -943,6 +1005,11 @@ export const detectForUser = internalMutation({
         .query("contractDetectionState")
         .withIndex("by_user", (q) => q.eq("userId", args.userId))
         .first(),
+      ctx.db
+        .query("contractFeedback")
+        .withIndex("by_user", (q) => q.eq("userId", args.userId))
+        .collect(),
+      ctx.db.query("merchantPriors").collect(),
     ]);
 
     const accountById = new Map(plaidAccounts.map((a) => [a.accountId, a]));
@@ -1047,8 +1114,37 @@ export const detectForUser = internalMutation({
         kind: r.kind,
         merchantKeys: r.merchantKeys,
         targetContractId: r.targetContractId ? String(r.targetContractId) : undefined,
+        pinnedTxnKeys: r.pinnedTxnKeys,
       })),
       asOfIso,
+      learning: {
+        userFeedback: userFeedbackRows.map((f) => ({
+          userId: f.userId,
+          contractId: String(f.contractId),
+          outcome: f.outcome,
+          merchantKey: f.merchantKey,
+          globalKey: f.globalKey,
+          direction: f.direction,
+          category: f.category,
+          amountModel: f.amountModel,
+          confidence: f.confidence,
+          baseConfidence: f.baseConfidence,
+          overrideCategory: f.overrideCategory,
+          overrideCadence: f.overrideCadence,
+          createdAt: f.createdAt,
+        })),
+        globalPriors: globalPriorRows.map((p) => ({
+          globalKey: p.globalKey,
+          direction: p.direction,
+          distinctUsers: p.distinctUsers,
+          n: p.n,
+          confirm: p.confirm,
+          expected: p.expected,
+          consensusCategory: p.consensusCategory,
+          consensusCadence: p.consensusCadence,
+          computedAt: p.computedAt,
+        })),
+      },
     });
 
     const existingById = new Map(existingContracts.map((c) => [String(c._id), c]));
@@ -1075,7 +1171,17 @@ export const detectForUser = internalMutation({
         hasTrustedKnowledge && det.category === "other"
           ? cachedKnowledge.category
           : det.category;
+      // Zero-PII gate: never send P2P rent (landlord names), manual, or fac:* keys to third-party LLM
+      const llmEligible =
+        globalKeyFor({
+          merchantKey: det.merchantKey,
+          source: "detected",
+          direction: det.direction,
+          reasons: det.confidenceReasons,
+          allowIncome: true,
+        }) !== null;
       if (
+        llmEligible &&
         !cachedKnowledge &&
         (det.confidenceTier === "review" ||
           det.category === "other" ||
@@ -1113,6 +1219,8 @@ export const detectForUser = internalMutation({
           occurrenceCount: det.occurrenceCount,
           lifecycleState: existing.overrides?.endedOn ? "ended" : det.lifecycleState,
           confidence: det.confidence,
+          baseConfidence: det.baseConfidence,
+          learnedAdjustment: det.learnedAdjustment,
           confidenceTier: det.confidenceTier,
           confidenceReasons: det.confidenceReasons,
           sourceConnectionIds: det.sourceConnectionIds,
@@ -1186,6 +1294,8 @@ export const detectForUser = internalMutation({
           occurrenceCount: det.occurrenceCount,
           lifecycleState: det.lifecycleState,
           confidence: det.confidence,
+          baseConfidence: det.baseConfidence,
+          learnedAdjustment: det.learnedAdjustment,
           confidenceTier: det.confidenceTier,
           confidenceReasons: det.confidenceReasons,
           userStatus: "unreviewed",
@@ -1287,5 +1397,73 @@ export const detectForUser = internalMutation({
     }
 
     return { detectedCount: result.contracts.length, historyDays };
+  },
+});
+
+/**
+ * Daily cron job (05:15 UTC): refold surviving `contractFeedback` rows into
+ * anonymized `merchantPriors` (k >= 5 distinct users, zero PII).
+ *
+ * Refolding from scratch guarantees exact GDPR deletion and restore cleanup:
+ * any key whose distinct contributor count drops below 5 is deleted.
+ */
+export const refreshMerchantPriors = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const feedbackRows = await ctx.db.query("contractFeedback").collect();
+    const allEvents = feedbackRows.map((f) => ({
+      userId: f.userId,
+      contractId: String(f.contractId),
+      outcome: f.outcome,
+      merchantKey: f.merchantKey,
+      globalKey: f.globalKey,
+      direction: f.direction,
+      category: f.category,
+      amountModel: f.amountModel,
+      confidence: f.confidence,
+      baseConfidence: f.baseConfidence,
+      overrideCategory: f.overrideCategory,
+      overrideCadence: f.overrideCadence,
+      createdAt: f.createdAt,
+    }));
+
+    const nextPriors = aggregateGlobalMerchantPriors(allEvents, now);
+    const existingPriors = await ctx.db.query("merchantPriors").collect();
+    const existingByKey = new Map(
+      existingPriors.map((p) => [`${p.globalKey}|${p.direction}`, p]),
+    );
+    const nextKeySet = new Set<string>();
+
+    let upserted = 0;
+    for (const prior of nextPriors) {
+      const k = `${prior.globalKey}|${prior.direction}`;
+      nextKeySet.add(k);
+      const prev = existingByKey.get(k);
+      if (prev) {
+        await ctx.db.patch(prev._id, {
+          distinctUsers: prior.distinctUsers,
+          n: prior.n,
+          confirm: prior.confirm,
+          expected: prior.expected,
+          consensusCategory: prior.consensusCategory,
+          consensusCadence: prior.consensusCadence,
+          computedAt: prior.computedAt,
+        });
+      } else {
+        await ctx.db.insert("merchantPriors", prior);
+      }
+      upserted++;
+    }
+
+    let deleted = 0;
+    for (const [k, prev] of existingByKey.entries()) {
+      if (!nextKeySet.has(k)) {
+        await ctx.db.delete(prev._id);
+        deleted++;
+      }
+    }
+
+    return { upserted, deleted };
   },
 });

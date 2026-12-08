@@ -126,6 +126,10 @@ const KNOWN_REASON_KEYS = new Set([
   "p2p_rent_candidate",
   "off_cycle_noise",
   "manual",
+  "learned_user_boost",
+  "learned_user_penalty",
+  "learned_community_boost",
+  "learned_community_penalty",
 ]);
 
 type ReasonKey =

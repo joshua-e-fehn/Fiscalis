@@ -338,6 +338,23 @@ describe("pooledCapitalAccountMetrics", () => {
     expect(pooledCapitalAccountMetrics([FUND, fallback], TODAY).paidInSource).toBe("costBasis");
   });
 
+  it("leaves an account without paid-in out of the multiples and the IRR", () => {
+    const funded: CapitalAccountInput = {
+      valuations: [{ date: "2024-01-01", value: 100 }],
+      flows: [{ date: "2023-01-01", type: "call", amount: 100 }],
+    };
+    const unknown: CapitalAccountInput = {
+      valuations: [{ date: "2024-01-01", value: 100 }],
+      flows: [],
+    };
+    const total = pooledCapitalAccountMetrics([funded, unknown], TODAY);
+    expect(total.nav).toBe(200);
+    expect(total.paidIn).toBe(100);
+    expect(total.tvpi).toBeCloseTo(1, 10);
+    expect(total.rvpi).toBeCloseTo(1, 10);
+    expect(total.irr).toBeCloseTo(0, 8);
+  });
+
   it("is empty for no accounts", () => {
     const m = pooledCapitalAccountMetrics([], TODAY);
     expect(m.paidIn).toBe(0);

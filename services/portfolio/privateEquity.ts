@@ -386,7 +386,10 @@ export function jCurveSeries(
  * set of one): flows and NAVs summed, the IRR of all their flows pooled,
  * each NAV a final inflow on the later of its date and its account's last
  * flow (an IRR as of the valuation, not of today, so it does not decay
- * while a NAV waits for its next statement).
+ * while a NAV waits for its next statement). An account without any
+ * paid-in (no call, no cost basis) still adds its NAV and distributions
+ * to the sums shown, but not to the multiples or the IRR: a value with
+ * nothing paid in for it would read as pure gain.
  */
 export function pooledCapitalAccountMetrics(
   inputs: readonly CapitalAccountInput[],
@@ -401,6 +404,9 @@ export function pooledCapitalAccountMetrics(
   let isStale = false;
   let anyFallback = false;
   let anyPaidIn = false;
+  // Distributions and NAV of the accounts with a paid-in: the multiples' numerators
+  let measuredDistributed = 0;
+  let measuredNav = 0;
   const cashFlows: DatedAmount[] = [];
   const curves: { flows: CapitalAccountFlow[]; valuations: readonly ManualValuation[] }[] = [];
 
@@ -408,26 +414,33 @@ export function pooledCapitalAccountMetrics(
     const { flows, source } = effectiveFlows(input);
     if (source === "costBasis") anyFallback = true;
     let accountPaidIn = 0;
+    let accountDistributed = 0;
     for (const f of flows) {
-      if (f.type === "call") {
-        accountPaidIn += f.amount;
-        cashFlows.push({ date: f.date, amount: -f.amount });
-      } else {
-        distributed += f.amount;
-        cashFlows.push({ date: f.date, amount: f.amount });
-      }
+      if (f.type === "call") accountPaidIn += f.amount;
+      else accountDistributed += f.amount;
     }
-    if (accountPaidIn > 0) anyPaidIn = true;
+    const measured = accountPaidIn > 0;
+    if (measured) {
+      anyPaidIn = true;
+      for (const f of flows) {
+        cashFlows.push({ date: f.date, amount: f.type === "call" ? -f.amount : f.amount });
+      }
+      measuredDistributed += accountDistributed;
+    }
     paidIn += accountPaidIn;
+    distributed += accountDistributed;
 
     const latest = latestValuation(input.valuations);
     if (latest) {
       nav += latest.value;
       if (navDate === null || latest.date < navDate) navDate = latest.date;
       if (isValuationStale(latest.date, today)) isStale = true;
-      const lastFlow = flows.at(-1)?.date;
-      const at = lastFlow && lastFlow > latest.date ? lastFlow : latest.date;
-      if (latest.value > 0) cashFlows.push({ date: at, amount: latest.value });
+      if (measured) {
+        measuredNav += latest.value;
+        const lastFlow = flows.at(-1)?.date;
+        const at = lastFlow && lastFlow > latest.date ? lastFlow : latest.date;
+        if (latest.value > 0) cashFlows.push({ date: at, amount: latest.value });
+      }
     }
 
     if (input.commitment != null) {
@@ -445,9 +458,9 @@ export function pooledCapitalAccountMetrics(
     navDate,
     commitment,
     unfunded,
-    dpi: ratio(distributed),
-    rvpi: ratio(nav),
-    tvpi: ratio(distributed + nav),
+    dpi: ratio(measuredDistributed),
+    rvpi: ratio(measuredNav),
+    tvpi: ratio(measuredDistributed + measuredNav),
     irr: xirr(cashFlows),
     paidInSource: anyFallback ? "costBasis" : anyPaidIn || distributed > 0 ? "flows" : "none",
     isStale,

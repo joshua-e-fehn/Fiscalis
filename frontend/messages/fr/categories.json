@@ -286,6 +286,8 @@
   },
   "override": {
     "action": "Changer de catégorie",
+    "moveTo": "Déplacer vers {type}",
+    "moved": "{name} déplacé vers {type}",
     "reset": "Revenir à l’automatique",
     "manual": "Manuel",
     "manualHint": "Tu as choisi cette catégorie. Elle est conservée lors de la synchronisation du fournisseur.",

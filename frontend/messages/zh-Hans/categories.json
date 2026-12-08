@@ -286,6 +286,8 @@
   },
   "override": {
     "action": "更改类别",
+    "moveTo": "移至{type}",
+    "moved": "已将 {name} 移至{type}",
     "reset": "恢复为自动",
     "manual": "手动",
     "manualHint": "这是你选择的类别。服务商同步时会保留。",

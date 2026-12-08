@@ -10,6 +10,7 @@
 import { snapshotCostLine } from "../../portfolio/unrealizedProfitLoss";
 import {
   isFlowAdjustedCategory,
+  recordsSubcategories,
   snapshotCategoryFlow,
   type NetFlow,
   type SnapshotSubcategoryEntry,
@@ -196,10 +197,9 @@ export function snapshotMetricValue(
     };
   }
   if (metricCategory(metric) !== null && !breakdown) return null;
-  if (metric.kind === "subcategory") {
-    const entry = breakdown!.find((c) => c.category === metric.category);
-    // Written before subcategories were recorded: the split is unknown
-    if (entry && !entry.subcategories) return null;
+  // Written before subcategories were recorded: the split is unknown
+  if (metric.kind === "subcategory" && !recordsSubcategories(breakdown!)) {
+    return null;
   }
 
   const excluded = excludedTotal(breakdown, metric, exclude);

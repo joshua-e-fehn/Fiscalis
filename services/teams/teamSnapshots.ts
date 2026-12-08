@@ -8,6 +8,8 @@
  * Framework-free: imported by frontend/convex/teamViews.ts and vitest.
  */
 
+import { recordsSubcategories } from "../portfolio/aggregate";
+
 export interface SnapshotSourceLike {
   source: string;
   value: number;
@@ -110,10 +112,14 @@ function mergeCategories(
     sources: Map<string, SnapshotSourceLike>;
     hasSources: boolean;
     subcategories: Map<string, SnapshotSubcategoryLike>;
-    /** Every member counted records subcategories (else the split is unknown) */
-    allSubcategories: boolean;
   };
   const byCategory = new Map<string, Entry>();
+  // The split by subcategory is known only when every member's row records
+  // one (aggregate.ts recordsSubcategories): a member's older row may lack
+  // a category without it being empty
+  const splitKnown = counted.every(({ snapshot }) =>
+    recordsSubcategories(snapshot.categoryBreakdown ?? []),
+  );
   for (const { snapshot, carried } of counted) {
     for (const c of snapshot.categoryBreakdown ?? []) {
       const entry: Entry = byCategory.get(c.category) ?? {
@@ -121,7 +127,6 @@ function mergeCategories(
         sources: new Map(),
         hasSources: false,
         subcategories: new Map(),
-        allSubcategories: true,
       };
       const row = entry.row;
       row.value += c.value;
@@ -138,18 +143,16 @@ function mergeCategories(
       }
       if (c.subcategories) {
         mergeParts(entry.subcategories, c.subcategories, carried, "subcategory");
-      } else {
-        entry.allSubcategories = false;
       }
       byCategory.set(c.category, entry);
     }
   }
   return [...byCategory.values()].map(
-    ({ row, sources, hasSources, subcategories, allSubcategories }) =>
+    ({ row, sources, hasSources, subcategories }) =>
       compact({
         ...row,
         sources: hasSources ? [...sources.values()].map((s) => compact(s)) : undefined,
-        subcategories: allSubcategories
+        subcategories: splitKnown
           ? [...subcategories.values()].map((s) => compact(s))
           : undefined,
       }),

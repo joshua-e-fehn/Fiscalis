@@ -1009,6 +1009,19 @@ export function categoryFlowFromHoldings(
 }
 
 /**
+ * Whether a snapshot breakdown records subcategories: written since
+ * ENG-348, when every entry carries them (empty for none). Decided for the
+ * whole row, since a row from before can lack the category asked about
+ * altogether, which must not read as that subcategory being empty. An empty
+ * breakdown (nothing held) records them trivially.
+ */
+export function recordsSubcategories(
+  breakdown: readonly { subcategories?: readonly unknown[] }[],
+): boolean {
+  return breakdown.length === 0 || breakdown.some((e) => e.subcategories);
+}
+
+/**
  * Net external flow into each subcategory of a category between two
  * snapshots, from the holdings both rows store (ENG-348), keyed by
  * subcategory. A holding in the same subcategory at both ends takes its

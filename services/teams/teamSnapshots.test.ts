@@ -109,6 +109,16 @@ describe("combineSnapshotSeries - subcategories (ENG-348)", () => {
     ]);
   });
 
+  it("drops the split when a member's old row lacks the category", () => {
+    const rows = combineSnapshotSeries([
+      [snap(0, 100, { categoryBreakdown: [equities([{ subcategory: "stocks", value: 100 }])] })],
+      [snap(0, 100, { categoryBreakdown: [{ category: "cash", value: 100 }] })],
+    ]);
+    expect(rows[0].categoryBreakdown!.find((c) => c.category === "equities")).not.toHaveProperty(
+      "subcategories",
+    );
+  });
+
   it("drops the split when a member's row has none", () => {
     const rows = combineSnapshotSeries([
       [snap(0, 100, { categoryBreakdown: [equities([{ subcategory: "stocks", value: 100 }])] })],

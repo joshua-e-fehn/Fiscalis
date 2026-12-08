@@ -13,6 +13,7 @@ import {
   holdingNetFlow,
   snapshotCategoryFlow,
   subcategoryFlowsFromHoldings,
+  recordsSubcategories,
   providerSyncSnapshot,
   snapshotPartial,
   withoutSnapshotHoldings,
@@ -1039,6 +1040,14 @@ describe("snapshot flows", () => {
         new Map([["aapl", -2_600]]),
       ).categoryBreakdown;
       expect(subsOf(b).stocks.netFlow).toBe(-2_600);
+    });
+
+    it("marks every entry of a new row as recording subcategories", () => {
+      const b = write([stock("aapl", 1_000, 800), holding({ source: "bank", category: "cash", valueBase: 50 })]);
+      expect(b.every((e) => Array.isArray(e.subcategories))).toBe(true);
+      expect(recordsSubcategories(b)).toBe(true);
+      expect(recordsSubcategories([{ category: "equities", value: 1 }])).toBe(false);
+      expect(recordsSubcategories([])).toBe(true);
     });
 
     it("records no flows against a row whose holdings have no subcategory", () => {

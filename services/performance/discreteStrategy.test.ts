@@ -868,6 +868,22 @@ describe("DiscretePerformanceStrategy - subcategory metric (ENG-348)", () => {
     expect(result.metrics.insufficientHistory).toBe(true);
   });
 
+  it("skips an old row that lacks the category altogether, not reading it as empty", () => {
+    const cashOnly: SnapshotData = {
+      ...row(0, null, 0, false),
+      categoryBreakdown: [{ category: "cash", value: 300 }],
+    };
+    const result = calculateDiscretePerformance(
+      {
+        snapshots: [cashOnly, row(2, { value: 1_000 }, 0, false), row(5, { value: 1_200 }, 0)],
+        metric: STOCKS,
+      },
+      options,
+    );
+    expect(result.metrics.firstPointTimestamp).toBe(day(5));
+    expect(result.dataPoints.every((p) => p.value === 1_200)).toBe(true);
+  });
+
   it("reads a subcategory missing from a row as empty, and its appearance as money in", () => {
     const result = calculateDiscretePerformance(
       {

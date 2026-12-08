@@ -239,6 +239,13 @@ export interface PerformanceMetrics {
   calculatedAt: number;
 }
 
+/** A series point's time-weighted return since the series' start, in %. */
+export interface ReturnPoint {
+  timestamp: number;
+  /** null where the chain means nothing (see computePeriodReturn) */
+  percent: number | null;
+}
+
 /**
  * Complete performance calculation result
  */
@@ -246,6 +253,12 @@ export interface PerformanceResult {
   metrics: PerformanceMetrics;
   dataPoints: PerformanceDataPoint[];
   valueType: ValueType | "hybrid";
+  /**
+   * With the data points, for a flow-adjusted measure: the time-weighted
+   * return from the first point to each point (cumulativeReturnSeries),
+   * in the points' order
+   */
+  returnSeries?: ReturnPoint[];
   /**
    * Discrete strategy only: timestamps of the real snapshots at or before the
    * range end, ascending (including ones before the range start). Consumers

@@ -42,6 +42,7 @@ export {
   // Metrics
   type PerformanceMetrics,
   type PerformanceResult,
+  type ReturnPoint,
 
   // Valuation config
   type ValuationMethod,
@@ -85,6 +86,8 @@ export {
   lookupOptionsForInterval,
   assessDataQuality,
   changePercent,
+  cumulativeReturnSeries,
+  returnSeriesOf,
   withLiveEnd,
   DEFAULT_CONFIDENCE_THRESHOLD,
   MAX_INTERPOLATION_GAP_MULTIPLIER,

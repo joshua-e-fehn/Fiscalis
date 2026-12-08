@@ -852,6 +852,39 @@ describe("DiscretePerformanceStrategy - subcategory metric (ENG-348)", () => {
     expect(result.dataPoints.at(-1)!.costBasis).toBe(1_400);
   });
 
+  it("returns the cumulative time-weighted return of each point (ENG-379)", () => {
+    const result = calculateDiscretePerformance(
+      {
+        snapshots: [
+          row(0, { value: 1_000, costBasis: 900 }, 5_000),
+          row(3, { value: 1_100, costBasis: 900 }, 5_000),
+          row(5, { value: 1_600, costBasis: 1_400, netFlow: 500 }, 4_000),
+        ],
+        metric: STOCKS,
+      },
+      options,
+    );
+    const series = result.returnSeries!;
+    expect(series.map((r) => r.timestamp)).toEqual(result.dataPoints.map((p) => p.timestamp));
+    expect(series[0].percent).toBe(0);
+    expect(series.at(-1)!.percent).toBeCloseTo(result.metrics.timeWeightedPercent!, 10);
+    // Without data points, no series
+    expect(
+      calculateDiscretePerformance(
+        { snapshots: [row(0, { value: 1_000 }, 5_000)], metric: STOCKS },
+        { ...options, includeDataPoints: false },
+      ).returnSeries,
+    ).toBeUndefined();
+  });
+
+  it("has no return series for a measure that is not flow-adjusted", () => {
+    const result = calculateDiscretePerformance(
+      { snapshots: [row(0, { value: 1_000 }, 5_000), row(5, { value: 1_100 }, 5_000)], metric: { kind: "netWorth" } },
+      options,
+    );
+    expect(result.returnSeries).toBeUndefined();
+  });
+
   it("starts the history with the first row that records subcategories", () => {
     const result = calculateDiscretePerformance(
       {

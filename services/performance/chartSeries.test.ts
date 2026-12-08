@@ -73,4 +73,21 @@ describe("toChartPoints", () => {
       { date: "1970-01-03", timestamp: 2 * MS_PER_DAY, value: 10, cost: null },
     ]);
   });
+
+  it("carries each point's return when given the return series", () => {
+    const p = (timestamp: number): PerformanceDataPoint => ({
+      timestamp,
+      date: "",
+      value: 10,
+      costBasis: null,
+      source: "snapshot",
+      confidence: 1,
+    });
+    expect(
+      toChartPoints([p(MS_PER_DAY), p(2 * MS_PER_DAY)], [
+        { timestamp: MS_PER_DAY, percent: 0 },
+        { timestamp: 2 * MS_PER_DAY, percent: null },
+      ]).map((c) => c.returnPercent),
+    ).toEqual([0, null]);
+  });
 });

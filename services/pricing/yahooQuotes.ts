@@ -23,8 +23,13 @@ export function yahooSearchUrl(isin: string): string {
   return `${YAHOO_SEARCH_URL}?q=${encodeURIComponent(isin)}&quotesCount=${MAX_LISTINGS_PER_ISIN}&newsCount=0`;
 }
 
-export function yahooChartUrl(symbol: string): string {
-  return `${YAHOO_CHART_URL}/${encodeURIComponent(symbol)}?range=5d&interval=1d`;
+/**
+ * A listing's daily chart over `range` (one of Yahoo's ranges: "5d",
+ * "1mo", "1y", "5y", ...): the last price in its meta, the daily closes in
+ * its indicators (chartDailyCloses).
+ */
+export function yahooChartUrl(symbol: string, range = "5d"): string {
+  return `${YAHOO_CHART_URL}/${encodeURIComponent(symbol)}?range=${encodeURIComponent(range)}&interval=1d`;
 }
 
 export interface YahooSearchHit {
@@ -86,4 +91,48 @@ export function chartListing(
     ...(type ? { quoteType: type } : {}),
     ...(name ? { name: name.trim() } : {}),
   };
+}
+
+/** One trading day's close of a listing, in its currency. */
+export interface DailyClose {
+  /** The exchange's trading day, YYYY-MM-DD */
+  date: string;
+  close: number;
+}
+
+/**
+ * The daily closes of a chart response, oldest first, one per trading
+ * day; empty for an unexpected payload. The adjusted close is taken where
+ * Yahoo gives one (distributions reinvested, a total return), else the
+ * close. Each bar's timestamp is the session open in UTC; shifted by the
+ * exchange's UTC offset it names the exchange's own day. Days without a
+ * positive close (a holiday bar) are left out; a repeated day keeps its
+ * last bar (today's live bar beside yesterday's).
+ */
+export function chartDailyCloses(payload: unknown): DailyClose[] {
+  const chart = isRecord(payload) ? payload.chart : undefined;
+  const result = isRecord(chart) && Array.isArray(chart.result) ? chart.result[0] : undefined;
+  if (!isRecord(result) || !Array.isArray(result.timestamp)) return [];
+  const meta = isRecord(result.meta) ? result.meta : {};
+  const offsetMs = typeof meta.gmtoffset === "number" ? meta.gmtoffset * 1000 : 0;
+  const indicators = isRecord(result.indicators) ? result.indicators : {};
+  const series = (key: "adjclose" | "quote", field: string): unknown[] | null => {
+    const list = indicators[key];
+    const first = Array.isArray(list) ? list[0] : undefined;
+    return isRecord(first) && Array.isArray(first[field]) ? first[field] : null;
+  };
+  const adjusted = series("adjclose", "adjclose");
+  const plain = series("quote", "close");
+  const byDay = new Map<string, number>();
+  result.timestamp.forEach((ts, i) => {
+    if (typeof ts !== "number" || !Number.isFinite(ts)) return;
+    const value = [adjusted?.[i], plain?.[i]].find(
+      (c): c is number => typeof c === "number" && Number.isFinite(c) && c > 0,
+    );
+    if (value === undefined) return;
+    byDay.set(new Date(ts * 1000 + offsetMs).toISOString().slice(0, 10), value);
+  });
+  return [...byDay]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([date, close]) => ({ date, close }));
 }

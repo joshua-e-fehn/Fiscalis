@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { chartListing, searchHits, yahooSearchUrl } from "./yahooQuotes";
+import {
+  chartDailyCloses,
+  chartListing,
+  searchHits,
+  yahooChartUrl,
+  yahooSearchUrl,
+} from "./yahooQuotes";
 
 describe("searchHits", () => {
   it("reads the listings of a search response", () => {
@@ -84,4 +90,69 @@ describe("chartListing", () => {
 
 it("encodes the ISIN in the search URL", () => {
   expect(yahooSearchUrl("DE000A2N8127")).toContain("q=DE000A2N8127");
+});
+
+describe("yahooChartUrl", () => {
+  it("asks for daily bars over the range", () => {
+    expect(yahooChartUrl("EUNL.DE")).toBe(
+      "https://query2.finance.yahoo.com/v8/finance/chart/EUNL.DE?range=5d&interval=1d",
+    );
+    expect(yahooChartUrl("EUNL.DE", "5y")).toContain("range=5y&interval=1d");
+  });
+});
+
+describe("chartDailyCloses", () => {
+  // Xetra sessions open 08:00 UTC (09:00 CET); gmtoffset 3600
+  const day = (iso: string) => Date.parse(`${iso}T08:00:00Z`) / 1000;
+
+  it("reads the adjusted closes per exchange day, oldest first", () => {
+    expect(
+      chartDailyCloses({
+        chart: {
+          result: [
+            {
+              meta: { gmtoffset: 3600 },
+              timestamp: [day("2026-12-07"), day("2026-12-04")],
+              indicators: {
+                quote: [{ close: [101, 99] }],
+                adjclose: [{ adjclose: [101.5, 99.5] }],
+              },
+            },
+          ],
+        },
+      }),
+    ).toEqual([
+      { date: "2026-12-04", close: 99.5 },
+      { date: "2026-12-07", close: 101.5 },
+    ]);
+  });
+
+  it("falls back to the close, skips empty bars and keeps a day's last bar", () => {
+    expect(
+      chartDailyCloses({
+        chart: {
+          result: [
+            {
+              meta: {},
+              timestamp: [
+                Date.parse("2026-12-04T08:00:00Z") / 1000,
+                Date.parse("2026-12-05T08:00:00Z") / 1000,
+                Date.parse("2026-12-07T08:00:00Z") / 1000,
+                Date.parse("2026-12-07T15:00:00Z") / 1000,
+              ],
+              indicators: { quote: [{ close: [99, null, 100, 100.4] }] },
+            },
+          ],
+        },
+      }),
+    ).toEqual([
+      { date: "2026-12-04", close: 99 },
+      { date: "2026-12-07", close: 100.4 },
+    ]);
+  });
+
+  it("is empty for an unexpected payload", () => {
+    expect(chartDailyCloses(null)).toEqual([]);
+    expect(chartDailyCloses({ chart: { result: [{ timestamp: "x" }] } })).toEqual([]);
+  });
 });

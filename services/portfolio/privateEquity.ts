@@ -18,7 +18,9 @@
  * - the J-curve: the cumulative net cash flow (distributions − calls) over
  *   time, which dips while capital is called and climbs as it comes back,
  *   with the NAV beside it;
- * - a stale-valuation flag when the NAV is more than 12 months old.
+ * - a stale-valuation flag when the NAV is more than 12 months old;
+ * - the public market equivalent against a benchmark index (ENG-379):
+ *   the Kaplan-Schoar PME and the Long-Nickels PME IRR.
  *
  * Without any recorded call the asset's cost basis stands in for paid-in,
  * dated at its first valuation (paidInSource "costBasis"), so an asset
@@ -307,6 +309,8 @@ export interface CapitalAccountMetrics {
   isStale: boolean;
   /** Cumulative cash flows and NAV over time, oldest first */
   jCurve: JCurvePoint[];
+  /** Against the benchmark given (publicMarketEquivalent); null without one */
+  pme: PublicMarketEquivalent | null;
 }
 
 /** How old a NAV may get before it is flagged, in months. */
@@ -394,6 +398,7 @@ export function jCurveSeries(
 export function pooledCapitalAccountMetrics(
   inputs: readonly CapitalAccountInput[],
   today: string,
+  benchmark?: BenchmarkLevelOn,
 ): CapitalAccountMetrics {
   let paidIn = 0;
   let distributed = 0;
@@ -407,7 +412,7 @@ export function pooledCapitalAccountMetrics(
   // Distributions and NAV of the accounts with a paid-in: the multiples' numerators
   let measuredDistributed = 0;
   let measuredNav = 0;
-  const cashFlows: DatedAmount[] = [];
+  const cashFlows: PmeCashFlow[] = [];
   const curves: { flows: CapitalAccountFlow[]; valuations: readonly ManualValuation[] }[] = [];
 
   for (const input of inputs) {
@@ -423,7 +428,7 @@ export function pooledCapitalAccountMetrics(
     if (measured) {
       anyPaidIn = true;
       for (const f of flows) {
-        cashFlows.push({ date: f.date, amount: f.type === "call" ? -f.amount : f.amount });
+        cashFlows.push({ date: f.date, amount: f.type === "call" ? -f.amount : f.amount, kind: f.type });
       }
       measuredDistributed += accountDistributed;
     }
@@ -439,7 +444,7 @@ export function pooledCapitalAccountMetrics(
         measuredNav += latest.value;
         const lastFlow = flows.at(-1)?.date;
         const at = lastFlow && lastFlow > latest.date ? lastFlow : latest.date;
-        if (latest.value > 0) cashFlows.push({ date: at, amount: latest.value });
+        if (latest.value > 0) cashFlows.push({ date: at, amount: latest.value, kind: "nav" });
       }
     }
 
@@ -465,6 +470,7 @@ export function pooledCapitalAccountMetrics(
     paidInSource: anyFallback ? "costBasis" : anyPaidIn || distributed > 0 ? "flows" : "none",
     isStale,
     jCurve: jCurveSeries(curves),
+    pme: benchmark ? publicMarketEquivalent(cashFlows, benchmark) : null,
   };
 }
 
@@ -472,8 +478,9 @@ export function pooledCapitalAccountMetrics(
 export function capitalAccountMetrics(
   input: CapitalAccountInput,
   today: string,
+  benchmark?: BenchmarkLevelOn,
 ): CapitalAccountMetrics {
-  return pooledCapitalAccountMetrics([input], today);
+  return pooledCapitalAccountMetrics([input], today, benchmark);
 }
 
 /**
@@ -491,4 +498,89 @@ export function scaleCapitalAccountInput(
     commitment: input.commitment != null ? input.commitment * factor : input.commitment,
     costBasis: input.costBasis != null ? input.costBasis * factor : input.costBasis,
   };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Public market equivalent (ENG-379)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * A benchmark index's level on a day (YYYY-MM-DD), null when unknown
+ * (before its history). The last close on or before the day
+ * (portfolio/benchmark.ts closeOnOrBefore).
+ */
+export type BenchmarkLevelOn = (date: string) => number | null;
+
+/**
+ * A cash flow of the IRR, kept apart by kind for the PME: the calls
+ * (negative), the distributions and the NAV taken as paid out on its
+ * date (positive).
+ */
+export interface PmeCashFlow extends DatedAmount {
+  kind: CapitalFlowType | "nav";
+}
+
+export interface PublicMarketEquivalent {
+  /**
+   * Kaplan-Schoar PME: the distributions and NAV over the calls, each
+   * compounded by the index to the last date. Above 1 the investment beat
+   * the index, below 1 it lagged it.
+   */
+  ksPme: number;
+  /**
+   * Long-Nickels PME IRR: the IRR the calls and distributions would have
+   * earned in the index (the calls bought it, the distributions sold it,
+   * what is left is the final value). Null when the distributions sold
+   * more than the index position held (a negative final value, where the
+   * method breaks down) or the IRR has no root.
+   */
+  lnIrr: number | null;
+  /** The account's own IRR over the same flows, to compare lnIrr with */
+  irr: number | null;
+  /** The last date: where every flow is compounded to */
+  asOf: string;
+}
+
+/**
+ * The public market equivalent of the flows against a benchmark index,
+ * every flow compounded to the last date by the index's growth since its
+ * own date. Null when there is no call or nothing paid back (no NAV, no
+ * distribution), or the index has no level on a flow's date (its history
+ * starts later).
+ */
+export function publicMarketEquivalent(
+  flows: readonly PmeCashFlow[],
+  levelOn: BenchmarkLevelOn,
+): PublicMarketEquivalent | null {
+  const valid = flows.filter((f) => Number.isFinite(f.amount) && f.amount !== 0 && isIsoDate(f.date));
+  if (!valid.some((f) => f.amount < 0) || !valid.some((f) => f.amount > 0)) return null;
+  const asOf = valid.reduce((last, f) => (f.date > last ? f.date : last), valid[0].date);
+  const end = levelOn(asOf);
+  if (end === null || !(end > 0)) return null;
+
+  let calls = 0;
+  let returned = 0;
+  // The index position the calls bought and the distributions sold, at asOf
+  let indexValue = 0;
+  for (const f of valid) {
+    const level = levelOn(f.date);
+    if (level === null || !(level > 0)) return null;
+    const compounded = Math.abs(f.amount) * (end / level);
+    if (f.amount < 0) {
+      calls += compounded;
+      indexValue += compounded;
+    } else {
+      returned += compounded;
+      if (f.kind !== "nav") indexValue -= compounded;
+    }
+  }
+
+  const lnIrr =
+    indexValue >= 0
+      ? xirr([
+          ...valid.filter((f) => f.kind !== "nav"),
+          ...(indexValue > 0 ? [{ date: asOf, amount: indexValue }] : []),
+        ])
+      : null;
+  return { ksPme: returned / calls, lnIrr, irr: xirr(valid), asOf };
 }

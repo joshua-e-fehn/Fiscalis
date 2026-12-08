@@ -8,6 +8,7 @@ import {
   jCurveSeries,
   normalizeCapitalFlow,
   pooledCapitalAccountMetrics,
+  publicMarketEquivalent,
   scaleCapitalAccountInput,
   sortCapitalFlows,
   supportsCapitalAccount,
@@ -374,5 +375,81 @@ describe("scaleCapitalAccountInput", () => {
     expect(b.tvpi).toBeCloseTo(a.tvpi!, 10);
     expect(b.irr).toBeCloseTo(a.irr!, 8);
     expect(b.nav).toBeCloseTo(770, 10);
+  });
+});
+
+describe("publicMarketEquivalent", () => {
+  const DAY = 86_400_000;
+  /** An index growing at `rate` a year (365-day years, as xirr) */
+  const growing =
+    (rate: number) =>
+    (date: string): number =>
+      Math.pow(1 + rate, Date.parse(`${date}T00:00:00Z`) / DAY / 365);
+
+  it("equals TVPI against a flat index, with a PME IRR near 0", () => {
+    const m = capitalAccountMetrics(FUND, TODAY, () => 100);
+    expect(m.pme).not.toBeNull();
+    expect(m.pme!.ksPme).toBeCloseTo(m.tvpi!, 10);
+    expect(m.pme!.lnIrr!).toBeCloseTo(0, 8);
+    expect(m.pme!.irr).toBeCloseTo(m.irr!, 10);
+    expect(m.pme!.asOf).toBe("2026-09-30");
+  });
+
+  it("is 1 against an index that grew at the fund's own IRR", () => {
+    const irr = capitalAccountMetrics(FUND, TODAY).irr!;
+    const pme = capitalAccountMetrics(FUND, TODAY, growing(irr)).pme!;
+    expect(pme.ksPme).toBeCloseTo(1, 6);
+    expect(pme.lnIrr!).toBeCloseTo(irr, 6);
+  });
+
+  it("is below 1 when the index beat the fund, above when it lagged", () => {
+    const irr = capitalAccountMetrics(FUND, TODAY).irr!;
+    expect(capitalAccountMetrics(FUND, TODAY, growing(irr + 0.1)).pme!.ksPme).toBeLessThan(1);
+    expect(capitalAccountMetrics(FUND, TODAY, growing(irr - 0.1)).pme!.ksPme).toBeGreaterThan(1);
+  });
+
+  it("compounds each flow by the index from its own date", () => {
+    // Index 100 → 200: the call doubles, the distribution at 200 does not
+    const pme = publicMarketEquivalent(
+      [
+        { date: "2024-01-01", amount: -100, kind: "call" },
+        { date: "2025-01-01", amount: 150, kind: "distribution" },
+      ],
+      (date) => (date < "2025-01-01" ? 100 : 200),
+    )!;
+    expect(pme.ksPme).toBeCloseTo(0.75, 10);
+    // The index position: 200 bought, 150 sold, 50 left
+    expect(pme.lnIrr).toBeCloseTo(1, 2);
+  });
+
+  it("has no PME IRR when distributions sold more than the index held", () => {
+    const pme = publicMarketEquivalent(
+      [
+        { date: "2024-01-01", amount: -100, kind: "call" },
+        { date: "2025-01-01", amount: 300, kind: "distribution" },
+      ],
+      () => 100,
+    )!;
+    expect(pme.ksPme).toBeCloseTo(3, 10);
+    expect(pme.lnIrr).toBeNull();
+  });
+
+  it("is null without a call, a return or the index's level on a date", () => {
+    expect(publicMarketEquivalent([{ date: "2024-01-01", amount: 5, kind: "nav" }], () => 1)).toBeNull();
+    expect(
+      publicMarketEquivalent(
+        [
+          { date: "2019-01-01", amount: -100, kind: "call" },
+          { date: "2025-01-01", amount: 120, kind: "nav" },
+        ],
+        (date) => (date < "2021-12-08" ? null : 100),
+      ),
+    ).toBeNull();
+  });
+
+  it("is left out without a benchmark, and pooled over accounts with one", () => {
+    expect(capitalAccountMetrics(FUND, TODAY).pme).toBeNull();
+    const pooled = pooledCapitalAccountMetrics([FUND, FUND], TODAY, () => 1);
+    expect(pooled.pme!.ksPme).toBeCloseTo(pooled.tvpi!, 10);
   });
 });

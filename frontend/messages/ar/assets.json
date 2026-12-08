@@ -72,7 +72,27 @@
         "accumulating": "تراكمي",
         "distributing": "توزيعي"
       },
-      "source": "نسبة المصاريف ونوع التوزيع وشركة الإدارة من Yahoo Finance، تُحدَّث أسبوعيًا. تظهر النسبة المفقودة كغير معروفة، وليس صفرًا أبدًا."
+      "source": "نسبة المصاريف ونوع التوزيع وشركة الإدارة من Yahoo Finance، تُحدَّث أسبوعيًا. تظهر النسبة المفقودة كغير معروفة، وليس صفرًا أبدًا.",
+      "enterTer": "أدخل نسبة المصاريف",
+      "editTer": "غيّر نسبة المصاريف",
+      "terSource": {
+        "user": "خاصتك",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "نسبة المصاريف التي أدخلتها، تُستخدم بدلًا من بيانات Yahoo",
+        "yahoo": "نسبة المصاريف من Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "نسبة مصاريف الصندوق",
+        "description": "نسبة المصاريف الإجمالية السنوية لـ {name}. تُحفظ لهذه الورقة المالية عبر المزامنات والوسطاء وتحل محل بيانات Yahoo.",
+        "label": "نسبة المصاريف السنوية (%)",
+        "yahooHint": "تذكر Yahoo ‏{ter}.",
+        "noYahooHint": "لا تذكر Yahoo نسبة مصاريف لهذا الصندوق. تجدها في نشرة الصندوق أو وثيقة المعلومات الرئيسية.",
+        "reset": "استخدم نسبة Yahoo",
+        "saved": "حُفظت نسبة المصاريف لـ {name}",
+        "cleared": "يستخدم {name} نسبة Yahoo مجددًا"
+      }
     },
     "activity": {
       "summary": {
@@ -104,7 +124,9 @@
       "noRate": "لا يوجد سعر صرف لهذا التاريخ",
       "fee": "رسوم {amount}",
       "valuation": "تقييم",
-      "firstValuation": "أول تقييم"
+      "firstValuation": "أول تقييم",
+      "loadMore": "تحميل المزيد",
+      "loadingMore": "جارٍ التحميل…"
     },
     "concentration": {
       "tab": "التركّز",
@@ -125,7 +147,7 @@
       "positions": "{count, plural, zero {لا مراكز} one {مركز واحد} two {مركزان} few {# مراكز} many {# مركزًا} other {# مركز}}",
       "nextTitle": "أقرب استحقاق",
       "noUpcoming": "لا استحقاقات قادمة",
-      "soonTitle": "تستحق خلال {days} يومًا",
+      "soonTitle": "تستحق خلال {days, plural, zero {# يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}",
       "today": "يستحق اليوم",
       "inDays": "{days, plural, zero {خلال # يوم} one {خلال يوم واحد} two {خلال يومين} few {خلال # أيام} many {خلال # يومًا} other {خلال # يوم}}",
       "expiredAgo": "{days, plural, zero {انتهى منذ # يوم} one {انتهى منذ يوم واحد} two {انتهى منذ يومين} few {انتهى منذ # أيام} many {انتهى منذ # يومًا} other {انتهى منذ # يوم}}",
@@ -165,7 +187,12 @@
       "missingCostBasisAll": "تكلفة شراء {count, plural, zero {هذه المراكز} one {هذا المركز} two {هذين المركزين} few {هذه المراكز الـ#} many {هذه المراكز الـ#} other {هذه المراكز الـ#}} غير معروفة، لذا لا يوجد ربح/خسارة لعرضه بعد.",
       "stalePrice": "لم يُحدَّث سعر {count, plural, zero {أي مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}} منذ {days, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}. تحقّق من الاتصال.",
       "staleValuation": "{count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}} أقدم من {months, plural, zero {شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}. أضف تقييمًا حديثًا.",
-      "concentration": "يشكّل {name} نسبة {share, number, percent} من هذه الفئة الفرعية."
+      "concentration": "يشكّل {name} نسبة {share, number, percent} من هذه الفئة الفرعية.",
+      "optionsExpiring": "{count, plural, zero {لا تنتهي أي عقود خيارات} one {ينتهي عقد خيارات واحد} two {ينتهي عقدا خيارات} few {تنتهي # عقود خيارات} many {ينتهي # عقدًا للخيارات} other {ينتهي # عقد خيارات}} خلال {days, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}، أوّلها {soonest, plural, =0 {اليوم} one {بعد يوم واحد} two {بعد يومين} few {بعد # أيام} many {بعد # يومًا} other {بعد # يوم}}.",
+      "etfOverlap": "يشترك {first} و{second} في {overlap, number, percent} من أكبر 10 حيازات لديهما.",
+      "etfOverlapMore": "يشترك {first} و{second} في {overlap, number, percent} من أكبر 10 حيازات لديهما، ويتداخل أيضًا {more, plural, zero {لا أزواج أخرى} one {زوج آخر} two {زوجان آخران} few {# أزواج أخرى} many {# زوجًا آخر} other {# زوج آخر}}.",
+      "highTer": "تكلّف هذه الصناديق في المتوسط {ter, number, ::percent .00#} سنويًا (نحو {fees} سنويًا)، وهذا أعلى من حدّك البالغ {threshold, number, ::percent .00#}.",
+      "terUnknown": "تكاليف {count, plural, zero {أي صندوق} one {صندوق واحد} two {صندوقين} few {# صناديق} many {# صندوقًا} other {# صندوق}} غير معروفة، لذا تستبعد التكاليف {share, number, percent} من القيمة."
     },
     "capital": {
       "tab": "رأس المال",
@@ -178,13 +205,13 @@
       "unpricedLeftOut": "الاستثمارات بعملة لا يتوفر لها سعر صرف مستبعدة من الإجمالي.",
       "unconvertedFlows": "{count, plural, one {تدفق نقدي واحد بلا سعر صرف في تاريخه، فاستُبعد.} two {تدفقان نقديان بلا سعر صرف في تاريخهما، فاستُبعدا.} few {# تدفقات نقدية بلا سعر صرف في تواريخها، فاستُبعدت.} many {# تدفقًا نقديًا بلا سعر صرف في تواريخها، فاستُبعدت.} other {# تدفق نقدي بلا سعر صرف في تواريخها، فاستُبعدت.}}",
       "stale": "تقييم قديم",
-      "staleHint": "آخر تقييم بتاريخ {date}، أي قبل أكثر من 12 شهرًا.",
+      "staleHint": "آخر تقييم بتاريخ {date}، أي قبل أكثر من {months, plural, zero {أقل من شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}.",
       "multiple": "{value}×",
       "kpis": {
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "صافي IRR",
+        "irr": "IRR",
         "paidIn": "المدفوع",
         "tvpiCaption": "القيمة الإجمالية {value}",
         "dpiCaption": "الموزّع {value}",
@@ -192,7 +219,8 @@
         "irrCaption": "سنويًا، مع آخر تقييم",
         "paidInOfCommitment": "من {commitment} ملتزم بها، {unfunded} غير مدفوع",
         "noCommitment": "لا يوجد التزام مسجّل",
-        "noPaidIn": "لا يوجد رأس مال مدفوع بعد"
+        "noPaidIn": "لا يوجد رأس مال مدفوع بعد",
+        "noPaidInWithDistributions": "أضف طلبات رأس المال للقياس"
       },
       "investments": "الاستثمارات",
       "columns": {
@@ -248,7 +276,9 @@
           "jCurve": "التوزيعات ناقص الطلبات: ينخفض أثناء دفع رأس المال ويرتفع مع عودته.",
           "valuations": "صافي قيمة الأصول عند كل تقييم مقارنةً برأس المال المدفوع."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "توجد توزيعات مسجّلة، لكن لا طلب رأس مال ولا سعر شراء: من دون رأس مال مدفوع لا يوجد ما تُقاس به. أضف طلبات رأس المال لرؤية المضاعفات وIRR.",
+      "distributionsWithoutPaidInTotal": "لبعض الاستثمارات توزيعات لكن بلا طلب رأس مال ولا سعر شراء: فهي مستبعدة من المضاعفات وIRR."
     },
     "lookThrough": {
       "caveat": "استنادًا إلى أكبر 10 مقتنيات لكل صندوق فقط (Yahoo Finance): حدّ أدنى وليس التعرّض الكامل.",
@@ -280,6 +310,67 @@
         "industrials": "الصناعات",
         "energy": "الطاقة",
         "healthcare": "الرعاية الصحية"
+      },
+      "unknownGroup": "غير معروف"
+    },
+    "sectorExposure": {
+      "title": "التعرض القطاعي",
+      "description": "قطاعات أسهمك مع التوزيع القطاعي لصناديقك المتداولة، حسب القيمة",
+      "descriptionStocksOnly": "قطاعات أسهمك حسب القيمة؛ لا يذكر أي من صناديقك المتداولة أوزانًا قطاعية",
+      "empty": "لا توجد بيانات قطاعية من Yahoo لهذه المقتنيات بعد.",
+      "direct": "الأسهم",
+      "viaFunds": "عبر الصناديق المتداولة",
+      "split": "الأسهم {direct}، عبر الصناديق المتداولة {viaFunds}",
+      "unclassified": "لا يُعرض {value} ({share}) بلا قطاع معروف."
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} من {total, plural, zero {# مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}}",
+      "shown": "{count, plural, zero {لا مراكز معروضة} one {مركز واحد معروض} two {مركزان معروضان} few {# مراكز معروضة} many {# مركزًا معروضًا} other {# مركز معروض}}",
+      "searchPlaceholder": "ابحث بالاسم أو ISIN أو الوسيط أو الحساب...",
+      "broker": "الوسيط",
+      "allBrokers": "كل الوسطاء",
+      "account": "الحساب",
+      "allAccounts": "كل الحسابات",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "حساب بلا اسم",
+      "noMatch": "لا توجد مراكز تطابق هذه المرشحات.",
+      "weight": "الوزن",
+      "expand": "إظهار الحسابات",
+      "collapse": "إخفاء الحسابات",
+      "details": "التفاصيل",
+      "accounts": "{count, plural, zero {# حساب} one {حساب واحد} two {حسابان} few {# حسابات} many {# حسابًا} other {# حساب}}",
+      "ofHolding": "{share} من المركز",
+      "partialProfitLoss": "(جزئي)",
+      "partialProfitLossHint": "الربح/الخسارة للمراكز ذات التكلفة المعروفة فقط",
+      "costSource": {
+        "broker": "من الوسيط",
+        "brokerFxEstimated": "الوسيط، بسعر صرف اليوم",
+        "trades": "متوسط الصفقات المزامنة",
+        "manual": "أدخلتها أنت",
+        "unknown": "غير معروف"
+      },
+      "drawer": {
+        "value": "القيمة عبر كل الحسابات",
+        "profitLoss": "غير محقق",
+        "profitLossPartial": "غير محقق، المراكز ذات التكلفة المعروفة",
+        "summary": "{quantity} وحدة في {count, plural, zero {# مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}}",
+        "positions": "المراكز حسب الحساب",
+        "quantity": "الكمية",
+        "cost": "أساس التكلفة",
+        "costSource": "مصدر التكلفة",
+        "lastSync": "آخر مزامنة",
+        "details": "تفاصيل الورقة المالية",
+        "ter": "TER",
+        "distribution": "تراكمي/توزيعي",
+        "family": "شركة الإدارة",
+        "sector": "القطاع",
+        "industry": "الصناعة",
+        "country": "البلد",
+        "metadataSource": "من Yahoo Finance، تُحدَّث أسبوعيًا.",
+        "activity": "النشاط الأخير",
+        "noActivity": "لا توجد معاملات على هذه الورقة المالية بعد.",
+        "activityHint": "آخر {count} معاملات؛ تعرضها علامة تبويب النشاط كلها."
       }
     },
     "dividends": {
@@ -358,7 +449,8 @@
         "dividend": "توزيعات أرباح",
         "interest": "فائدة",
         "fee": "رسوم"
-      }
+      },
+      "searchPlaceholder": "البحث حسب الرمز أو النوع"
     },
     "allocation": {
       "title": "التوزيع حسب المركز",

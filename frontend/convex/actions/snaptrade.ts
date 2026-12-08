@@ -945,7 +945,8 @@ async function syncRegisteredSnaptradeUser(
 /**
  * Fetch an account's activities (its transaction history) since a week
  * before the newest one stored, or the whole history the first time, page
- * by page, and store the new ones (brokers.upsertTransactions). Pages are
+ * by page, and store the new ones (brokers.upsertTransactions; a stored one
+ * gains the security type it was stored without). Pages are
  * stored only once all have arrived, oldest first
  * (fetchActivityPagesOldestFirst), so a failed page (a rate limit) never
  * advances the newest stored date past history not yet stored: the next
@@ -989,6 +990,10 @@ async function syncAccountActivities(
       accountId,
       activities,
     });
+  }
+  // A whole history stored: later fetches are incremental
+  if (!startDate) {
+    await ctx.runMutation(internal.brokers.markActivitiesTyped, { accountId });
   }
 }
 

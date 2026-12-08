@@ -285,10 +285,12 @@ export const syncConnectionInternal = internalAction({
         try {
           const apiKey = decrypt(connection.apiKey);
 
-          const [assetWallets, fiatWallets, ticker] = await Promise.all([
+          const [assetWallets, fiatWallets, ticker, rates] = await Promise.all([
             fetchAssetWallets(apiKey),
             fetchFiatWallets(apiKey),
             fetchTicker(),
+            // Fiat wallets off the ticker: the newest stored rate
+            ctx.runQuery(internal.fxRates.getFxRates, {}),
           ]);
 
           const now = Date.now();
@@ -296,7 +298,7 @@ export const syncConnectionInternal = internalAction({
           // Xetra listing (ENG-341)
           const normalized = await withListings(
             ctx,
-            normalizeHoldings(assetWallets, fiatWallets, ticker),
+            normalizeHoldings(assetWallets, fiatWallets, ticker, rates),
             now,
           );
 

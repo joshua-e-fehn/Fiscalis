@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import { validateManualAsset } from "./manualAssets";
 
 import {
+  capitalAccountInBase,
   capitalAccountMetrics,
+  convertCapitalAccountInput,
   isValuationStale,
+  netContributedCapital,
   jCurveSeries,
   normalizeCapitalFlow,
   pooledCapitalAccountMetrics,
@@ -177,6 +180,12 @@ describe("isValuationStale", () => {
     expect(isValuationStale("2025-11-15", TODAY)).toBe(false);
     expect(isValuationStale("2025-11-14", TODAY)).toBe(true);
     expect(isValuationStale(null, TODAY)).toBe(false);
+  });
+
+  it("takes the user's stale-valuation months", () => {
+    expect(isValuationStale("2026-06-01", TODAY)).toBe(false);
+    expect(isValuationStale("2026-06-01", TODAY, 3)).toBe(true);
+    expect(capitalAccountMetrics(FUND, TODAY, { staleMonths: 1 }).isStale).toBe(true);
   });
 });
 
@@ -374,5 +383,112 @@ describe("scaleCapitalAccountInput", () => {
     expect(b.tvpi).toBeCloseTo(a.tvpi!, 10);
     expect(b.irr).toBeCloseTo(a.irr!, 8);
     expect(b.nav).toBeCloseTo(770, 10);
+  });
+});
+
+describe("netContributedCapital", () => {
+  it("is paid-in less distributed", () => {
+    expect(netContributedCapital(FUND)).toBe(400);
+  });
+
+  it("takes the cost basis for paid-in without a call", () => {
+    expect(
+      netContributedCapital({
+        valuations: [{ date: "2024-01-01", value: 500 }],
+        flows: [{ date: "2025-01-01", type: "distribution", amount: 300 }],
+        costBasis: 500,
+      }),
+    ).toBe(200);
+  });
+
+  it("counts distributions without paid-in as money out", () => {
+    expect(
+      netContributedCapital({
+        valuations: [{ date: "2024-01-01", value: 500 }],
+        flows: [{ date: "2025-01-01", type: "distribution", amount: 300 }],
+      }),
+    ).toBe(-300);
+  });
+
+  it("is null with nothing recorded", () => {
+    expect(netContributedCapital({ valuations: [{ date: "2024-01-01", value: 5 }], flows: [] })).toBeNull();
+  });
+});
+
+describe("capitalAccountInBase", () => {
+  // USD per EUR: 1.0 in 2024, 1.25 since 2025; today 1.25
+  const usdPerEur = (date: string) => (date < "2025-01-01" ? 1 : 1.25);
+  const toBaseOn = (amount: number, currency: string, date: string) =>
+    currency === "EUR" ? amount : currency === "USD" ? amount / usdPerEur(date) : null;
+  const toBaseAmount = (amount: number, currency: string) =>
+    currency === "EUR" ? amount : currency === "USD" ? amount / 1.25 : null;
+
+  it("converts each flow at its date's rate, values at today's", () => {
+    const account = capitalAccountInBase(
+      {
+        currency: "USD",
+        valuations: [{ date: "2026-06-30", value: 1_250 }],
+        commitment: 2_500,
+        capitalFlows: [
+          { date: "2024-06-01", type: "call", amount: 1_000 },
+          { date: "2025-06-01", type: "distribution", amount: 125, currency: "EUR" },
+        ],
+      },
+      toBaseOn,
+      toBaseAmount,
+    )!;
+    expect(account.flows).toEqual([
+      { date: "2024-06-01", type: "call", amount: 1_000 },
+      { date: "2025-06-01", type: "distribution", amount: 125 },
+    ]);
+    expect(account.valuations).toEqual([{ date: "2026-06-30", value: 1_000 }]);
+    expect(account.commitment).toBe(2_000);
+  });
+
+  it("dates the cost basis at the first valuation", () => {
+    const account = capitalAccountInBase(
+      { currency: "USD", valuations: [{ date: "2024-03-01", value: 100 }], costBasis: 100 },
+      toBaseOn,
+      toBaseAmount,
+    )!;
+    expect(account.costBasis).toBe(100);
+  });
+
+  it("is null when a flow has no rate", () => {
+    expect(
+      capitalAccountInBase(
+        {
+          currency: "EUR",
+          valuations: [],
+          capitalFlows: [{ date: "2024-06-01", type: "call", amount: 1, currency: "XYZ" }],
+        },
+        toBaseOn,
+        toBaseAmount,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("pooled IRR across currencies (ENG-407)", () => {
+  it("does not take an exchange rate move after a call for a return", () => {
+    // A USD fund: $1 000 called when $1 = €1, valued at $1 000 a year
+    // later, when $1.25 = €1. In USD it made nothing; in EUR the investor
+    // lost 20 % to the currency, which the IRR must show, not hide
+    const usd: CapitalAccountInput = {
+      valuations: [{ date: "2025-01-01", value: 1_000 }],
+      flows: [{ date: "2024-01-01", type: "call", amount: 1_000 }],
+    };
+    const rate = (date: string) => (date < "2025-01-01" ? 1 : 0.8);
+    const atTradeDate = convertCapitalAccountInput(usd, rate, 0.8);
+    const atToday = scaleCapitalAccountInput(usd, 0.8);
+    const eur: CapitalAccountInput = {
+      valuations: [{ date: "2025-01-01", value: 1_000 }],
+      flows: [{ date: "2024-01-01", type: "call", amount: 1_000 }],
+    };
+    expect(pooledCapitalAccountMetrics([atToday, eur], TODAY).irr).toBeCloseTo(0, 8);
+    const pooled = pooledCapitalAccountMetrics([atTradeDate, eur], TODAY);
+    expect(pooled.paidIn).toBeCloseTo(2_000, 8);
+    // −200 on 2 000 over 2024 (366 days)
+    expect(pooled.irr!).toBeCloseTo(Math.pow(0.9, 365 / 366) - 1, 6);
   });
 });

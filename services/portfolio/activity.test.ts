@@ -10,8 +10,12 @@ import {
   heldIsinKey,
   heldSymbolKey,
   isBitpandaSecurityType,
+  isSnaptradeOptionActivity,
   normalizeActivityType,
+  pageActivity,
+  reconcileReinvestments,
   resolveActivitySubcategory,
+  snaptradeActivityClassification,
   type ActivityType,
 } from "./activity";
 import { valuationSteps } from "./manualAssets";
@@ -219,5 +223,206 @@ describe("valuationSteps", () => {
       { date: "2026-01-01", value: 100, change: null },
     ]);
     expect(valuationSteps([])).toEqual([]);
+  });
+});
+
+describe("snaptradeActivityClassification (ENG-400)", () => {
+  it("files an option's activity under Options, by contract or by event type", () => {
+    expect(
+      snaptradeActivityClassification({ type: "BUY", symbol: "AAPL", optionSymbol: "AAPL  250117C00150000" }),
+    ).toEqual({ category: "equities", subcategory: "options" });
+    expect(snaptradeActivityClassification({ type: "OPTIONEXPIRATION", symbol: "AAPL" })).toEqual({
+      category: "equities",
+      subcategory: "options",
+    });
+    expect(snaptradeActivityClassification({ type: "OPTIONASSIGNMENT" })?.subcategory).toBe("options");
+    expect(isSnaptradeOptionActivity({ type: "OPTIONEXERCISE" })).toBe(true);
+    expect(isSnaptradeOptionActivity({ type: "BUY", optionSymbol: "AAPL  250117C00150000" })).toBe(true);
+    expect(isSnaptradeOptionActivity({ type: "BUY" })).toBe(false);
+  });
+
+  it("classifies a stored security type as a position of that type", () => {
+    expect(snaptradeActivityClassification({ type: "SELL", symbol: "VWCE", assetType: "etf" })).toEqual({
+      category: "equities",
+      subcategory: "etfs",
+    });
+    expect(
+      snaptradeActivityClassification({ type: "SELL", symbol: "X", assetType: "mutual_fund" })?.subcategory,
+    ).toBe("funds");
+    // A coin is not equities: the row is left out of the activity
+    expect(
+      snaptradeActivityClassification({ type: "BUY", symbol: "SOL", assetType: "cryptocurrency" })?.category,
+    ).toBe("crypto");
+  });
+
+  it("falls back to the stored quote type, else nothing", () => {
+    expect(snaptradeActivityClassification({ type: "SELL", symbol: "VWCE" }, "ETF")?.subcategory).toBe("etfs");
+    expect(snaptradeActivityClassification({ type: "SELL", symbol: "SAP" }, "EQUITY")?.subcategory).toBe("stocks");
+    expect(snaptradeActivityClassification({ type: "SELL", symbol: "SAP" })).toBeUndefined();
+    expect(resolveActivitySubcategory(undefined, snaptradeActivityClassification({ type: "SELL" }))).toBe("unknown");
+  });
+});
+
+describe("reconcileReinvestments (ENG-399)", () => {
+  type Row = {
+    id: string;
+    provider: "snaptrade" | "bitpanda" | "plaid";
+    type: ActivityType;
+    rawType: string;
+    symbol: string;
+    date: string | null;
+    amount: number;
+    currency: string;
+    quantity: number | null;
+  };
+  const row = (id: string, rawType: string, extra: Partial<Row> = {}): Row => ({
+    id,
+    provider: "snaptrade",
+    type: normalizeActivityType("snaptrade", rawType),
+    rawType,
+    symbol: "VTI",
+    date: "2026-06-15",
+    amount: 24.5,
+    currency: "USD",
+    quantity: rawType === "DIVIDEND" ? null : 0.1,
+    ...extra,
+  });
+  const types = (rows: Row[]) => reconcileReinvestments(rows).map((r) => [r.id, r.type]);
+
+  it("keeps an REI reported alone as the dividend", () => {
+    expect(types([row("rei", "REI")])).toEqual([["rei", "dividend"]]);
+  });
+
+  it("makes an REI next to its cash dividend the purchase with it", () => {
+    expect(types([row("div", "DIVIDEND"), row("rei", "REI", { date: "2026-06-17" })])).toEqual([
+      ["div", "dividend"],
+      ["rei", "buy"],
+    ]);
+  });
+
+  it("lists an REI that duplicates a dividend and its BUY as other", () => {
+    const rows = [row("div", "DIVIDEND"), row("buy", "BUY"), row("rei", "REI")];
+    expect(types(rows)).toEqual([
+      ["div", "dividend"],
+      ["buy", "buy"],
+      ["rei", "other"],
+    ]);
+    const totals = activityTotals(reconcileReinvestments(rows), (r) => r.amount);
+    expect(totals.dividends).toBe(24.5);
+    expect(totals.bought).toBe(24.5);
+  });
+
+  it("pairs only the same symbol, currency, amount and window, each dividend once", () => {
+    expect(types([row("div", "DIVIDEND", { symbol: "VXUS" }), row("rei", "REI")])).toEqual([
+      ["div", "dividend"],
+      ["rei", "dividend"],
+    ]);
+    expect(types([row("div", "DIVIDEND", { currency: "EUR" }), row("rei", "REI")])[1][1]).toBe("dividend");
+    expect(types([row("div", "DIVIDEND", { amount: 30 }), row("rei", "REI")])[1][1]).toBe("dividend");
+    expect(types([row("div", "DIVIDEND", { date: "2026-06-01" }), row("rei", "REI")])[1][1]).toBe("dividend");
+    // Rounded by the broker: still the same dividend
+    expect(types([row("div", "DIVIDEND", { amount: -24.49 }), row("rei", "REI")])[1][1]).toBe("buy");
+    // Two REIs, one dividend: the second stays the dividend it records
+    expect(
+      types([row("div", "DIVIDEND"), row("rei1", "REI"), row("rei2", "REI", { date: "2026-06-16" })]),
+    ).toEqual([
+      ["div", "dividend"],
+      ["rei1", "buy"],
+      ["rei2", "dividend"],
+    ]);
+  });
+
+  it("pairs an REI sent without units with its BUY by amount", () => {
+    const rows = [row("div", "DIVIDEND"), row("buy", "BUY"), row("rei", "REI", { quantity: null })];
+    expect(types(rows)).toEqual([
+      ["div", "dividend"],
+      ["buy", "buy"],
+      ["rei", "other"],
+    ]);
+    // Without units, a BUY of another amount is another purchase
+    expect(
+      types([row("div", "DIVIDEND"), row("buy", "BUY", { amount: 500 }), row("rei", "REI", { quantity: null })])[2][1],
+    ).toBe("buy");
+  });
+
+  it("leaves other providers' rows alone", () => {
+    const bitpanda = row("bp", "REI", { provider: "bitpanda", type: "other" });
+    expect(reconcileReinvestments([row("div", "DIVIDEND"), bitpanda])[1]).toBe(bitpanda);
+  });
+});
+
+describe("pageActivity (ENG-401)", () => {
+  const rows = [
+    { id: "a", date: "2026-11-03" },
+    { id: "c", date: "2026-11-02" },
+    { id: "b", date: "2026-11-02" },
+    { id: "d", date: "2026-11-01" },
+    { id: "e", date: null },
+  ].sort(compareActivityByDateDesc);
+
+  it("orders rows of one date by id, so the order is total", () => {
+    expect(rows.map((r) => r.id)).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("pages through every row once, the cursor of the last page past the end", () => {
+    const first = pageActivity(rows, { numItems: 2, cursor: null });
+    expect(first.page.map((r) => r.id)).toEqual(["a", "b"]);
+    expect(first.isDone).toBe(false);
+    const second = pageActivity(rows, { numItems: 2, cursor: first.continueCursor });
+    expect(second.page.map((r) => r.id)).toEqual(["c", "d"]);
+    const third = pageActivity(rows, { numItems: 2, cursor: second.continueCursor });
+    expect(third.page.map((r) => r.id)).toEqual(["e"]);
+    expect(third.isDone).toBe(true);
+    expect(pageActivity(rows, { numItems: 2, cursor: third.continueCursor })).toEqual({
+      page: [],
+      isDone: true,
+      continueCursor: third.continueCursor,
+    });
+  });
+
+  it("holds a page still when rows arrive before it", () => {
+    const first = pageActivity(rows, { numItems: 2, cursor: null });
+    const grown = [{ id: "z", date: "2026-12-01" }, ...rows].sort(compareActivityByDateDesc);
+    // The next page starts after the same row
+    expect(pageActivity(grown, { numItems: 2, cursor: first.continueCursor }).page.map((r) => r.id)).toEqual([
+      "c",
+      "d",
+    ]);
+    // A bound first page grows to take the new row
+    const bound = pageActivity(grown, { numItems: 2, cursor: null, endCursor: first.continueCursor });
+    expect(bound.page.map((r) => r.id)).toEqual(["z", "a", "b"]);
+    expect(bound.continueCursor).toBe(first.continueCursor);
+  });
+
+  it("splits a merged list correctly where per-list caps would drop rows", () => {
+    // Two members' rows interleaved: one page of 3 across both
+    const merged = [
+      { id: "m1:1", date: "2026-11-05" },
+      { id: "m1:2", date: "2026-11-04" },
+      { id: "m1:3", date: "2026-11-03" },
+      { id: "m2:1", date: "2026-11-04T12:00:00Z" },
+    ].sort(compareActivityByDateDesc);
+    const page = pageActivity(merged, { numItems: 3, cursor: null });
+    expect(page.page.map((r) => r.id)).toEqual(["m1:1", "m2:1", "m1:2"]);
+    expect(pageActivity(merged, { numItems: 3, cursor: page.continueCursor }).page.map((r) => r.id)).toEqual([
+      "m1:3",
+    ]);
+  });
+
+  it("continues an empty page from where it started, losing no row", () => {
+    const empty = pageActivity(rows, { numItems: 0, cursor: null });
+    expect(empty).toMatchObject({ page: [], isDone: false });
+    expect(pageActivity(rows, { numItems: 2, cursor: empty.continueCursor }).page.map((r) => r.id)).toEqual([
+      "a",
+      "b",
+    ]);
+    const first = pageActivity(rows, { numItems: 2, cursor: null });
+    expect(pageActivity(rows, { numItems: 0, cursor: first.continueCursor }).continueCursor).toBe(
+      first.continueCursor,
+    );
+  });
+
+  it("starts over on an unreadable cursor", () => {
+    expect(pageActivity(rows, { numItems: 1, cursor: "garbage" }).page.map((r) => r.id)).toEqual(["a"]);
   });
 });

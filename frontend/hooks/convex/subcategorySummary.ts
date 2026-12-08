@@ -14,7 +14,10 @@ import { subcategoryUIByCategory } from "@/lib/config/categoryUI";
 import { subcategoryCards, useCategorySummary } from "./categorySummary";
 import { useCategoryPositionsQuery, type PositionCategory } from "./workspace";
 import { useUnifiedPositions } from "./providers";
+import { usePositionMetadata } from "./securityMetadata";
+import { useInvestmentSettings } from "./investmentSettings";
 import {
+  METADATA_RULES,
   evaluateInsights,
   toInsightPosition,
   type Insight,
@@ -104,25 +107,36 @@ export function useSubcategorySummary(
 
 /**
  * The insights (services/portfolio/insights.ts) of a subcategory page:
- * the `rules` of its config over its positions and P/L coverage. Empty
- * while loading, so no card flashes. Staleness is judged against the time
- * the page mounted.
+ * the `rules` of its config over its positions, their Yahoo metadata (the
+ * TERs and top holdings the Costs tab reads, usePositionMetadata) and the
+ * P/L coverage, judged by the viewer's investment settings (ENG-402).
+ * Empty while loading, so no card flashes; it waits for the metadata only
+ * when a rule reads it (METADATA_RULES). Staleness and expiry are judged
+ * against the time the page mounted.
  */
 export function useSubcategoryInsights(
   rules: readonly InsightRuleId[],
   data: SubcategorySummaryResult,
 ): Insight[] {
   const [now] = useState(() => Date.now());
-  const { positions, summary, isLoading } = data;
+  const { positions, summary } = data;
+  const { byHoldingId, isLoading: metadataLoading } = usePositionMetadata();
+  const { settings, isLoading: settingsLoading } = useInvestmentSettings();
+  const needsMetadata = rules.some((id) => METADATA_RULES.has(id));
+  const isLoading =
+    data.isLoading || settingsLoading || (needsMetadata && metadataLoading);
   return useMemo(
     () =>
       isLoading || rules.length === 0
         ? []
         : evaluateInsights(rules, {
-            positions: positions.map(toInsightPosition),
+            positions: positions.map((p) =>
+              toInsightPosition(p, byHoldingId.get(p._id)),
+            ),
             profitLossCoverage: summary?.profitLossCoverage ?? null,
             now,
+            thresholds: settings,
           }),
-    [rules, positions, summary, isLoading, now],
+    [rules, positions, byHoldingId, summary, isLoading, now, settings],
   );
 }

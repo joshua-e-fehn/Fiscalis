@@ -152,7 +152,7 @@ function text(value: unknown): string | null {
 }
 
 /** A plausible TER: a fund charging 10% a year or more is a misread. */
-const MAX_TER = 0.1;
+export const MAX_TER = 0.1;
 
 /** Share-class words in a fund's name, as the issuers write them. */
 const ACCUMULATING_NAME = /\b(acc|accumulating|accumulation|thesaurierend)\b/i;

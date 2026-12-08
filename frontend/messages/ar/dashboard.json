@@ -74,7 +74,16 @@
     "byProvider": "التوزيع حسب المزوّد",
     "empty": "لا توجد مقتنيات بعد",
     "other": "أخرى (<2%)",
-    "otherShort": "أخرى"
+    "otherShort": "أخرى",
+    "bySector": "التوزيع حسب القطاع",
+    "byCountry": "التوزيع حسب الدولة",
+    "splitBy": "التقسيم حسب",
+    "dimensions": {
+      "position": "المركز",
+      "provider": "المزوّد",
+      "sector": "القطاع",
+      "country": "الدولة"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "أداء المحفظة",
@@ -132,7 +141,8 @@
     "shown": "{count, plural, zero {لا مراكز معروضة} one {مركز واحد معروض} two {مركزان معروضان} few {# مراكز معروضة} many {# مركزًا معروضًا} other {# مركز معروض}}",
     "total": "الإجمالي: {amount}",
     "costFxEstimated": "(تقديري)",
-    "costFxEstimatedHint": "حُوّلت التكلفة بسعر صرف اليوم: تواريخ الشراء غير معروفة"
+    "costFxEstimatedHint": "حُوّلت التكلفة بسعر صرف اليوم: تواريخ الشراء غير معروفة",
+    "accountLevel": "رصيد الحساب — بلا تفاصيل المراكز"
   },
   "cashHoldings": {
     "bankAccount": "حساب مصرفي",

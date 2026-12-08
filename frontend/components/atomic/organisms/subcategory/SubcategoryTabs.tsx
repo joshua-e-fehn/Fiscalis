@@ -7,13 +7,12 @@
  */
 
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
 import {
   InsightsRow,
   InvestmentDashboardSection,
   PositionsAllocationChart,
-  UnifiedPositionsTable,
 } from "@/components/atomic/molecules/investments";
+import { SubcategoryHoldingsTable } from "./SubcategoryHoldingsTable";
 import { CapitalAccountSection } from "@/components/atomic/molecules/privateEquity/CapitalAccountSection";
 import type { SubcategoryPageConfig } from "@/lib/config/subcategoryPages";
 import {
@@ -84,7 +83,7 @@ function OverviewBody({
       customContentBelowKPIs={
         <>
           {belowKpis}
-          <InsightsRow insights={insights} />
+          <InsightsRow insights={insights} currency={data.currency} />
         </>
       }
       customContentBelowCharts={belowCharts}
@@ -99,18 +98,12 @@ function OverviewBody({
   );
 }
 
-/** Every position of the subcategory, with search, sort and row menus. */
-export function SubcategoryHoldingsTab({ config }: SubcategoryTabProps) {
-  const t = useTranslations("assets.subcategoryPage");
-  return (
-    <UnifiedPositionsTable
-      category={config.category}
-      subcategory={config.slug}
-      emptyHint={
-        config.entry === "manual" ? t("emptyManual") : t("emptyBroker")
-      }
-    />
-  );
+/**
+ * Every position of the subcategory, one row per security across brokers
+ * and accounts, with a drawer per row (ENG-382, SubcategoryHoldingsTable).
+ */
+export function SubcategoryHoldingsTab(props: SubcategoryTabProps) {
+  return <SubcategoryHoldingsTable {...props} />;
 }
 
 /**

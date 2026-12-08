@@ -4,8 +4,8 @@
  * A row of insight cards (services/portfolio/insights.ts): one short
  * alert per insight, warnings in amber, information in the muted tone.
  * Generic: it translates each insight's message key under
- * assets.subcategoryPage.insights and knows nothing of the rules or the
- * page. Renders nothing without insights, so a page with nothing to say
+ * assets.subcategoryPage.insights, with its money arguments (`amounts`)
+ * formatted in `currency`, and knows nothing of the rules or the page. Renders nothing without insights, so a page with nothing to say
  * shows no row.
  */
 
@@ -13,6 +13,8 @@ import { AlertTriangle, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/shadcn/card";
+import { formatCurrency } from "@/lib/utils/currency";
+import type { InvestmentCurrency } from "@/lib/types/investments";
 import type { Insight } from "@/../services/portfolio/insights";
 
 const SEVERITY_STYLE: Record<
@@ -31,7 +33,25 @@ const SEVERITY_STYLE: Record<
   },
 };
 
-export function InsightsRow({ insights }: { insights: readonly Insight[] }) {
+/** The message arguments: the values, and each amount as money. */
+function messageValues(insight: Insight, currency: InvestmentCurrency) {
+  const amounts = Object.fromEntries(
+    Object.entries(insight.amounts ?? {}).map(([name, amount]) => [
+      name,
+      formatCurrency(amount, currency, { fractionDigits: 0 }),
+    ]),
+  );
+  return { ...insight.values, ...amounts };
+}
+
+export function InsightsRow({
+  insights,
+  currency,
+}: {
+  insights: readonly Insight[];
+  /** The currency the positions' values (and so the amounts) are in */
+  currency: InvestmentCurrency;
+}) {
   const t = useTranslations("assets.subcategoryPage.insights");
   if (insights.length === 0) return null;
 
@@ -55,7 +75,7 @@ export function InsightsRow({ insights }: { insights: readonly Insight[] }) {
                 aria-hidden
               />
               <p className="text-sm">
-                {t(insight.messageKey, insight.values)}
+                {t(insight.messageKey, messageValues(insight, currency))}
               </p>
             </CardContent>
           </Card>

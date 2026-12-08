@@ -5,6 +5,7 @@ import { loadHoldings, type LoadedHolding } from "./lib/netWorth";
 import {
   aggregateNetWorth,
   HOLDING_CATEGORIES,
+  isAccountLevelHolding,
   type NetWorthAggregate,
   placeHolding,
   profitLossCostBase,
@@ -173,6 +174,13 @@ export interface UnifiedPosition {
   classification?: { target: ClassificationTarget; isManual: boolean };
   /** Set on broker positions and Bitpanda holdings (ENG-239) */
   valuation?: PositionValuation;
+  /**
+   * A bank account counted in an investment category (a Plaid investment
+   * account, ENG-384): its balance is known, its positions are not. One
+   * opaque row without symbol or quantity (aggregate.ts
+   * isAccountLevelHolding).
+   */
+  accountLevel?: boolean;
 }
 
 /** A holding provider (aggregate.ts HoldingProvider), as a filter argument. */
@@ -284,11 +292,18 @@ export async function unifiedPositionsView(
     switch (h.source) {
       case "bank": {
         const a = h.doc;
+        const accountLevel = isAccountLevelHolding({
+          source: h.source,
+          category: placed.category,
+        });
         positions.push({
           ...base,
           id: a.accountId,
           classification: { target: "plaid", isManual: hasUserOverride(a) },
-          symbol: a.type.toUpperCase(),
+          // No symbol: two accounts never merge into one holding (the
+          // Concentration tab and the allocation key by symbol)
+          symbol: accountLevel ? "" : a.type.toUpperCase(),
+          ...(accountLevel ? { accountLevel: true } : {}),
           quantity: 1,
           marketValue: signed(a.currentBalance ?? 0),
           currency: a.currency,

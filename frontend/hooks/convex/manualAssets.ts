@@ -6,11 +6,13 @@ import type { CapitalAccountRow } from "@/convex/manualAssets";
 import { todayLocalISO } from "@/lib/utils/date";
 import {
   capitalAccountMetrics,
+  convertCapitalAccountInput,
   pooledCapitalAccountMetrics,
   scaleCapitalAccountInput,
   type CapitalAccountMetrics,
 } from "@/../services/portfolio/privateEquity";
-import { useDisplayCurrency } from "./displayCurrency";
+import { useDisplayCurrency, useDisplayRateHistory } from "./displayCurrency";
+import { useInvestmentSettings } from "./investmentSettings";
 import { useCapitalAccountsQuery } from "./workspace";
 
 /**
@@ -70,20 +72,43 @@ export interface CapitalAccountView {
   toDisplay: number | null;
 }
 
+/** Midnight UTC of the earliest flow or valuation date of the rows, for the rate history. */
+function earliestDateMs(rows: readonly CapitalAccountRow[] | undefined): number | undefined {
+  let earliest: string | undefined;
+  for (const row of rows ?? []) {
+    for (const x of [...row.account.flows, ...row.account.valuations]) {
+      if (earliest === undefined || x.date < earliest) earliest = x.date;
+    }
+  }
+  return earliest === undefined ? undefined : Date.parse(`${earliest}T00:00:00Z`);
+}
+
 /**
  * The private-equity capital accounts (convex/manualAssets.ts
  * getCapitalAccounts, or the team's), each measured
  * (services/portfolio/privateEquity.ts) in the display currency at the
- * latest rate, as net worth values the assets, and the total over those
- * with a rate. Multiples and IRRs do not depend on the currency.
+ * latest rate, as net worth values the assets; one account's multiples
+ * and IRR do not depend on the currency. The total pools the accounts
+ * with every flow at the rate of its own date (ENG-407): into EUR on the
+ * server (accountInBase), then into the display currency at that date's
+ * rate, so across currencies it measures the money as actually paid and
+ * received. An account whose flows lack a rate falls back to today's. A
+ * NAV is stale after the viewer's stale-valuation months (ENG-402).
  */
 export function useCapitalAccounts() {
   const rows = useCapitalAccountsQuery();
   const display = useDisplayCurrency();
   const { unitsPerEur } = display;
+  const { settings, isLoading: settingsLoading } = useInvestmentSettings();
+  const staleMonths = settings.staleValuationMonths;
+  const history = useDisplayRateHistory(earliestDateMs(rows));
+  const { rateOn } = history;
 
   const result = useMemo(() => {
-    if (rows === undefined || display.isLoading) return null;
+    if (rows === undefined || display.isLoading || history.isLoading || settingsLoading) {
+      return null;
+    }
+    const options = { staleMonths };
     const today = todayLocalISO();
     const scaled = rows.map((row) => {
       const factor = row.eurPerUnit === null ? null : row.eurPerUnit * unitsPerEur;
@@ -95,22 +120,39 @@ export function useCapitalAccounts() {
       name: row.name,
       assetCurrency: row.currency,
       owner: "owner" in row ? (row.owner as CapitalAccountView["owner"]) : null,
-      metrics: capitalAccountMetrics(input, today),
+      metrics: capitalAccountMetrics(input, today, options),
       flows: row.flows,
       unconvertedFlows: row.unconvertedFlows,
       toDisplay: factor,
     }));
+    const displayOn = (date: string) => rateOn(Date.parse(`${date}T00:00:00Z`));
     const total = pooledCapitalAccountMetrics(
-      scaled.filter((s) => s.factor !== null).map((s) => s.input),
+      scaled.flatMap(({ row, factor, input }) => {
+        if (row.accountInBase) {
+          return [convertCapitalAccountInput(row.accountInBase, displayOn, unitsPerEur)];
+        }
+        return factor !== null ? [input] : [];
+      }),
       today,
+      options,
     );
     return { accounts, total };
-  }, [rows, display.isLoading, unitsPerEur]);
+  }, [
+    rows,
+    display.isLoading,
+    history.isLoading,
+    unitsPerEur,
+    rateOn,
+    settingsLoading,
+    staleMonths,
+  ]);
 
   return {
     accounts: result?.accounts ?? [],
     total: result?.total ?? null,
     currency: display.currency,
+    /** Months after which a NAV is stale (the viewer's setting) */
+    staleMonths,
     isLoading: result === null,
   };
 }

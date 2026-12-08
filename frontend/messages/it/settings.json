@@ -23,6 +23,53 @@
     },
     "saveFailed": "Non siamo riusciti a salvare le tue impostazioni. Riprova."
   },
+  "investments": {
+    "title": "Investimenti",
+    "subtitle": "I limiti oltre i quali le tue pagine di investimento ti avvisano.",
+    "thresholds": {
+      "title": "Soglie",
+      "description": "Valgono per le tue pagine e per le viste del team che apri."
+    },
+    "fields": {
+      "largestPositionWarning": {
+        "label": "Avviso posizione maggiore",
+        "hint": "La scheda Concentrazione evidenzia una posizione sopra questa quota della sua sottocategoria."
+      },
+      "concentrationThreshold": {
+        "label": "Avviso di concentrazione",
+        "hint": "Un avviso indica la posizione maggiore quando supera questa quota."
+      },
+      "stalePriceDays": {
+        "label": "Prezzo non aggiornato",
+        "hint": "Un prezzo sincronizzato più vecchio viene segnalato; controlla il collegamento."
+      },
+      "staleValuationMonths": {
+        "label": "Valutazione non aggiornata",
+        "hint": "Una valutazione manuale più vecchia viene segnalata."
+      },
+      "expiringSoonDays": {
+        "label": "Opzioni in scadenza",
+        "hint": "I contratti di opzioni in scadenza entro questo periodo vengono evidenziati, contati secondo la data di New York usata dalle borse USA."
+      },
+      "etfOverlapThreshold": {
+        "label": "Sovrapposizione ETF",
+        "hint": "Due ETF che condividono più di questa quota delle prime 10 posizioni vengono segnalati."
+      },
+      "highTerThreshold": {
+        "label": "Costi elevati dei fondi",
+        "hint": "I fondi con un costo annuo medio (TER) superiore vengono segnalati."
+      }
+    },
+    "units": {
+      "percent": "%",
+      "days": "giorni",
+      "months": "mesi"
+    },
+    "outOfRange": "Inserisci un valore da {min} a {max} {unit}.",
+    "defaultValue": "Predefinito: {value} {unit}.",
+    "resetDefaults": "Ripristina i valori predefiniti",
+    "saveFailed": "Non siamo riusciti a salvare le impostazioni. Riprova."
+  },
   "apiKeys": {
     "title": "Chiavi API",
     "subtitle": "Leggi il tuo patrimonio netto in modo programmatico. Le chiavi sono private e limitate al tuo account.",

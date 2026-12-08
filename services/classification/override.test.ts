@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Doc } from "../../frontend/convex/_generated/dataModel";
 import {
   INVESTMENT_CATEGORIES,
+  moveTargetSubcategories,
   overrideCategoriesFor,
   subcategoryForCategory,
 } from "../../frontend/lib/types/classification";
@@ -34,6 +35,32 @@ describe("overrideCategoriesFor", () => {
     expect(overrideCategoriesFor("broker")).toEqual(INVESTMENT_CATEGORIES);
     expect(overrideCategoriesFor("bitpanda")).toEqual(INVESTMENT_CATEGORIES);
     expect(INVESTMENT_CATEGORIES).toContain("collectibles");
+  });
+});
+
+describe("moveTargetSubcategories", () => {
+  it("offers the other subcategories of the category", () => {
+    expect(moveTargetSubcategories("broker", "equities", "stocks")).toEqual([
+      "etfs",
+      "funds",
+      "options",
+      "private",
+    ]);
+    expect(moveTargetSubcategories("bitpanda", "equities", "etfs")).toEqual([
+      "stocks",
+      "funds",
+      "options",
+      "private",
+    ]);
+  });
+
+  it("offers nothing a bank account cannot move to, or for an unknown category", () => {
+    expect(moveTargetSubcategories("plaid", "equities", "stocks")).toEqual([]);
+    expect(moveTargetSubcategories("broker", "unclassified", "unknown")).toEqual([]);
+  });
+
+  it("offers every subcategory to a row filed under an unknown one", () => {
+    expect(moveTargetSubcategories("broker", "equities", "unknown")).toHaveLength(5);
   });
 });
 

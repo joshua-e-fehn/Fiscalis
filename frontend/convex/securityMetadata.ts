@@ -29,7 +29,8 @@ import {
  * security. actions/securityMetadata.ts reads them from Yahoo, weekly for
  * every held security and after a user's sync for theirs; the queries
  * here say which securities are held and serve the rows a user's (or a
- * team's, teamViews.ts) positions point at.
+ * team's, teamViews.ts) positions point at, with the owner's own TER
+ * (terOverrides.ts, ENG-375).
  *
  * Only identifiers (ISINs, tickers) leave the deployment, never who holds
  * them; the table holds no user data.
@@ -131,22 +132,30 @@ export const storeSecurityMetadata = internalMutation({
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * A position's metadata: the unified position's `_id`, the row, and the
+ * A position's metadata: the unified position's `_id`, Yahoo's row, the
+ * owner's own TER (`userTer`, convex/terOverrides.ts, ENG-375) and the
  * position's expected dividends in EUR (ENG-378,
  * services/portfolio/dividends.ts holdingDividends): units × the annual
- * rate, and units × the last dividend for the next payment.
+ * rate, and units × the last dividend for the next payment. A holding
+ * with a TER but no Yahoo row (Yahoo does not know the fund) has only its
+ * key, the TER and empty holdings and sectors.
  */
 export type PositionMetadata = Omit<
   Doc<"securityMetadata">,
-  "_id" | "_creationTime" | "source"
+  "_id" | "_creationTime" | "source" | "symbol" | "fetchedAt"
 > & {
   holdingId: string;
+  /** The Yahoo listing read; absent without a Yahoo row */
+  symbol?: string;
+  fetchedAt?: number;
+  /** The owner's TER for the security, used instead of `ter` */
+  userTer?: number;
   annualDividendBase?: number;
   nextDividendBase?: number;
 };
 
 /** The metadata key of a loaded holding; null for anything but a security. */
-function holdingMetadataKey(h: LoadedHolding): string | null {
+export function holdingMetadataKey(h: LoadedHolding): string | null {
   const placed = placeHolding(h);
   if (placed.category !== "equities" || !METADATA_SUBCATEGORIES.has(placed.subcategory)) {
     return null;
@@ -175,34 +184,57 @@ function holdingUnits(h: LoadedHolding): number {
   }
 }
 
+/** The user's TER overrides (terOverrides.ts) by security key. */
+async function terOverridesByKey(
+  ctx: QueryCtx,
+  userId: string,
+): Promise<Map<string, number>> {
+  const rows = await ctx.db
+    .query("terOverrides")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  return new Map(rows.map((r) => [r.key, r.ter]));
+}
+
 /**
  * The stored metadata of these holdings' securities, per holding id (the
- * unified position's `_id`), with each position's expected dividends in
- * EUR at today's rates. Holdings without a row are left out.
+ * unified position's `_id`), with each owner's TER overrides and each
+ * position's expected dividends in EUR at today's rates. Holdings with
+ * neither a Yahoo row nor a TER are left out.
  */
 export async function positionMetadataView(
   ctx: QueryCtx,
-  holdings: readonly LoadedHolding[],
+  owners: readonly { userId: string; holdings: readonly LoadedHolding[] }[],
 ): Promise<PositionMetadata[]> {
   const rows = new Map<string, Doc<"securityMetadata"> | null>();
   const out: PositionMetadata[] = [];
   const rates = await loadFxRates(ctx);
-  for (const h of holdings) {
-    const key = holdingMetadataKey(h);
-    if (!key) continue;
-    if (!rows.has(key)) rows.set(key, await storedRow(ctx, key));
-    const row = rows.get(key);
-    if (!row) continue;
-    const { _id, _creationTime, source, ...fields } = row;
-    const dividends = holdingDividends(holdingUnits(h), fields, rates);
-    out.push({
-      ...fields,
-      holdingId: h.id,
-      ...(dividends.annualBase !== undefined
-        ? { annualDividendBase: dividends.annualBase }
-        : {}),
-      ...(dividends.nextBase !== undefined ? { nextDividendBase: dividends.nextBase } : {}),
-    });
+  for (const { userId, holdings } of owners) {
+    const userTers = await terOverridesByKey(ctx, userId);
+    for (const h of holdings) {
+      const key = holdingMetadataKey(h);
+      if (!key) continue;
+      if (!rows.has(key)) rows.set(key, await storedRow(ctx, key));
+      const row = rows.get(key);
+      const userTer = userTers.get(key);
+      if (row) {
+        const { _id, _creationTime, source, ...fields } = row;
+        const dividends = holdingDividends(holdingUnits(h), fields, rates);
+        out.push({
+          ...fields,
+          holdingId: h.id,
+          ...(userTer !== undefined ? { userTer } : {}),
+          ...(dividends.annualBase !== undefined
+            ? { annualDividendBase: dividends.annualBase }
+            : {}),
+          ...(dividends.nextBase !== undefined
+            ? { nextDividendBase: dividends.nextBase }
+            : {}),
+        });
+      } else if (userTer !== undefined) {
+        out.push({ key, holdingId: h.id, topHoldings: [], sectorWeights: {}, userTer });
+      }
+    }
   }
   return out;
 }
@@ -213,6 +245,8 @@ export const getPositionMetadata = query({
   handler: async (ctx): Promise<PositionMetadata[]> => {
     const userId = await getUserId(ctx);
     if (!userId) return [];
-    return await positionMetadataView(ctx, await loadHoldings(ctx, userId));
+    return await positionMetadataView(ctx, [
+      { userId, holdings: await loadHoldings(ctx, userId) },
+    ]);
   },
 });

@@ -74,7 +74,16 @@
     "byProvider": "Distribución por proveedor",
     "empty": "Aún no hay posiciones",
     "other": "Otros (<2 %)",
-    "otherShort": "Otros"
+    "otherShort": "Otros",
+    "bySector": "Distribución por sector",
+    "byCountry": "Distribución por país",
+    "splitBy": "Dividir por",
+    "dimensions": {
+      "position": "Posición",
+      "provider": "Proveedor",
+      "sector": "Sector",
+      "country": "País"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "Rentabilidad de la cartera",
@@ -132,7 +141,8 @@
     "shown": "{count, plural, one {# posición mostrada} other {# posiciones mostradas}}",
     "total": "Total: {amount}",
     "costFxEstimated": "(est.)",
-    "costFxEstimatedHint": "Coste convertido al tipo de cambio de hoy: se desconocen las fechas de compra"
+    "costFxEstimatedHint": "Coste convertido al tipo de cambio de hoy: se desconocen las fechas de compra",
+    "accountLevel": "Saldo de la cuenta: sin detalle de posiciones"
   },
   "cashHoldings": {
     "bankAccount": "Cuenta bancaria",

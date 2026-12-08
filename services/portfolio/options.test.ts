@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ASSIGNMENT_RISK_DAYS,
   daysToExpiry,
+  exchangeToday,
   expiryLadder,
   ladderRowMoneyness,
   optionMoneyness,
@@ -279,5 +280,22 @@ describe("ladderRowMoneyness", () => {
     expect(ladderRowMoneyness(row("MINI", 1).row, null, quotes)).toBeNull();
     expect(ladderRowMoneyness(row("MSFT  250117C00400000", 1).row, 3, quotes)).toBeNull();
     expect(ladderRowMoneyness(row("AAPL  250117C00150000", 1, "EUR").row, 3, quotes)).toBeNull();
+  });
+});
+
+describe("exchangeToday", () => {
+  it("is the New York date, not the UTC or viewer's one", () => {
+    // 03:00 UTC is still the previous evening in New York
+    expect(exchangeToday(Date.parse("2026-12-08T03:00:00Z"))).toBe("2026-12-07");
+    expect(exchangeToday(Date.parse("2026-12-08T12:00:00Z"))).toBe("2026-12-08");
+    // Daylight saving time: UTC-4 in July
+    expect(exchangeToday(Date.parse("2026-07-01T03:59:00Z"))).toBe("2026-06-30");
+    expect(exchangeToday(Date.parse("2026-07-01T04:00:00Z"))).toBe("2026-07-01");
+  });
+
+  it("takes another time zone", () => {
+    expect(exchangeToday(Date.parse("2026-12-08T23:30:00Z"), "Europe/Berlin")).toBe(
+      "2026-12-09",
+    );
   });
 });

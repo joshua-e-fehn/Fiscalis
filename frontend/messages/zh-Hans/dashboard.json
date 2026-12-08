@@ -74,7 +74,16 @@
     "byProvider": "按提供方配置",
     "empty": "暂无持仓",
     "other": "其他（<2%）",
-    "otherShort": "其他"
+    "otherShort": "其他",
+    "bySector": "按行业配置",
+    "byCountry": "按国家配置",
+    "splitBy": "划分方式",
+    "dimensions": {
+      "position": "头寸",
+      "provider": "提供方",
+      "sector": "行业",
+      "country": "国家"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "投资组合表现",
@@ -132,7 +141,8 @@
     "shown": "{count, plural, other {显示 # 个头寸}}",
     "total": "合计：{amount}",
     "costFxEstimated": "（估算）",
-    "costFxEstimatedHint": "成本按今日汇率换算：购买日期未知"
+    "costFxEstimatedHint": "成本按今日汇率换算：购买日期未知",
+    "accountLevel": "账户余额 — 无持仓明细"
   },
   "cashHoldings": {
     "bankAccount": "银行账户",

@@ -8,10 +8,12 @@
  * (ENG-377, hooks/convex/optionQuotes.ts).
  * Like the other tab bodies they take the page config and the
  * subcategory's data, whose amounts are already in the display currency;
- * the maths is in services/portfolio (concentration.ts, options.ts).
+ * the maths is in services/portfolio (concentration.ts, options.ts). The
+ * warning threshold and the expiring-soon window are the viewer's
+ * investment settings (ENG-402, useInvestmentSettings).
  */
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AlertTriangle, CalendarClock, Layers, PieChart } from "lucide-react";
 import {
@@ -38,14 +40,11 @@ import {
   formatNumber,
   formatPercent,
 } from "@/lib/utils/currency";
-import { todayLocalISO } from "@/lib/utils/date";
-import {
-  concentration,
-  LARGEST_POSITION_WARNING,
-} from "@/../services/portfolio/concentration";
+import { useInvestmentSettings } from "@/hooks/convex/investmentSettings";
+import { concentration } from "@/../services/portfolio/concentration";
 import {
   ASSIGNMENT_RISK_DAYS,
-  EXPIRING_SOON_DAYS,
+  exchangeToday,
   expiryLadder,
   ladderRowMoneyness,
   type ExpiryGroup,
@@ -54,6 +53,7 @@ import {
 } from "@/../services/portfolio/options";
 import { useOptionUnderlyingQuotes } from "@/hooks/convex/optionQuotes";
 import type { SubcategoryTabProps } from "./SubcategoryTabs";
+import { SectorExposureSection } from "./SectorExposureSection";
 
 // ═══════════════════════════════════════════════════════════════
 // Shared pieces
@@ -128,7 +128,10 @@ function EmptyCard({ title, hint }: { title: string; hint: string }) {
 /**
  * How concentrated the subcategory is: its effective number of holdings
  * (1/HHI), the largest and top-five shares, a warning when one position
- * is above LARGEST_POSITION_WARNING, and every position's weight.
+ * is above the viewer's largest-position warning (LARGEST_POSITION_WARNING
+ * by default), and every position's weight. With `sectorExposure` in the
+ * config, the sectors of the positions combined with the ETFs' sector
+ * look-through follow (ENG-409).
  */
 export function SubcategoryConcentrationTab({
   config,
@@ -136,7 +139,10 @@ export function SubcategoryConcentrationTab({
 }: SubcategoryTabProps) {
   const t = useTranslations("assets.subcategoryPage.concentration");
   const emptyHint = useEmptyHint(config);
-  const { positions, currency, isLoading } = data;
+  const { settings, isLoading: settingsLoading } = useInvestmentSettings();
+  const warnAbove = settings.largestPositionWarning;
+  const { positions, currency } = data;
+  const isLoading = data.isLoading || settingsLoading;
 
   const summary = useMemo(() => {
     // The same symbol at two brokers is one holding (PositionsAllocationChart)
@@ -146,14 +152,14 @@ export function SubcategoryConcentrationTab({
       if (p.symbol) symbols.add(key);
       return { key, name: p.name || p.symbol, value: p.valueInBaseCurrency };
     });
-    return { ...concentration(holdings), symbols };
-  }, [positions]);
+    return { ...concentration(holdings, { warnAbove }), symbols };
+  }, [positions, warnAbove]);
 
   if (!isLoading && summary.weights.length === 0) {
     return <EmptyCard title={t("weightsTitle")} hint={emptyHint} />;
   }
 
-  const threshold = formatPercent(LARGEST_POSITION_WARNING * 100, false, 0);
+  const threshold = formatPercent(warnAbove * 100, false, 0, 2);
   const share = (weight: number) => formatPercent(weight * 100, false, 1, 1);
 
   return (
@@ -217,7 +223,7 @@ export function SubcategoryConcentrationTab({
               ))
             : summary.weights.map((w, index) => {
                 const symbol = summary.symbols.has(w.key) ? w.key : null;
-                const over = w.weight > LARGEST_POSITION_WARNING;
+                const over = w.weight > warnAbove;
                 return (
                   <div key={w.key} className="space-y-1">
                     <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -262,6 +268,10 @@ export function SubcategoryConcentrationTab({
           )}
         </CardContent>
       </Card>
+
+      {config.sectorExposure && (
+        <SectorExposureSection positions={positions} currency={currency} isLoading={isLoading} />
+      )}
     </div>
   );
 }
@@ -287,7 +297,10 @@ export function civilDate(iso: string): Date {
 /**
  * The options book grouped by expiry, soonest first: each contract's
  * underlying, call or put, strike, long or short, contracts and value,
- * with the expiries within EXPIRING_SOON_DAYS highlighted. Against the
+ * with the expiries within the viewer's expiring-soon window
+ * (EXPIRING_SOON_DAYS by default) highlighted. Days are counted from
+ * today in New York, where the contracts expire (options.ts
+ * exchangeToday), not from the viewer's local date. Against the
  * underlying's last price each contract is in, at or out of the money,
  * with its intrinsic value and distance to the strike; a short in the
  * money within ASSIGNMENT_RISK_DAYS is flagged for assignment. Contracts
@@ -298,9 +311,13 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
   const format = useFormatter();
   const daysLabel = useDaysLabel();
   const emptyHint = useEmptyHint(config);
+  const { settings, isLoading: settingsLoading } = useInvestmentSettings();
+  const soonDays = settings.expiringSoonDays;
+  // The time the page mounted, as the insights judge expiry
+  const [now] = useState(() => Date.now());
   const { positions, currency } = data;
   const quotes = useOptionUnderlyingQuotes();
-  const isLoading = data.isLoading || quotes.isLoading;
+  const isLoading = data.isLoading || settingsLoading || quotes.isLoading;
 
   const ladder = useMemo(
     () =>
@@ -313,9 +330,10 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
           value: p.valueInBaseCurrency,
           currency: p.currency,
         })),
-        todayLocalISO(),
+        exchangeToday(now),
+        { soonDays },
       ),
-    [positions],
+    [positions, soonDays, now],
   );
 
   if (!isLoading && ladder.length === 0) {
@@ -384,7 +402,7 @@ export function SubcategoryExpiryTab({ config, data }: SubcategoryTabProps) {
           }
         />
         <FigureCard
-          title={t("soonTitle", { days: EXPIRING_SOON_DAYS })}
+          title={t("soonTitle", { days: soonDays })}
           icon={AlertTriangle}
           isLoading={isLoading}
           figure={formatCurrency(soonValue, currency)}

@@ -13,11 +13,7 @@
  * that fetch the raw responses stay in frontend/convex/lib/bitpanda.ts.
  */
 
-import {
-  FALLBACK_FX_RATES,
-  toBase,
-  withMarketRate,
-} from "../finance/currency";
+import { toBase, withMarketRate, type FxRates } from "../finance/currency";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -238,12 +234,16 @@ function exchangeRateFromTicker(
 
 /**
  * Flatten asset-wallets + fiat wallets into normalized holdings, valued in EUR.
- * Zero-balance wallets are dropped.
+ * Zero-balance wallets are dropped. A fiat wallet is valued at Bitpanda's
+ * live cross-rate, else at `rates` (convex/fxRates.ts loadFxRates: the
+ * newest stored rate of its currency, the flagged fallback table only for
+ * a currency the mirror has no row for).
  */
 export function normalizeHoldings(
   assetWalletsResponse: any,
   fiatWallets: any[],
   ticker: Record<string, Record<string, string>>,
+  rates: FxRates,
 ): BitpandaHolding[] {
   const holdings: BitpandaHolding[] = [];
   const seenWalletIds = new Set<string>();
@@ -259,14 +259,12 @@ export function normalizeHoldings(
   const pushFiatHolding = (attrs: any, quantity: number) => {
     const symbol = readFiatSymbol(attrs);
     const liveRate = exchangeRateFromTicker(ticker, symbol, "EUR");
-    // Bitpanda's live cross-rate first, then the flagged fallback table; a
-    // currency in neither stays unvalued (never 1:1 as EUR)
+    // Bitpanda's live cross-rate first, then the stored rates; a currency
+    // in neither stays unvalued (never 1:1 as EUR)
     const conversion = toBase(
       quantity,
       symbol,
-      liveRate !== undefined
-        ? withMarketRate(FALLBACK_FX_RATES, symbol, liveRate)
-        : FALLBACK_FX_RATES,
+      liveRate !== undefined ? withMarketRate(rates, symbol, liveRate) : rates,
     );
 
     holdings.push({
@@ -462,6 +460,27 @@ export function normalizeTransactions(input: {
     pushRecord(r, "commodity", "commodity");
 
   return dedupeAcrossEndpoints(out);
+}
+
+/**
+ * The asset types of transactions /trades left "unknown" (a stock or ETF
+ * trade: only the crypto, commodity and fiat endpoints type a symbol),
+ * from what the sync knows of the symbol (ENG-400): `known` maps an upper
+ * case symbol to its asset type, from the connection's holdings and the
+ * types already stored on its earlier transactions. A row so typed keeps
+ * its type once the holding is sold out (the stored type is carried on),
+ * so its activity stays on its sub-page. Other rows are returned as they
+ * are; fiat and unknown known types are not used.
+ */
+export function resolveUnknownAssetTypes<T extends { symbol: string; assetType?: string }>(
+  transactions: readonly T[],
+  known: ReadonlyMap<string, string>,
+): T[] {
+  return transactions.map((tx) => {
+    if ((tx.assetType ?? "unknown") !== "unknown") return tx;
+    const type = known.get(tx.symbol.toUpperCase());
+    return type && type !== "unknown" && type !== "fiat" ? { ...tx, assetType: type } : tx;
+  });
 }
 
 /** A normalized record and the endpoint it came from. */

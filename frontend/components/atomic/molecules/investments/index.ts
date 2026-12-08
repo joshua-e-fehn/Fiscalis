@@ -24,6 +24,7 @@ export {
   type SubcategoryCardData,
 } from "./SubcategoryCategoryCard";
 export { PageHeader, type PageHeaderAction } from "./PageHeader";
+export { InsightsRow } from "./InsightsRow";
 
 // Provider Aggregation Components
 export { UnifiedPositionsTable } from "./UnifiedPositionsTable";

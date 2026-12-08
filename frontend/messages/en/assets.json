@@ -145,6 +145,14 @@
       "put": "Put",
       "long": "Long",
       "short": "Short"
+    },
+    "insights": {
+      "label": "Insights",
+      "missingCostBasis": "{count, plural, one {# position has} other {# positions have}} no cost basis, so the profit/loss covers only {coverage, number, percent} of the value.",
+      "missingCostBasisAll": "No cost basis is known for {count, plural, one {this position} other {these # positions}}, so there is no profit/loss to show yet.",
+      "stalePrice": "The price of {count, plural, one {# position} other {# positions}} has not updated for {days, plural, one {# day} other {# days}}. Check the connection.",
+      "staleValuation": "{count, plural, one {# valuation is} other {# valuations are}} older than {months, plural, one {# month} other {# months}}. Add a current valuation.",
+      "concentration": "{name} makes up {share, number, percent} of this subcategory."
     }
   },
   "realEstate": {

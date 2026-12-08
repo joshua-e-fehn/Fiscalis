@@ -145,6 +145,14 @@
       "put": "पुट",
       "long": "लॉन्ग",
       "short": "शॉर्ट"
+    },
+    "insights": {
+      "label": "सूचनाएँ",
+      "missingCostBasis": "{count, plural, one {# पोज़िशन की} other {# पोज़िशनों की}} कोई लागत नहीं है, इसलिए लाभ/हानि मूल्य के केवल {coverage, number, percent} को कवर करता है।",
+      "missingCostBasisAll": "{count, plural, one {इस पोज़िशन की} other {इन # पोज़िशनों की}} लागत ज्ञात नहीं है, इसलिए अभी दिखाने के लिए कोई लाभ/हानि नहीं है।",
+      "stalePrice": "{count, plural, one {# पोज़िशन का} other {# पोज़िशनों का}} भाव {days, plural, one {# दिन} other {# दिनों}} से अपडेट नहीं हुआ है। कनेक्शन जाँचो।",
+      "staleValuation": "{count, plural, one {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराना है} other {# मूल्यांकन {months, plural, one {# महीने} other {# महीनों}} से पुराने हैं}}। एक ताज़ा मूल्यांकन जोड़ो।",
+      "concentration": "{name} इस उप-श्रेणी का {share, number, percent} है।"
     }
   },
   "realEstate": {

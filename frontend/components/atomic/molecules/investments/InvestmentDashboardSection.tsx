@@ -8,6 +8,7 @@
  *
  * Layout:
  * - Row 1: 3 configurable KPI cards
+ *   (optional: custom content below them, e.g. a subcategory's insights)
  * - Row 2: Allocation chart + Performance chart
  * - Row 3: Largest Holdings (optional, only shown when there are holdings)
  */
@@ -142,6 +143,8 @@ export interface InvestmentDashboardSectionProps {
   subcategoryScope?: { subcategory: string; categoryValue: number };
   /** Custom KPI cards row (replaces the entire KPI cards section) */
   customKPICards?: ReactNode;
+  /** Custom content between the KPI cards and the charts (e.g., insights) */
+  customContentBelowKPIs?: ReactNode;
   /** Custom allocation chart component (replaces default CategoryAllocationChart) */
   customAllocationChart?: ReactNode;
   /** Custom performance chart component (replaces default CategoryPerformanceChart) */
@@ -560,6 +563,7 @@ export function InvestmentDashboardSection({
   totalPortfolioAssets = 0,
   subcategoryScope,
   customKPICards,
+  customContentBelowKPIs,
   customAllocationChart,
   customPerformanceChart,
   customContentBelowCharts,
@@ -822,6 +826,9 @@ export function InvestmentDashboardSection({
           {kpiCards.map((config, index) => renderKPICard(config, index))}
         </div>
       )}
+
+      {/* Optional: Custom content below the KPI cards (e.g., insights) */}
+      {customContentBelowKPIs}
 
       {/* Row 2: Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

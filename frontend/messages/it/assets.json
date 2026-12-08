@@ -145,6 +145,14 @@
       "put": "Put",
       "long": "Lunga",
       "short": "Corta"
+    },
+    "insights": {
+      "label": "Segnalazioni",
+      "missingCostBasis": "{count, plural, one {# posizione non ha} other {# posizioni non hanno}} un costo di carico, quindi l’utile/perdita copre solo il {coverage, number, percent} del valore.",
+      "missingCostBasisAll": "Il costo di carico di {count, plural, one {questa posizione} other {queste # posizioni}} non è noto, quindi non c’è ancora un utile/perdita da mostrare.",
+      "stalePrice": "Il prezzo di {count, plural, one {# posizione} other {# posizioni}} non si aggiorna da {days, plural, one {# giorno} other {# giorni}}. Controlla il collegamento.",
+      "staleValuation": "{count, plural, one {# valutazione risale} other {# valutazioni risalgono}} a più di {months, plural, one {# mese} other {# mesi}} fa. Aggiungi una valutazione aggiornata.",
+      "concentration": "{name} rappresenta il {share, number, percent} di questa sottocategoria."
     }
   },
   "realEstate": {

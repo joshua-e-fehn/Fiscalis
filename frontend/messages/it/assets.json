@@ -72,7 +72,27 @@
         "accumulating": "Accumulazione",
         "distributing": "Distribuzione"
       },
-      "source": "TER, politica di distribuzione e società di gestione da Yahoo Finance, aggiornati ogni settimana. Un TER mancante è indicato come sconosciuto, mai come 0."
+      "source": "TER, politica di distribuzione e società di gestione da Yahoo Finance, aggiornati ogni settimana. Un TER mancante è indicato come sconosciuto, mai come 0.",
+      "enterTer": "Inserisci TER",
+      "editTer": "Modifica TER",
+      "terSource": {
+        "user": "Tuo",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "Il TER che hai inserito, usato al posto di quello di Yahoo",
+        "yahoo": "TER da Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER del fondo",
+        "description": "Il costo totale annuo di {name}. Resta salvato per questo titolo tra le sincronizzazioni e i broker e sostituisce quello di Yahoo.",
+        "label": "TER annuo (%)",
+        "yahooHint": "Yahoo riporta {ter}.",
+        "noYahooHint": "Yahoo non riporta alcun TER per questo fondo. Lo trovi nella scheda del fondo o nel KID.",
+        "reset": "Usa il TER di Yahoo",
+        "saved": "TER salvato per {name}",
+        "cleared": "{name} usa di nuovo il TER di Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -171,8 +191,6 @@
       "costBasisFallbackTotal": "Alcuni investimenti non hanno richiami registrati: il loro prezzo di acquisto conta come versato.",
       "unpricedLeftOut": "Gli investimenti in una valuta senza tasso di cambio sono esclusi dal totale.",
       "unconvertedFlows": "{count, plural, one {# flusso non ha un tasso di cambio per la sua data ed è escluso.} other {# flussi non hanno un tasso di cambio per la loro data e sono esclusi.}}",
-      "distributionsWithoutPaidIn": "Ci sono distribuzioni registrate, ma nessun richiamo né prezzo di acquisto: senza capitale versato non c’è nulla con cui confrontarle. Aggiungi i richiami per vedere i multipli e l’IRR.",
-      "distributionsWithoutPaidInTotal": "Alcuni investimenti hanno distribuzioni ma nessun richiamo né prezzo di acquisto: sono esclusi dai multipli e dall’IRR.",
       "stale": "Valutazione obsoleta",
       "staleHint": "L’ultima valutazione è del {date}, oltre {months, plural, one {# mese} other {# mesi}} fa.",
       "multiple": "{value}×",
@@ -245,7 +263,9 @@
           "jCurve": "Distribuzioni meno richiami: scende mentre il capitale viene richiamato e risale quando rientra.",
           "valuations": "Il valore netto a ogni valutazione rispetto al capitale versato."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Ci sono distribuzioni registrate, ma nessun richiamo né prezzo di acquisto: senza capitale versato non c’è nulla con cui confrontarle. Aggiungi i richiami per vedere i multipli e l’IRR.",
+      "distributionsWithoutPaidInTotal": "Alcuni investimenti hanno distribuzioni ma nessun richiamo né prezzo di acquisto: sono esclusi dai multipli e dall’IRR."
     },
     "lookThrough": {
       "caveat": "Basato solo sulle prime 10 posizioni di ogni ETF (Yahoo Finance): un limite inferiore, non l’esposizione completa.",
@@ -277,7 +297,18 @@
         "industrials": "Industria",
         "energy": "Energia",
         "healthcare": "Sanità"
-      }
+      },
+      "unknownGroup": "Sconosciuto"
+    },
+    "sectorExposure": {
+      "title": "Esposizione settoriale",
+      "description": "I settori delle tue azioni insieme alla scomposizione settoriale dei tuoi ETF, per valore",
+      "descriptionStocksOnly": "I settori delle tue azioni per valore; nessuno dei tuoi ETF riporta pesi settoriali",
+      "empty": "Ancora nessun dato settoriale da Yahoo per queste posizioni.",
+      "direct": "Azioni",
+      "viaFunds": "Tramite ETF",
+      "split": "Azioni {direct}, tramite ETF {viaFunds}",
+      "unclassified": "{value} ({share}) senza settore noto non è mostrato."
     },
     "holdings": {
       "shownOfTotal": "{shown} di {total, plural, one {# posizione} other {# posizioni}}",

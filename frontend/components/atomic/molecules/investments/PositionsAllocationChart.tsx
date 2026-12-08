@@ -2,25 +2,40 @@
 
 /**
  * The allocation of a set of positions (a subcategory page's Overview):
- * by position (the same symbol at two brokers is one slice) or by
- * provider. The positions come in the display currency; shares are
- * scale-invariant, so no conversion is needed.
+ * by position (the same symbol at two brokers is one slice), by provider,
+ * or (ENG-409) by a security's sector or country from its Yahoo metadata
+ * (services/portfolio/sectorExposure.ts allocationGroup; a security Yahoo
+ * says nothing about is its own "unknown" slice). With more than one
+ * dimension the card offers a switch. The positions come in the display
+ * currency; shares are scale-invariant, so no conversion is needed.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import { allocationColor } from "@/lib/config/categoryUI";
 import type { AllocationDimension } from "@/lib/config/subcategoryPages";
 import type { SubcategoryPosition } from "@/hooks/convex/subcategorySummary";
+import { usePositionMetadata } from "@/hooks/convex/securityMetadata";
+import { useCountryLabel, useSectorName } from "@/hooks/securityLabels";
 import { positionAllocations } from "@/../services/portfolio/categorySummary";
+import { allocationGroup } from "@/../services/portfolio/sectorExposure";
 import { HoldingsAllocationChart } from "./HoldingsAllocationChart";
 
 /** At most this many slices; the rest are grouped into "other" */
 const MAX_SLICES = 8;
 
+const TITLE_KEYS = {
+  position: "byPosition",
+  provider: "byProvider",
+  sector: "bySector",
+  country: "byCountry",
+} as const satisfies Record<AllocationDimension, string>;
+
 interface PositionsAllocationChartProps {
   positions: SubcategoryPosition[];
-  by: AllocationDimension;
+  /** The dimensions offered, the first shown first */
+  by: readonly AllocationDimension[];
   isLoading?: boolean;
   className?: string;
 }
@@ -33,25 +48,40 @@ export function PositionsAllocationChart({
 }: PositionsAllocationChartProps) {
   const t = useTranslations("dashboard.allocationChart");
   const tPositions = useTranslations("dashboard.positions");
+  const [dimension, setDimension] = useState<AllocationDimension>(by[0] ?? "position");
+  const usesMetadata = dimension === "sector" || dimension === "country";
+  const { byHoldingId, isLoading: metadataLoading } = usePositionMetadata();
+  const sectorName = useSectorName();
+  const countryLabel = useCountryLabel();
 
   const slices = useMemo(() => {
+    const groupName = (key: string) =>
+      dimension === "sector" ? sectorName(key) : countryLabel(key);
     const shares = positionAllocations(
       positions
         .filter((p) => p.valueInBaseCurrency > 0)
-        .map((p) =>
-          by === "provider"
-            ? {
+        .map((p) => {
+          switch (dimension) {
+            case "provider":
+              return {
                 key: p.provider,
                 name: tPositions(`providers.${p.provider}`),
                 value: p.valueInBaseCurrency,
-              }
-            : {
+              };
+            case "sector":
+            case "country": {
+              const key = allocationGroup(dimension, byHoldingId.get(p._id));
+              return { key, name: groupName(key), value: p.valueInBaseCurrency };
+            }
+            default:
+              return {
                 // A manual asset has no symbol; its id keeps it apart
                 key: p.symbol ? p.symbol.toUpperCase() : p.id,
                 name: p.symbol || p.name,
                 value: p.valueInBaseCurrency,
-              },
-        ),
+              };
+          }
+        }),
       { maxSlices: MAX_SLICES },
     );
     // A symbol's full name in the tooltip: the first position's, like
@@ -66,21 +96,43 @@ export function PositionsAllocationChart({
       name: s.other ? t("otherShort") : s.name,
       fullName: s.other
         ? t("other")
-        : by === "position"
+        : dimension === "position"
           ? (fullNames.get(s.key) ?? s.name)
           : s.name,
       percentage: s.percentage,
       color: allocationColor(index),
     }));
-  }, [positions, by, t, tPositions]);
+  }, [positions, dimension, byHoldingId, t, tPositions, sectorName, countryLabel]);
 
   return (
     <HoldingsAllocationChart
-      title={by === "provider" ? t("byProvider") : t("byPosition")}
+      title={t(TITLE_KEYS[dimension])}
       emptyLabel={t("empty")}
       slices={slices}
-      isLoading={isLoading}
+      isLoading={isLoading || (usesMetadata && metadataLoading)}
       className={className}
+      headerAction={
+        by.length > 1 && (
+          <div className="flex gap-1" role="group" aria-label={t("splitBy")}>
+            {by.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDimension(d)}
+                aria-pressed={dimension === d}
+                className={cn(
+                  "rounded px-2 py-1 text-xs transition-colors",
+                  dimension === d
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {t(`dimensions.${d}`)}
+              </button>
+            ))}
+          </div>
+        )
+      }
     />
   );
 }

@@ -74,7 +74,16 @@
     "byProvider": "التوزيع حسب المزوّد",
     "empty": "لا توجد مقتنيات بعد",
     "other": "أخرى (<2%)",
-    "otherShort": "أخرى"
+    "otherShort": "أخرى",
+    "bySector": "التوزيع حسب القطاع",
+    "byCountry": "التوزيع حسب الدولة",
+    "splitBy": "التقسيم حسب",
+    "dimensions": {
+      "position": "المركز",
+      "provider": "المزوّد",
+      "sector": "القطاع",
+      "country": "الدولة"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "أداء المحفظة",

@@ -90,6 +90,10 @@ export const USER_ERROR_CODES = [
   "valuationInvalidDate",
   "valuationDateInFuture",
   "valuationRateInvalid",
+
+  // TER overrides (convex/terOverrides.ts, services/portfolio/fundCosts.ts)
+  "terNotSupported",
+  "terInvalid",
   // Pies (convex/pies.ts, services/portfolio/pies.ts)
   "pieNotFound",
   "pieNameRequired",

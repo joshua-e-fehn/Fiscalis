@@ -72,7 +72,27 @@
         "accumulating": "Accumulating",
         "distributing": "Distributing"
       },
-      "source": "TER, distribution and fund family from Yahoo Finance, refreshed weekly. A missing TER is shown as unknown, never as 0."
+      "source": "TER, distribution and fund family from Yahoo Finance, refreshed weekly. A missing TER is shown as unknown, never as 0.",
+      "enterTer": "Enter TER",
+      "editTer": "Change TER",
+      "terSource": {
+        "user": "Yours",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "The TER you entered, used instead of Yahoo's",
+        "yahoo": "TER from Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "Fund TER",
+        "description": "The total expense ratio of {name} per year. It is kept for this security across syncs and brokers and used instead of Yahoo's.",
+        "label": "TER per year (%)",
+        "yahooHint": "Yahoo reports {ter}.",
+        "noYahooHint": "Yahoo reports no TER for this fund. You find it in the fund's factsheet or KID.",
+        "reset": "Use Yahoo's TER",
+        "saved": "TER saved for {name}",
+        "cleared": "{name} uses Yahoo's TER again"
+      }
     },
     "activity": {
       "summary": {
@@ -171,8 +191,6 @@
       "costBasisFallbackTotal": "Some investments have no capital calls recorded: their purchase price counts as paid-in.",
       "unpricedLeftOut": "Investments in a currency without an exchange rate are left out of the total.",
       "unconvertedFlows": "{count, plural, one {# cash flow has no exchange rate for its date and is left out.} other {# cash flows have no exchange rate for their dates and are left out.}}",
-      "distributionsWithoutPaidIn": "Distributions are recorded, but no capital call or purchase price: without paid-in capital there is nothing to measure them against. Add the capital calls to see the multiples and the IRR.",
-      "distributionsWithoutPaidInTotal": "Some investments have distributions but no capital call or purchase price: they are left out of the multiples and the IRR.",
       "stale": "Stale valuation",
       "staleHint": "The latest valuation is from {date}, more than {months, plural, one {# month} other {# months}} ago.",
       "multiple": "{value}×",
@@ -245,7 +263,9 @@
           "jCurve": "Distributions minus calls: it dips while capital is called and climbs as it comes back.",
           "valuations": "The net asset value at each valuation against the capital paid in."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Distributions are recorded, but no capital call or purchase price: without paid-in capital there is nothing to measure them against. Add the capital calls to see the multiples and the IRR.",
+      "distributionsWithoutPaidInTotal": "Some investments have distributions but no capital call or purchase price: they are left out of the multiples and the IRR."
     },
     "lookThrough": {
       "caveat": "Based on each ETF’s top 10 holdings only (Yahoo Finance): a lower bound, not the full exposure.",
@@ -277,7 +297,18 @@
         "industrials": "Industrials",
         "energy": "Energy",
         "healthcare": "Healthcare"
-      }
+      },
+      "unknownGroup": "Unknown"
+    },
+    "sectorExposure": {
+      "title": "Sector exposure",
+      "description": "Your stocks' sectors combined with the sector look-through of your ETFs, by value",
+      "descriptionStocksOnly": "Your stocks' sectors by value; none of your ETFs reports sector weights",
+      "empty": "No sector data from Yahoo for these holdings yet.",
+      "direct": "Stocks",
+      "viaFunds": "Via ETFs",
+      "split": "Stocks {direct}, via ETFs {viaFunds}",
+      "unclassified": "{value} ({share}) without a known sector is not shown."
     },
     "holdings": {
       "shownOfTotal": "{shown} of {total, plural, one {# holding} other {# holdings}}",

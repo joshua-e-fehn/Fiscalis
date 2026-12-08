@@ -72,7 +72,27 @@
         "accumulating": "累积型",
         "distributing": "派息型"
       },
-      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。"
+      "source": "TER、分配方式和基金公司来自 Yahoo Finance，每周更新。缺失的 TER 显示为未知，绝不按 0 计算。",
+      "enterTer": "输入 TER",
+      "editTer": "更改 TER",
+      "terSource": {
+        "user": "自填",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "你输入的 TER，取代 Yahoo 的数据",
+        "yahoo": "来自 Yahoo Finance 的 TER"
+      },
+      "terDialog": {
+        "title": "基金 TER",
+        "description": "{name} 的年度总费用率。它会针对该证券在各次同步和各券商间保留，并取代 Yahoo 的数据。",
+        "label": "年度 TER（%）",
+        "yahooHint": "Yahoo 报告为 {ter}。",
+        "noYahooHint": "Yahoo 未提供该基金的 TER。可在基金概况或关键信息文件中找到。",
+        "reset": "使用 Yahoo 的 TER",
+        "saved": "已保存 {name} 的 TER",
+        "cleared": "{name} 重新使用 Yahoo 的 TER"
+      }
     },
     "activity": {
       "summary": {
@@ -171,8 +191,6 @@
       "costBasisFallbackTotal": "部分投资未记录出资：其买入价计为实缴。",
       "unpricedLeftOut": "没有汇率的货币计价的投资未计入合计。",
       "unconvertedFlows": "{count} 笔现金流在其日期没有汇率，未计入。",
-      "distributionsWithoutPaidIn": "已记录分配，但没有任何出资或买入价：没有实缴资本，就无从衡量这些分配。添加出资记录即可查看倍数和 IRR。",
-      "distributionsWithoutPaidInTotal": "部分投资有分配记录，但没有出资或买入价：它们不计入倍数和 IRR。",
       "stale": "估值过时",
       "staleHint": "最新估值日期为 {date}，已超过 {months, plural, other {# 个月}}。",
       "multiple": "{value}×",
@@ -245,7 +263,9 @@
           "jCurve": "分配减去出资：出资期间下降，资金回流时回升。",
           "valuations": "每次估值时的资产净值与实缴资本的对比。"
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "已记录分配，但没有任何出资或买入价：没有实缴资本，就无从衡量这些分配。添加出资记录即可查看倍数和 IRR。",
+      "distributionsWithoutPaidInTotal": "部分投资有分配记录，但没有出资或买入价：它们不计入倍数和 IRR。"
     },
     "lookThrough": {
       "caveat": "仅基于每只 ETF 的前 10 大持仓（Yahoo Finance）：只是下限，并非完整敞口。",
@@ -277,7 +297,18 @@
         "industrials": "工业",
         "energy": "能源",
         "healthcare": "医疗保健"
-      }
+      },
+      "unknownGroup": "未知"
+    },
+    "sectorExposure": {
+      "title": "行业敞口",
+      "description": "按价值合并你的股票行业与 ETF 的行业穿透",
+      "descriptionStocksOnly": "按价值显示你的股票行业；你的 ETF 均未提供行业权重",
+      "empty": "Yahoo 暂无这些持仓的行业数据。",
+      "direct": "股票",
+      "viaFunds": "通过 ETF",
+      "split": "股票 {direct}，通过 ETF {viaFunds}",
+      "unclassified": "{value}（{share}）行业未知，未显示。"
     },
     "holdings": {
       "shownOfTotal": "{shown} / {total, plural, other {# 个持仓}}",

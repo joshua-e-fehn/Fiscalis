@@ -72,7 +72,27 @@
         "accumulating": "Thesaurierend",
         "distributing": "Ausschüttend"
       },
-      "source": "TER, Ausschüttungsart und Fondsgesellschaft von Yahoo Finance, wöchentlich aktualisiert. Eine fehlende TER gilt als unbekannt, nie als 0."
+      "source": "TER, Ausschüttungsart und Fondsgesellschaft von Yahoo Finance, wöchentlich aktualisiert. Eine fehlende TER gilt als unbekannt, nie als 0.",
+      "enterTer": "TER eingeben",
+      "editTer": "TER ändern",
+      "terSource": {
+        "user": "Eigene",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "Die von dir eingegebene TER, statt der von Yahoo",
+        "yahoo": "TER von Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "Fonds-TER",
+        "description": "Die Gesamtkostenquote von {name} pro Jahr. Sie bleibt für dieses Wertpapier über Synchronisierungen und Broker hinweg erhalten und ersetzt die von Yahoo.",
+        "label": "TER pro Jahr (%)",
+        "yahooHint": "Yahoo meldet {ter}.",
+        "noYahooHint": "Yahoo meldet für diesen Fonds keine TER. Du findest sie im Factsheet oder im Basisinformationsblatt.",
+        "reset": "TER von Yahoo verwenden",
+        "saved": "TER für {name} gespeichert",
+        "cleared": "{name} verwendet wieder die TER von Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -171,8 +191,6 @@
       "costBasisFallbackTotal": "Für einige Beteiligungen sind keine Kapitalabrufe erfasst: Ihr Kaufpreis zählt als Einzahlung.",
       "unpricedLeftOut": "Beteiligungen in einer Währung ohne Wechselkurs sind in der Summe nicht enthalten.",
       "unconvertedFlows": "{count, plural, one {# Zahlung hat keinen Wechselkurs zu ihrem Datum und bleibt unberücksichtigt.} other {# Zahlungen haben keinen Wechselkurs zu ihrem Datum und bleiben unberücksichtigt.}}",
-      "distributionsWithoutPaidIn": "Ausschüttungen sind erfasst, aber kein Kapitalabruf und kein Kaufpreis: Ohne eingezahltes Kapital gibt es keine Bezugsgröße. Erfasse die Kapitalabrufe, um Multiples und IRR zu sehen.",
-      "distributionsWithoutPaidInTotal": "Einige Beteiligungen haben Ausschüttungen, aber keinen Kapitalabruf und keinen Kaufpreis: Sie fließen nicht in Multiples und IRR ein.",
       "stale": "Veraltete Bewertung",
       "staleHint": "Die letzte Bewertung ist vom {date}, also älter als {months, plural, one {# Monat} other {# Monate}}.",
       "multiple": "{value}×",
@@ -245,7 +263,9 @@
           "jCurve": "Ausschüttungen minus Abrufe: Die Kurve fällt, solange Kapital abgerufen wird, und steigt mit den Rückflüssen.",
           "valuations": "Der Nettoinventarwert jeder Bewertung im Vergleich zum eingezahlten Kapital."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Ausschüttungen sind erfasst, aber kein Kapitalabruf und kein Kaufpreis: Ohne eingezahltes Kapital gibt es keine Bezugsgröße. Erfasse die Kapitalabrufe, um Multiples und IRR zu sehen.",
+      "distributionsWithoutPaidInTotal": "Einige Beteiligungen haben Ausschüttungen, aber keinen Kapitalabruf und keinen Kaufpreis: Sie fließen nicht in Multiples und IRR ein."
     },
     "lookThrough": {
       "caveat": "Nur auf Basis der Top-10-Positionen jedes ETFs (Yahoo Finance): eine Untergrenze, nicht das volle Exposure.",
@@ -277,7 +297,18 @@
         "industrials": "Industrie",
         "energy": "Energie",
         "healthcare": "Gesundheit"
-      }
+      },
+      "unknownGroup": "Unbekannt"
+    },
+    "sectorExposure": {
+      "title": "Sektor-Exposure",
+      "description": "Die Sektoren deiner Aktien zusammen mit dem Sektor-Durchblick deiner ETFs, nach Wert",
+      "descriptionStocksOnly": "Die Sektoren deiner Aktien nach Wert; keiner deiner ETFs meldet Sektorgewichte",
+      "empty": "Noch keine Sektordaten von Yahoo für diese Bestände.",
+      "direct": "Aktien",
+      "viaFunds": "Über ETFs",
+      "split": "Aktien {direct}, über ETFs {viaFunds}",
+      "unclassified": "{value} ({share}) ohne bekannten Sektor wird nicht gezeigt."
     },
     "holdings": {
       "shownOfTotal": "{shown} von {total, plural, one {# Position} other {# Positionen}}",

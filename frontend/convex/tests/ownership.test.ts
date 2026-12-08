@@ -137,6 +137,9 @@ const ARG_OVERRIDES: Record<string, (ids: SeedIds) => Args> = {
     asOf: "2026-11-01",
     annualRatePercent: 5,
   }),
+  // The holding is a unified position id (a string): the owner's ETF
+  "terOverrides:set": (ids) => ({ holdingId: ids.brokerPositions[0], ter: 0.002 }),
+  "terOverrides:clear": (ids) => ({ holdingId: ids.brokerPositions[0] }),
   "pies:create": () => ({
     name: "Demo pie",
     slices: [{ weight: 100, target: { kind: "category", category: "equities" } }],

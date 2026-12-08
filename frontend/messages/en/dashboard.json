@@ -74,7 +74,16 @@
     "byProvider": "Allocation by provider",
     "empty": "No holdings yet",
     "other": "Other (<2%)",
-    "otherShort": "Other"
+    "otherShort": "Other",
+    "bySector": "Allocation by sector",
+    "byCountry": "Allocation by country",
+    "splitBy": "Split by",
+    "dimensions": {
+      "position": "Position",
+      "provider": "Provider",
+      "sector": "Sector",
+      "country": "Country"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "Portfolio Performance",

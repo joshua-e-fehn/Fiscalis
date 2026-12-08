@@ -72,7 +72,27 @@
         "accumulating": "Acumulação",
         "distributing": "Distribuição"
       },
-      "source": "TER, política de distribuição e gestora do Yahoo Finance, atualizados semanalmente. Um TER em falta aparece como desconhecido, nunca como 0."
+      "source": "TER, política de distribuição e gestora do Yahoo Finance, atualizados semanalmente. Um TER em falta aparece como desconhecido, nunca como 0.",
+      "enterTer": "Introduzir TER",
+      "editTer": "Alterar TER",
+      "terSource": {
+        "user": "Seu",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "O TER que introduziu, usado em vez do da Yahoo",
+        "yahoo": "TER da Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER do fundo",
+        "description": "O rácio de encargos totais de {name} por ano. É mantido para este título entre sincronizações e corretoras e substitui o da Yahoo.",
+        "label": "TER anual (%)",
+        "yahooHint": "A Yahoo indica {ter}.",
+        "noYahooHint": "A Yahoo não indica TER para este fundo. Encontra-o na ficha do fundo ou no documento de informação fundamental.",
+        "reset": "Usar o TER da Yahoo",
+        "saved": "TER guardado para {name}",
+        "cleared": "{name} volta a usar o TER da Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -171,8 +191,6 @@
       "costBasisFallbackTotal": "Alguns investimentos não têm chamadas de capital registadas: o preço de compra conta como realizado.",
       "unpricedLeftOut": "Os investimentos numa moeda sem taxa de câmbio ficam fora do total.",
       "unconvertedFlows": "{count, plural, one {# fluxo não tem taxa de câmbio para a sua data e fica excluído.} other {# fluxos não têm taxa de câmbio para a sua data e ficam excluídos.}}",
-      "distributionsWithoutPaidIn": "Há distribuições registadas, mas nenhuma chamada de capital nem preço de compra: sem capital realizado não há com que as comparar. Adiciona as chamadas de capital para veres os múltiplos e a TIR.",
-      "distributionsWithoutPaidInTotal": "Alguns investimentos têm distribuições, mas nenhuma chamada de capital nem preço de compra: ficam fora dos múltiplos e da TIR.",
       "stale": "Avaliação desatualizada",
       "staleHint": "A última avaliação é de {date}, há mais de {months, plural, one {# mês} other {# meses}}.",
       "multiple": "{value}×",
@@ -245,7 +263,9 @@
           "jCurve": "Distribuições menos chamadas: desce enquanto o capital é chamado e sobe à medida que regressa.",
           "valuations": "O valor líquido em cada avaliação face ao capital realizado."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Há distribuições registadas, mas nenhuma chamada de capital nem preço de compra: sem capital realizado não há com que as comparar. Adiciona as chamadas de capital para veres os múltiplos e a TIR.",
+      "distributionsWithoutPaidInTotal": "Alguns investimentos têm distribuições, mas nenhuma chamada de capital nem preço de compra: ficam fora dos múltiplos e da TIR."
     },
     "lookThrough": {
       "caveat": "Baseado apenas nas 10 maiores posições de cada ETF (Yahoo Finance): um mínimo, não a exposição total.",
@@ -277,7 +297,18 @@
         "industrials": "Indústria",
         "energy": "Energia",
         "healthcare": "Saúde"
-      }
+      },
+      "unknownGroup": "Desconhecido"
+    },
+    "sectorExposure": {
+      "title": "Exposição setorial",
+      "description": "Os setores das suas ações combinados com a decomposição setorial dos seus ETF, por valor",
+      "descriptionStocksOnly": "Os setores das suas ações por valor; nenhum dos seus ETF indica pesos setoriais",
+      "empty": "Ainda não há dados setoriais da Yahoo para estas posições.",
+      "direct": "Ações",
+      "viaFunds": "Através de ETF",
+      "split": "Ações {direct}, através de ETF {viaFunds}",
+      "unclassified": "{value} ({share}) sem setor conhecido não é mostrado."
     },
     "holdings": {
       "shownOfTotal": "{shown} de {total, plural, one {# posição} other {# posições}}",

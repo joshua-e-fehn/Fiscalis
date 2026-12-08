@@ -46,6 +46,7 @@ import {
   type ExpiryGroup,
 } from "@/../services/portfolio/options";
 import type { SubcategoryTabProps } from "./SubcategoryTabs";
+import { SectorExposureSection } from "./SectorExposureSection";
 
 // ═══════════════════════════════════════════════════════════════
 // Shared pieces
@@ -121,7 +122,9 @@ function EmptyCard({ title, hint }: { title: string; hint: string }) {
  * How concentrated the subcategory is: its effective number of holdings
  * (1/HHI), the largest and top-five shares, a warning when one position
  * is above the viewer's largest-position warning (LARGEST_POSITION_WARNING
- * by default), and every position's weight.
+ * by default), and every position's weight. With `sectorExposure` in the
+ * config, the sectors of the positions combined with the ETFs' sector
+ * look-through follow (ENG-409).
  */
 export function SubcategoryConcentrationTab({
   config,
@@ -258,6 +261,10 @@ export function SubcategoryConcentrationTab({
           )}
         </CardContent>
       </Card>
+
+      {config.sectorExposure && (
+        <SectorExposureSection positions={positions} currency={currency} isLoading={isLoading} />
+      )}
     </div>
   );
 }

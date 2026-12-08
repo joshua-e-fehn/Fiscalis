@@ -74,7 +74,16 @@
     "byProvider": "Распределение по провайдерам",
     "empty": "Позиций пока нет",
     "other": "Прочее (<2%)",
-    "otherShort": "Прочее"
+    "otherShort": "Прочее",
+    "bySector": "Распределение по отраслям",
+    "byCountry": "Распределение по странам",
+    "splitBy": "Разбить по",
+    "dimensions": {
+      "position": "Позиция",
+      "provider": "Провайдер",
+      "sector": "Отрасль",
+      "country": "Страна"
+    }
   },
   "performanceChart": {
     "portfolioTitle": "Доходность портфеля",

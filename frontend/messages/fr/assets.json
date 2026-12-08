@@ -72,7 +72,27 @@
         "accumulating": "Capitalisation",
         "distributing": "Distribution"
       },
-      "source": "TER, mode de distribution et société de gestion issus de Yahoo Finance, actualisés chaque semaine. Un TER manquant est affiché comme inconnu, jamais comme 0."
+      "source": "TER, mode de distribution et société de gestion issus de Yahoo Finance, actualisés chaque semaine. Un TER manquant est affiché comme inconnu, jamais comme 0.",
+      "enterTer": "Saisir le TER",
+      "editTer": "Modifier le TER",
+      "terSource": {
+        "user": "Le vôtre",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "Le TER que vous avez saisi, utilisé à la place de celui de Yahoo",
+        "yahoo": "TER de Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER du fonds",
+        "description": "Le ratio des frais totaux de {name} par an. Il est conservé pour ce titre d’une synchronisation et d’un courtier à l’autre et remplace celui de Yahoo.",
+        "label": "TER annuel (%)",
+        "yahooHint": "Yahoo indique {ter}.",
+        "noYahooHint": "Yahoo n’indique aucun TER pour ce fonds. Vous le trouverez dans la fiche du fonds ou le DIC.",
+        "reset": "Utiliser le TER de Yahoo",
+        "saved": "TER enregistré pour {name}",
+        "cleared": "{name} utilise de nouveau le TER de Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -171,8 +191,6 @@
       "costBasisFallbackTotal": "Certains investissements n’ont aucun appel de fonds enregistré : leur prix d’achat compte comme montant appelé.",
       "unpricedLeftOut": "Les investissements dans une devise sans taux de change sont exclus du total.",
       "unconvertedFlows": "{count, plural, one {# flux n’a pas de taux de change à sa date et est exclu.} other {# flux n’ont pas de taux de change à leur date et sont exclus.}}",
-      "distributionsWithoutPaidIn": "Des distributions sont enregistrées, mais aucun appel de fonds ni prix d’achat : sans capital appelé, rien ne permet de les mesurer. Ajoutez les appels de fonds pour voir les multiples et le TRI.",
-      "distributionsWithoutPaidInTotal": "Certains investissements ont des distributions mais aucun appel de fonds ni prix d’achat : ils sont exclus des multiples et du TRI.",
       "stale": "Valorisation périmée",
       "staleHint": "La dernière valorisation date du {date}, il y a plus de {months, plural, one {# mois} other {# mois}}.",
       "multiple": "{value}×",
@@ -245,7 +263,9 @@
           "jCurve": "Distributions moins appels : la courbe baisse pendant les appels et remonte avec les retours.",
           "valuations": "La valeur liquidative à chaque valorisation face au capital appelé."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Des distributions sont enregistrées, mais aucun appel de fonds ni prix d’achat : sans capital appelé, rien ne permet de les mesurer. Ajoutez les appels de fonds pour voir les multiples et le TRI.",
+      "distributionsWithoutPaidInTotal": "Certains investissements ont des distributions mais aucun appel de fonds ni prix d’achat : ils sont exclus des multiples et du TRI."
     },
     "lookThrough": {
       "caveat": "Basé uniquement sur les 10 premières lignes de chaque ETF (Yahoo Finance) : un minimum, pas l’exposition complète.",
@@ -277,7 +297,18 @@
         "industrials": "Industrie",
         "energy": "Énergie",
         "healthcare": "Santé"
-      }
+      },
+      "unknownGroup": "Inconnu"
+    },
+    "sectorExposure": {
+      "title": "Exposition sectorielle",
+      "description": "Les secteurs de vos actions combinés à la transparence sectorielle de vos ETF, en valeur",
+      "descriptionStocksOnly": "Les secteurs de vos actions en valeur ; aucun de vos ETF n’indique de pondérations sectorielles",
+      "empty": "Pas encore de données sectorielles de Yahoo pour ces positions.",
+      "direct": "Actions",
+      "viaFunds": "Via des ETF",
+      "split": "Actions {direct}, via des ETF {viaFunds}",
+      "unclassified": "{value} ({share}) sans secteur connu n’est pas affiché."
     },
     "holdings": {
       "shownOfTotal": "{shown} sur {total, plural, one {# position} other {# positions}}",

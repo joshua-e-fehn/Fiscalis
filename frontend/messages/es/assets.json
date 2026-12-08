@@ -72,7 +72,27 @@
         "accumulating": "Acumulación",
         "distributing": "Distribución"
       },
-      "source": "TER, tipo de distribución y gestora de Yahoo Finance, actualizados cada semana. Un TER ausente se muestra como desconocido, nunca como 0."
+      "source": "TER, tipo de distribución y gestora de Yahoo Finance, actualizados cada semana. Un TER ausente se muestra como desconocido, nunca como 0.",
+      "enterTer": "Introducir TER",
+      "editTer": "Cambiar TER",
+      "terSource": {
+        "user": "Tuya",
+        "yahoo": "Yahoo"
+      },
+      "terSourceHint": {
+        "user": "El TER que introdujiste, usado en lugar del de Yahoo",
+        "yahoo": "TER de Yahoo Finance"
+      },
+      "terDialog": {
+        "title": "TER del fondo",
+        "description": "La ratio de gastos totales de {name} por año. Se conserva para este valor en todas las sincronizaciones y brókeres y sustituye al de Yahoo.",
+        "label": "TER anual (%)",
+        "yahooHint": "Yahoo indica {ter}.",
+        "noYahooHint": "Yahoo no indica TER para este fondo. Lo encontrarás en la ficha del fondo o en el KID.",
+        "reset": "Usar el TER de Yahoo",
+        "saved": "TER guardado para {name}",
+        "cleared": "{name} vuelve a usar el TER de Yahoo"
+      }
     },
     "activity": {
       "summary": {
@@ -171,8 +191,6 @@
       "costBasisFallbackTotal": "Algunas inversiones no tienen desembolsos registrados: su precio de compra cuenta como desembolsado.",
       "unpricedLeftOut": "Las inversiones en una divisa sin tipo de cambio no se incluyen en el total.",
       "unconvertedFlows": "{count, plural, one {# flujo no tiene tipo de cambio para su fecha y queda excluido.} other {# flujos no tienen tipo de cambio para su fecha y quedan excluidos.}}",
-      "distributionsWithoutPaidIn": "Hay distribuciones registradas, pero ningún desembolso ni precio de compra: sin capital desembolsado no hay con qué compararlas. Añade los desembolsos para ver los múltiplos y la TIR.",
-      "distributionsWithoutPaidInTotal": "Algunas inversiones tienen distribuciones pero ningún desembolso ni precio de compra: quedan fuera de los múltiplos y la TIR.",
       "stale": "Valoración desactualizada",
       "staleHint": "La última valoración es del {date}, hace más de {months, plural, one {# mes} other {# meses}}.",
       "multiple": "{value}×",
@@ -245,7 +263,9 @@
           "jCurve": "Distribuciones menos desembolsos: baja mientras se aporta capital y sube a medida que vuelve.",
           "valuations": "El valor liquidativo de cada valoración frente al capital desembolsado."
         }
-      }
+      },
+      "distributionsWithoutPaidIn": "Hay distribuciones registradas, pero ningún desembolso ni precio de compra: sin capital desembolsado no hay con qué compararlas. Añade los desembolsos para ver los múltiplos y la TIR.",
+      "distributionsWithoutPaidInTotal": "Algunas inversiones tienen distribuciones pero ningún desembolso ni precio de compra: quedan fuera de los múltiplos y la TIR."
     },
     "lookThrough": {
       "caveat": "Basado solo en las 10 principales posiciones de cada ETF (Yahoo Finance): un mínimo, no la exposición completa.",
@@ -277,7 +297,18 @@
         "industrials": "Industria",
         "energy": "Energía",
         "healthcare": "Salud"
-      }
+      },
+      "unknownGroup": "Desconocido"
+    },
+    "sectorExposure": {
+      "title": "Exposición sectorial",
+      "description": "Los sectores de tus acciones combinados con la transparencia sectorial de tus ETF, por valor",
+      "descriptionStocksOnly": "Los sectores de tus acciones por valor; ninguno de tus ETF indica pesos sectoriales",
+      "empty": "Aún no hay datos sectoriales de Yahoo para estas posiciones.",
+      "direct": "Acciones",
+      "viaFunds": "A través de ETF",
+      "split": "Acciones {direct}, a través de ETF {viaFunds}",
+      "unclassified": "{value} ({share}) sin sector conocido no se muestra."
     },
     "holdings": {
       "shownOfTotal": "{shown} de {total, plural, one {# posición} other {# posiciones}}",

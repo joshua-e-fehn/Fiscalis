@@ -273,6 +273,56 @@
         "energy": "Энергетика",
         "healthcare": "Здравоохранение"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} из {total, plural, one {# позиции} few {# позиций} many {# позиций} other {# позиции}}",
+      "shown": "{count, plural, one {Показана # позиция} few {Показаны # позиции} many {Показано # позиций} other {Показано # позиции}}",
+      "searchPlaceholder": "Поиск по названию, ISIN, брокеру или счёту...",
+      "broker": "Брокер",
+      "allBrokers": "Все брокеры",
+      "account": "Счёт",
+      "allAccounts": "Все счета",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Счёт без названия",
+      "noMatch": "Нет позиций, подходящих под эти фильтры.",
+      "weight": "Доля",
+      "expand": "Показать счета",
+      "collapse": "Скрыть счета",
+      "details": "Подробнее",
+      "accounts": "{count, plural, one {# счёт} few {# счёта} many {# счетов} other {# счёта}}",
+      "ofHolding": "{share} позиции",
+      "partialProfitLoss": "(частично)",
+      "partialProfitLossHint": "Прибыль/убыток только по позициям с известной стоимостью покупки",
+      "costSource": {
+        "broker": "Данные брокера",
+        "brokerFxEstimated": "Брокер, по сегодняшнему курсу",
+        "trades": "Среднее по синхронизированным сделкам",
+        "manual": "Введено вами",
+        "unknown": "Неизвестно"
+      },
+      "drawer": {
+        "value": "Стоимость по всем счетам",
+        "profitLoss": "нереализовано",
+        "profitLossPartial": "нереализовано, позиции с известной стоимостью",
+        "summary": "{quantity} шт. в {count, plural, one {# позиции} few {# позициях} many {# позициях} other {# позициях}}",
+        "positions": "Позиции по счетам",
+        "quantity": "Количество",
+        "cost": "Стоимость покупки",
+        "costSource": "Источник стоимости",
+        "lastSync": "Последняя синхронизация",
+        "details": "О бумаге",
+        "ter": "TER",
+        "distribution": "Накоп./Распр.",
+        "family": "Управляющая компания",
+        "sector": "Сектор",
+        "industry": "Отрасль",
+        "country": "Страна",
+        "metadataSource": "Из Yahoo Finance, обновляется еженедельно.",
+        "activity": "Последние операции",
+        "noActivity": "По этой бумаге пока нет операций.",
+        "activityHint": "Последние {count} операций; все они на вкладке «Активность»."
+      }
     }
   },
   "realEstate": {

@@ -128,18 +128,19 @@ type EquitiesTransactionsArgs = PaginatedQueryArgs<typeof api.categories.getEqui
  * categories.getEquitiesTransactions, or the team's (rows with their
  * owners), a page at a time: `loadMore` reads the next page. The
  * convex-helpers pagination binds each loaded page to its end cursor, so
- * rows synced in later never open a gap or repeat between pages.
+ * rows synced in later never open a gap or repeat between pages. "skip"
+ * reads nothing.
  */
-export function useEquitiesTransactionsQuery(args: EquitiesTransactionsArgs) {
+export function useEquitiesTransactionsQuery(args: EquitiesTransactionsArgs | "skip") {
   const { teamId, pending } = useWorkspaceTarget();
   const personal = usePaginatedQuery(
     api.categories.getEquitiesTransactions,
-    teamId || pending ? "skip" : args,
+    teamId || pending || args === "skip" ? "skip" : args,
     { initialNumItems: ACTIVITY_PAGE_SIZE },
   );
   const team = usePaginatedQuery(
     api.teamViews.getEquitiesTransactions,
-    teamId ? { ...args, teamId } : "skip",
+    teamId && args !== "skip" ? { ...args, teamId } : "skip",
     { initialNumItems: ACTIVITY_PAGE_SIZE },
   );
   return pending ? undefined : teamId ? team : personal;

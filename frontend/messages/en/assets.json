@@ -273,6 +273,56 @@
         "energy": "Energy",
         "healthcare": "Healthcare"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} of {total, plural, one {# holding} other {# holdings}}",
+      "shown": "{count, plural, one {# holding shown} other {# holdings shown}}",
+      "searchPlaceholder": "Search name, ISIN, broker or account...",
+      "broker": "Broker",
+      "allBrokers": "All brokers",
+      "account": "Account",
+      "allAccounts": "All accounts",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "No account name",
+      "noMatch": "No holdings match these filters.",
+      "weight": "Weight",
+      "expand": "Show accounts",
+      "collapse": "Hide accounts",
+      "details": "Details",
+      "accounts": "{count, plural, one {# account} other {# accounts}}",
+      "ofHolding": "{share} of holding",
+      "partialProfitLoss": "(partial)",
+      "partialProfitLossHint": "P&L of the positions with a known cost only",
+      "costSource": {
+        "broker": "Reported by broker",
+        "brokerFxEstimated": "Broker, at today's FX rate",
+        "trades": "Average of synced trades",
+        "manual": "Entered by you",
+        "unknown": "Unknown"
+      },
+      "drawer": {
+        "value": "Value across accounts",
+        "profitLoss": "unrealised",
+        "profitLossPartial": "unrealised, positions with a known cost",
+        "summary": "{quantity} units in {count, plural, one {# position} other {# positions}}",
+        "positions": "Positions by account",
+        "quantity": "Quantity",
+        "cost": "Cost basis",
+        "costSource": "Cost source",
+        "lastSync": "Last synced",
+        "details": "Security details",
+        "ter": "TER",
+        "distribution": "Acc/Dist",
+        "family": "Fund family",
+        "sector": "Sector",
+        "industry": "Industry",
+        "country": "Country",
+        "metadataSource": "From Yahoo Finance, refreshed weekly.",
+        "activity": "Recent activity",
+        "noActivity": "No transactions of this security yet.",
+        "activityHint": "The latest {count} transactions; the Activity tab lists all of them."
+      }
     }
   },
   "realEstate": {

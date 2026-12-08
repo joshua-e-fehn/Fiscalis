@@ -273,6 +273,56 @@
         "energy": "Énergie",
         "healthcare": "Santé"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} sur {total, plural, one {# position} other {# positions}}",
+      "shown": "{count, plural, one {# position affichée} other {# positions affichées}}",
+      "searchPlaceholder": "Rechercher nom, ISIN, courtier ou compte...",
+      "broker": "Courtier",
+      "allBrokers": "Tous les courtiers",
+      "account": "Compte",
+      "allAccounts": "Tous les comptes",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "Compte sans nom",
+      "noMatch": "Aucune position ne correspond à ces filtres.",
+      "weight": "Poids",
+      "expand": "Afficher les comptes",
+      "collapse": "Masquer les comptes",
+      "details": "Détails",
+      "accounts": "{count, plural, one {# compte} other {# comptes}}",
+      "ofHolding": "{share} de la position",
+      "partialProfitLoss": "(partiel)",
+      "partialProfitLossHint": "P&L des seules positions au coût connu",
+      "costSource": {
+        "broker": "Communiqué par le courtier",
+        "brokerFxEstimated": "Courtier, au taux de change du jour",
+        "trades": "Moyenne des transactions synchronisées",
+        "manual": "Saisi par vous",
+        "unknown": "Inconnu"
+      },
+      "drawer": {
+        "value": "Valeur sur tous les comptes",
+        "profitLoss": "latent",
+        "profitLossPartial": "latent, positions au coût connu",
+        "summary": "{quantity} unités dans {count, plural, one {# position} other {# positions}}",
+        "positions": "Positions par compte",
+        "quantity": "Quantité",
+        "cost": "Prix de revient",
+        "costSource": "Origine du coût",
+        "lastSync": "Dernière synchronisation",
+        "details": "Détails du titre",
+        "ter": "TER",
+        "distribution": "Cap./Dist.",
+        "family": "Société de gestion",
+        "sector": "Secteur",
+        "industry": "Industrie",
+        "country": "Pays",
+        "metadataSource": "Depuis Yahoo Finance, mis à jour chaque semaine.",
+        "activity": "Activité récente",
+        "noActivity": "Aucune transaction sur ce titre pour l'instant.",
+        "activityHint": "Les {count} dernières transactions ; l'onglet Activité les liste toutes."
+      }
     }
   },
   "realEstate": {

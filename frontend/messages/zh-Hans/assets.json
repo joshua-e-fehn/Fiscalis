@@ -273,6 +273,56 @@
         "energy": "能源",
         "healthcare": "医疗保健"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} / {total, plural, other {# 个持仓}}",
+      "shown": "{count, plural, other {显示 # 个持仓}}",
+      "searchPlaceholder": "搜索名称、ISIN、券商或账户...",
+      "broker": "券商",
+      "allBrokers": "全部券商",
+      "account": "账户",
+      "allAccounts": "全部账户",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account}（{owner}）",
+      "noAccount": "未命名账户",
+      "noMatch": "没有符合这些筛选条件的持仓。",
+      "weight": "权重",
+      "expand": "显示账户",
+      "collapse": "隐藏账户",
+      "details": "详情",
+      "accounts": "{count, plural, other {# 个账户}}",
+      "ofHolding": "占该持仓 {share}",
+      "partialProfitLoss": "（部分）",
+      "partialProfitLossHint": "仅统计已知成本的持仓盈亏",
+      "costSource": {
+        "broker": "券商提供",
+        "brokerFxEstimated": "券商，按今日汇率",
+        "trades": "同步交易的平均成本",
+        "manual": "由你输入",
+        "unknown": "未知"
+      },
+      "drawer": {
+        "value": "所有账户合计价值",
+        "profitLoss": "未实现",
+        "profitLossPartial": "未实现，仅已知成本的持仓",
+        "summary": "{count, plural, other {# 个持仓}}中共 {quantity} 份",
+        "positions": "按账户的持仓",
+        "quantity": "数量",
+        "cost": "成本",
+        "costSource": "成本来源",
+        "lastSync": "上次同步",
+        "details": "证券详情",
+        "ter": "TER",
+        "distribution": "累积/分派",
+        "family": "基金公司",
+        "sector": "板块",
+        "industry": "行业",
+        "country": "国家",
+        "metadataSource": "来自 Yahoo Finance，每周更新。",
+        "activity": "近期活动",
+        "noActivity": "该证券暂无交易。",
+        "activityHint": "最近 {count} 笔交易；“活动”标签页列出全部交易。"
+      }
     }
   },
   "realEstate": {

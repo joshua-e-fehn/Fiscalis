@@ -55,12 +55,15 @@ function earliest(dates: readonly (string | null)[]): number | undefined {
 /**
  * The equities activity of a subcategory (all equities when absent), a
  * page at a time (ENG-401): `loadMore` reads the next ACTIVITY_PAGE_SIZE
- * rows.
+ * rows. Nothing is read when `enabled` is false.
  */
 export function useEquitiesActivity(
   subcategory?: ActivitySubcategory,
+  enabled = true,
 ): ActivityResult<DisplayActivityRow> {
-  const result = useEquitiesTransactionsQuery(subcategory ? { subcategory } : {});
+  const result = useEquitiesTransactionsQuery(
+    enabled ? (subcategory ? { subcategory } : {}) : "skip",
+  );
   const display = useDisplayCurrency();
   const history = useDisplayRateHistory(
     useMemo(
@@ -108,7 +111,7 @@ export function useEquitiesActivity(
   return {
     rows: reloadingRates ? shown : rows,
     currency: display.currency,
-    isLoading: isLoading && !reloadingRates,
+    isLoading: enabled && isLoading && !reloadingRates,
     loadMore: canLoadMore && loadMore ? () => loadMore(ACTIVITY_PAGE_SIZE) : undefined,
     isLoadingMore: result?.status === "LoadingMore" || reloadingRates,
   };

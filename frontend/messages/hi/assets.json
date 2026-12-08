@@ -273,6 +273,56 @@
         "energy": "ऊर्जा",
         "healthcare": "स्वास्थ्य सेवा"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{total, plural, one {# होल्डिंग} other {# होल्डिंग्स}} में से {shown}",
+      "shown": "{count, plural, one {# होल्डिंग दिखाई गई} other {# होल्डिंग्स दिखाई गईं}}",
+      "searchPlaceholder": "नाम, ISIN, ब्रोकर या खाता खोजें...",
+      "broker": "ब्रोकर",
+      "allBrokers": "सभी ब्रोकर",
+      "account": "खाता",
+      "allAccounts": "सभी खाते",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "बिना नाम का खाता",
+      "noMatch": "इन फ़िल्टर से कोई होल्डिंग मेल नहीं खाती।",
+      "weight": "भार",
+      "expand": "खाते दिखाएँ",
+      "collapse": "खाते छिपाएँ",
+      "details": "विवरण",
+      "accounts": "{count, plural, one {# खाता} other {# खाते}}",
+      "ofHolding": "होल्डिंग का {share}",
+      "partialProfitLoss": "(आंशिक)",
+      "partialProfitLossHint": "केवल ज्ञात लागत वाली पोज़िशन का लाभ/हानि",
+      "costSource": {
+        "broker": "ब्रोकर द्वारा बताया गया",
+        "brokerFxEstimated": "ब्रोकर, आज की विनिमय दर पर",
+        "trades": "सिंक किए गए ट्रेड का औसत",
+        "manual": "आपके द्वारा दर्ज",
+        "unknown": "अज्ञात"
+      },
+      "drawer": {
+        "value": "सभी खातों में मूल्य",
+        "profitLoss": "अप्राप्त",
+        "profitLossPartial": "अप्राप्त, ज्ञात लागत वाली पोज़िशन",
+        "summary": "{count, plural, one {# पोज़िशन} other {# पोज़िशन}} में {quantity} यूनिट",
+        "positions": "खाते के अनुसार पोज़िशन",
+        "quantity": "मात्रा",
+        "cost": "लागत आधार",
+        "costSource": "लागत का स्रोत",
+        "lastSync": "अंतिम सिंक",
+        "details": "प्रतिभूति विवरण",
+        "ter": "TER",
+        "distribution": "संचय/वितरण",
+        "family": "फ़ंड हाउस",
+        "sector": "सेक्टर",
+        "industry": "उद्योग",
+        "country": "देश",
+        "metadataSource": "Yahoo Finance से, साप्ताहिक रूप से अपडेट।",
+        "activity": "हाल की गतिविधि",
+        "noActivity": "इस प्रतिभूति का अभी कोई लेन-देन नहीं।",
+        "activityHint": "नवीनतम {count} लेन-देन; गतिविधि टैब में सभी हैं।"
+      }
     }
   },
   "realEstate": {

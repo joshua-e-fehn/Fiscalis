@@ -166,12 +166,18 @@ function useDayLabel() {
       : format.dateTime(new Date(date), { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-function TransactionRow({
+/**
+ * One transaction. `compact` (one security's drawer) names the provider
+ * in place of the security and puts quantity × price under it.
+ */
+export function TransactionRow({
   row,
   currency,
+  compact = false,
 }: {
   row: DisplayActivityRow;
   currency: InvestmentCurrency;
+  compact?: boolean;
 }) {
   const t = useTranslations("assets.subcategoryPage.activity");
   const tProvider = useTranslations("dashboard.positions.providers");
@@ -179,6 +185,13 @@ function TransactionRow({
   const sign = CASH_SIGN[row.type];
   const foreign = isForeign(row.currency, currency);
   const signed = (amount: number) => (sign === 0 ? amount : sign * amount);
+  const quantityAtPrice =
+    row.quantity !== null && row.quantity !== 0 && row.price !== null
+      ? t("quantityAtPrice", {
+          quantity: formatNumber(Math.abs(row.quantity), { maximumFractionDigits: 6 }),
+          price: formatCurrency(row.price, row.currency),
+        })
+      : null;
 
   return (
     <div className="flex items-center gap-4 py-3 px-4 hover:bg-muted/50 transition-colors">
@@ -193,21 +206,26 @@ function TransactionRow({
         {t(`types.${row.type}`)}
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-medium truncate">{row.name}</div>
+        <div className="font-medium truncate">
+          {compact ? tProvider(row.provider) : row.name}
+        </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-          <span>{row.symbol}</span>
-          <span>{tProvider(row.provider)}</span>
+          {compact ? (
+            quantityAtPrice && <span>{quantityAtPrice}</span>
+          ) : (
+            <>
+              <span>{row.symbol}</span>
+              <span>{tProvider(row.provider)}</span>
+            </>
+          )}
           {row.owner && <OwnerLabel owner={row.owner} />}
         </div>
       </div>
-      <div className="hidden sm:block w-36 shrink-0 text-end text-sm text-muted-foreground">
-        {row.quantity !== null && row.quantity !== 0 && row.price !== null
-          ? t("quantityAtPrice", {
-              quantity: formatNumber(Math.abs(row.quantity), { maximumFractionDigits: 6 }),
-              price: formatCurrency(row.price, row.currency),
-            })
-          : null}
-      </div>
+      {!compact && (
+        <div className="hidden sm:block w-36 shrink-0 text-end text-sm text-muted-foreground">
+          {quantityAtPrice}
+        </div>
+      )}
       <div className="w-32 shrink-0 text-end">
         <div
           className={cn(

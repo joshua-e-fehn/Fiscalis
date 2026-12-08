@@ -273,6 +273,56 @@
         "energy": "الطاقة",
         "healthcare": "الرعاية الصحية"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} من {total, plural, zero {# مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}}",
+      "shown": "{count, plural, zero {لا مراكز معروضة} one {مركز واحد معروض} two {مركزان معروضان} few {# مراكز معروضة} many {# مركزًا معروضًا} other {# مركز معروض}}",
+      "searchPlaceholder": "ابحث بالاسم أو ISIN أو الوسيط أو الحساب...",
+      "broker": "الوسيط",
+      "allBrokers": "كل الوسطاء",
+      "account": "الحساب",
+      "allAccounts": "كل الحسابات",
+      "accountAt": "{account} · {broker}",
+      "accountOf": "{account} ({owner})",
+      "noAccount": "حساب بلا اسم",
+      "noMatch": "لا توجد مراكز تطابق هذه المرشحات.",
+      "weight": "الوزن",
+      "expand": "إظهار الحسابات",
+      "collapse": "إخفاء الحسابات",
+      "details": "التفاصيل",
+      "accounts": "{count, plural, zero {# حساب} one {حساب واحد} two {حسابان} few {# حسابات} many {# حسابًا} other {# حساب}}",
+      "ofHolding": "{share} من المركز",
+      "partialProfitLoss": "(جزئي)",
+      "partialProfitLossHint": "الربح/الخسارة للمراكز ذات التكلفة المعروفة فقط",
+      "costSource": {
+        "broker": "من الوسيط",
+        "brokerFxEstimated": "الوسيط، بسعر صرف اليوم",
+        "trades": "متوسط الصفقات المزامنة",
+        "manual": "أدخلتها أنت",
+        "unknown": "غير معروف"
+      },
+      "drawer": {
+        "value": "القيمة عبر كل الحسابات",
+        "profitLoss": "غير محقق",
+        "profitLossPartial": "غير محقق، المراكز ذات التكلفة المعروفة",
+        "summary": "{quantity} وحدة في {count, plural, zero {# مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}}",
+        "positions": "المراكز حسب الحساب",
+        "quantity": "الكمية",
+        "cost": "أساس التكلفة",
+        "costSource": "مصدر التكلفة",
+        "lastSync": "آخر مزامنة",
+        "details": "تفاصيل الورقة المالية",
+        "ter": "TER",
+        "distribution": "تراكمي/توزيعي",
+        "family": "شركة الإدارة",
+        "sector": "القطاع",
+        "industry": "الصناعة",
+        "country": "البلد",
+        "metadataSource": "من Yahoo Finance، تُحدَّث أسبوعيًا.",
+        "activity": "النشاط الأخير",
+        "noActivity": "لا توجد معاملات على هذه الورقة المالية بعد.",
+        "activityHint": "آخر {count} معاملات؛ تعرضها علامة تبويب النشاط كلها."
+      }
     }
   },
   "realEstate": {

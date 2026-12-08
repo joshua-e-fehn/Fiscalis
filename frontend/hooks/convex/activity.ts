@@ -8,7 +8,7 @@
  * and keep the native amounts as they are.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import { datedAmountInDisplay } from "@/../services/finance/displayCurrency";
 import type {
@@ -96,14 +96,21 @@ export function useEquitiesActivity(
           })),
     [loaded, isLoading, rateOn, unitsPerEur, code],
   );
+  // A later page with older rows moves the rate history's start back,
+  // which re-reads the rates: keep the rows shown until they arrive rather
+  // than blanking the table (the reload reads as loading more)
+  const [shown, setShown] = useState<DisplayActivityRow[]>([]);
+  if (!isLoading && shown !== rows) setShown(rows);
+  else if (firstPageLoading && shown.length > 0) setShown([]);
+  const reloadingRates = isLoading && !firstPageLoading && shown.length > 0;
   const loadMore = result?.loadMore;
   const canLoadMore = result?.status === "CanLoadMore";
   return {
-    rows,
+    rows: reloadingRates ? shown : rows,
     currency: display.currency,
-    isLoading,
+    isLoading: isLoading && !reloadingRates,
     loadMore: canLoadMore && loadMore ? () => loadMore(ACTIVITY_PAGE_SIZE) : undefined,
-    isLoadingMore: result?.status === "LoadingMore",
+    isLoadingMore: result?.status === "LoadingMore" || reloadingRates,
   };
 }
 

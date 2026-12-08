@@ -489,6 +489,7 @@ function GroupRows({
             percent={group.profitLossPercent}
             currency={currency}
             partial={group.costCoverage === "partial"}
+            estimated={group.costFxEstimated}
           />
         </TableCell>
         <TableCell className="p-1" onClick={(e) => e.stopPropagation()}>
@@ -554,6 +555,7 @@ function GroupRows({
                 value={member.item.unrealizedPL ?? null}
                 percent={member.item.unrealizedPLPercent ?? null}
                 currency={currency}
+                estimated={member.item.costFxEstimated}
               />
             </TableCell>
             <TableCell className="p-1">
@@ -590,13 +592,17 @@ function ProfitLoss({
   percent,
   currency,
   partial = false,
+  estimated = false,
 }: {
   value: number | null;
   percent: number | null;
   currency: InvestmentCurrency;
   partial?: boolean;
+  /** Some cost is at today's exchange rate (costFxEstimated) */
+  estimated?: boolean;
 }) {
   const t = useTranslations("assets.subcategoryPage.holdings");
+  const tPositions = useTranslations("dashboard.positions");
   if (value === null || value === 0) {
     return <span className="text-muted-foreground">—</span>;
   }
@@ -618,6 +624,14 @@ function ProfitLoss({
       </span>
       {percent !== null && (
         <span className="text-xs">({formatPercent(percent, true)})</span>
+      )}
+      {estimated && (
+        <span
+          className="text-xs text-muted-foreground"
+          title={tPositions("costFxEstimatedHint")}
+        >
+          {tPositions("costFxEstimated")}
+        </span>
       )}
       {partial && (
         <span

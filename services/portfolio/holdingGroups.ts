@@ -110,6 +110,11 @@ export interface HoldingGroup<T> {
   profitLoss: number | null;
   profitLossPercent: number | null;
   costCoverage: CostCoverage;
+  /**
+   * A position counted in the P/L has its cost at today's exchange rate
+   * (costFxEstimated): the row's P/L is an estimate
+   */
+  costFxEstimated: boolean;
   /** Share of the positive total, 0..1; 0 when not worth anything positive */
   weight: number;
 }
@@ -269,6 +274,7 @@ function summarize<T>(key: string, members: HoldingMember<T>[]): HoldingGroup<T>
   let cost = 0;
   let profit = 0;
   let costed = 0;
+  let costFxEstimated = false;
   for (const { input } of members) {
     value += input.value;
     quantity += input.quantity;
@@ -276,6 +282,7 @@ function summarize<T>(key: string, members: HoldingMember<T>[]): HoldingGroup<T>
       profit += input.profitLoss;
       cost += input.costBasis ?? 0;
       costed++;
+      if (input.costFxEstimated) costFxEstimated = true;
     }
   }
   const profitLoss = costed > 0 ? profit : null;
@@ -293,6 +300,7 @@ function summarize<T>(key: string, members: HoldingMember<T>[]): HoldingGroup<T>
       profitLoss !== null && cost > 0 ? (profitLoss / cost) * 100 : null,
     costCoverage:
       costed === 0 ? "none" : costed === members.length ? "full" : "partial",
+    costFxEstimated,
     weight: 0,
   };
 }

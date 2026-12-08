@@ -142,6 +142,26 @@ describe("groupHoldings", () => {
   });
 });
 
+describe("cost estimated at today's rate", () => {
+  it("flags a row whose P/L counts a position with its cost at today's rate", () => {
+    const [row] = group([
+      pos({ id: "a", isin: IWDA, value: 100, costBasis: 80 }),
+      pos({ id: "b", isin: IWDA, value: 50, costBasis: 40, costFxEstimated: true }),
+    ]);
+    expect(row.costFxEstimated).toBe(true);
+    const [plain] = group([pos({ id: "a", isin: IWDA, value: 100, costBasis: 80 })]);
+    expect(plain.costFxEstimated).toBe(false);
+  });
+
+  it("ignores the flag on a position left out of the P/L", () => {
+    const [row] = group([
+      pos({ id: "a", isin: IWDA, value: 100, costBasis: 80 }),
+      pos({ id: "b", isin: IWDA, value: 40, costBasis: 40, profitLoss: null, costFxEstimated: true }),
+    ]);
+    expect(row.costFxEstimated).toBe(false);
+  });
+});
+
 describe("costSource", () => {
   it("says where each kind of cost comes from", () => {
     expect(costSource({ source: "brokerPosition", costBasis: 1 })).toBe("broker");

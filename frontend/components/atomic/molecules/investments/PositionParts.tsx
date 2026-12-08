@@ -32,6 +32,7 @@ import { valuationHoldingRef } from "@/hooks/convex/valuationOverrides";
 import type { PositionValuation } from "@/convex/portfolio";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { HoldingSource } from "@/../services/portfolio/aggregate";
+import { quantityText } from "@/../services/portfolio/quantity";
 
 // Position type returned from useUnifiedPositions
 export interface UnifiedPositionData {
@@ -172,26 +173,6 @@ export function formatQuantity(value: number | undefined | null): string {
   // If quantity is undefined, null, or 0, show dash
   if (value === undefined || value === null || value === 0) return "—";
   return isolateLtr(quantityText(value));
-}
-
-function quantityText(value: number): string {
-  if (value >= 1000000) {
-    return (value / 1000000).toFixed(2) + "M";
-  }
-  if (value >= 1000) {
-    return (value / 1000).toFixed(2) + "K";
-  }
-  if (value < 0.000001) {
-    return value.toExponential(2);
-  }
-  if (value < 1) {
-    return value.toFixed(6);
-  }
-  // For whole numbers, show without decimals
-  if (Number.isInteger(value)) {
-    return value.toString();
-  }
-  return value.toFixed(2);
 }
 
 /** The row menu's price items, for a holding that can take an override. */

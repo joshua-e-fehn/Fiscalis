@@ -88,7 +88,10 @@ import {
   formatPercent,
 } from "@/lib/utils/currency";
 import type { InvestmentCurrency } from "@/lib/types/investments";
-import type { CapitalAccountMetrics } from "@/../services/portfolio/privateEquity";
+import type {
+  CapitalAccountMetrics,
+  PublicMarketEquivalent,
+} from "@/../services/portfolio/privateEquity";
 import type { BenchmarkChoice } from "@/../services/portfolio/benchmark";
 import { CapitalAccountChart } from "./CapitalAccountChart";
 import { CapitalFlowDialog, type CapitalFlowDialogProps } from "./CapitalFlowDialog";
@@ -109,7 +112,7 @@ function canEdit(account: CapitalAccountView): boolean {
 
 export function CapitalAccountSection() {
   const t = useTranslations("assets.subcategoryPage.capital");
-  const { accounts, total, currency, benchmark, isLoading } = useCapitalAccounts();
+  const { accounts, total, totalPme, currency, benchmark, isLoading } = useCapitalAccounts();
   const [selectedId, setSelectedId] = useState<string>(ALL);
   const [dialog, setDialog] = useState<Omit<CapitalFlowDialogProps, "open" | "onOpenChange"> | null>(
     null,
@@ -117,6 +120,7 @@ export function CapitalAccountSection() {
 
   const selected = accounts.find((a) => a.assetId === selectedId) ?? null;
   const metrics = selected ? selected.metrics : total;
+  const pme = selected ? selected.pme : totalPme;
 
   if (!isLoading && accounts.length === 0) {
     return (
@@ -164,6 +168,7 @@ export function CapitalAccountSection() {
 
       <CapitalKpis
         metrics={metrics}
+        pme={pme}
         currency={currency}
         benchmark={benchmark}
         isLoading={isLoading}
@@ -257,11 +262,13 @@ function useMultiple() {
 
 function CapitalKpis({
   metrics,
+  pme,
   currency,
   benchmark,
   isLoading,
 }: {
   metrics: CapitalAccountMetrics | null;
+  pme: PublicMarketEquivalent | null;
   currency: InvestmentCurrency;
   benchmark: BenchmarkChoice;
   isLoading: boolean;
@@ -272,7 +279,6 @@ function CapitalKpis({
   const money = (value: number) => formatCurrency(value, currency);
   const m = metrics;
   const noPaidIn = t("kpis.noPaidIn");
-  const pme = m?.pme ?? null;
   const percent = (value: number) => formatPercent(value * 100, true, 1, 1);
 
   const cards: {

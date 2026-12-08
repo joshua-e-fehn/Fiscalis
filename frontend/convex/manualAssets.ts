@@ -41,11 +41,13 @@ import {
 } from "../../services/portfolio/manualAssets";
 import {
   CAPITAL_FLOW_MAX,
+  capitalAccountAtDatedRates,
   normalizeCapitalFlow,
   sortCapitalFlows,
   supportsCapitalAccount,
   validateCapitalFlow,
   type CapitalAccountFlow,
+  type CapitalAccountInput,
   type CapitalFlow,
 } from "../../services/portfolio/privateEquity";
 
@@ -290,6 +292,12 @@ export interface CapitalAccountRow {
     commitment: number | null;
     costBasis: number | null;
   };
+  /**
+   * `account` in EUR, each amount at its own date's rate
+   * (capitalAccountAtDatedRates): what the PME compares with the EUR
+   * benchmark closes (ENG-379). Null when an amount has no rate.
+   */
+  accountEur: CapitalAccountInput | null;
   /** The flows as recorded, each with its amount in the asset's currency */
   flows: (NonNullable<Doc<"manualAssets">["capitalFlows"]>[number] & {
     amountInAssetCurrency: number | null;
@@ -329,7 +337,14 @@ export async function capitalAccountsView(
         { date: f.date, currency: a.currency },
       ]),
   );
-  const toBaseOn = await loadToBaseOn(ctx, foreign);
+  // The asset's currency on every date of its account, for accountEur
+  const dated = assets.flatMap((a) =>
+    [...(a.capitalFlows ?? []), ...a.valuations].map((x) => ({
+      date: x.date,
+      currency: a.currency,
+    })),
+  );
+  const toBaseOn = await loadToBaseOn(ctx, [...foreign, ...dated]);
 
   const rows = assets.map((asset): CapitalAccountRow => {
     const toEur = toBase(1, asset.currency, rates);
@@ -344,22 +359,26 @@ export async function capitalAccountsView(
         amountInAssetCurrency: base !== null && unit ? base / unit : null,
       };
     });
+    const account = {
+      valuations: asset.valuations,
+      flows: flows.flatMap((f) =>
+        f.amountInAssetCurrency === null
+          ? []
+          : [{ date: f.date, type: f.type, amount: f.amountInAssetCurrency }],
+      ),
+      commitment: asset.commitment ?? null,
+      costBasis: asset.costBasis ?? null,
+    };
     return {
       assetId: asset._id,
       userId: asset.userId,
       name: asset.name,
       currency: asset.currency,
       eurPerUnit: toEur.ok ? toEur.value : null,
-      account: {
-        valuations: asset.valuations,
-        flows: flows.flatMap((f) =>
-          f.amountInAssetCurrency === null
-            ? []
-            : [{ date: f.date, type: f.type, amount: f.amountInAssetCurrency }],
-        ),
-        commitment: asset.commitment ?? null,
-        costBasis: asset.costBasis ?? null,
-      },
+      account,
+      accountEur: capitalAccountAtDatedRates(account, (amount, date) =>
+        toBaseOn(amount, asset.currency, date),
+      ),
       flows,
       unconvertedFlows: flows.filter((f) => f.amountInAssetCurrency === null).length,
     };

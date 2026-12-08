@@ -225,6 +225,36 @@ describe("getCapitalAccounts", () => {
     expect(usd.amountInAssetCurrency).toBeCloseTo(1000, 6);
   });
 
+  it("gives the account in EUR at each date's rate for the PME", async () => {
+    const t = newTest();
+    const owner = t.withIdentity({ subject: OWNER });
+    await t.run(async (ctx) => {
+      for (const [date, unitsPerEur] of [
+        ["2024-01-01", 1],
+        ["2025-01-01", 1.25],
+      ] as const) {
+        await ctx.db.insert("fxRates", { currency: "USD", date, unitsPerEur, fetchedAt: NOW });
+      }
+      await ctx.db.insert("manualAssets", {
+        userId: OWNER,
+        category: "equities",
+        subcategory: "private",
+        name: "US Fund",
+        currency: "USD",
+        valuations: [{ date: "2025-01-01", value: 100 }],
+        capitalFlows: [{ id: "c1", date: "2024-01-01", type: "call", amount: 100 }],
+        createdAt: NOW,
+        updatedAt: NOW,
+      });
+    });
+
+    const [row] = await owner.query(api.manualAssets.getCapitalAccounts, {});
+    // The fund's own figures stay in USD; the EUR view moves with the rate
+    expect(row.account.flows[0].amount).toBe(100);
+    expect(row.accountEur!.flows[0].amount).toBeCloseTo(100, 6);
+    expect(row.accountEur!.valuations[0].value).toBeCloseTo(80, 6);
+  });
+
   it("serves nothing to a signed-out caller", async () => {
     const t = await seeded();
     expect(await t.query(api.manualAssets.getCapitalAccounts, {})).toEqual([]);

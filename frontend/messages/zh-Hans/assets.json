@@ -34,37 +34,13 @@
     },
     "emptyBroker": "连接券商即可在此查看这些持仓。",
     "emptyManual": "添加资产即可在这里追踪。它会按最新估值计入你的净资产。",
-    "activity": {
-      "summary": {
-        "bought": "买入",
-        "sold": "卖出",
-        "dividends": "股息",
-        "fees": "费用",
-        "count": "{count, plural, other {# 笔交易}}",
-        "countWithLeftOut": "{count, plural, other {# 笔交易}} · {leftOut} 笔无汇率",
-        "feesNote": "费用记录及交易中收取的费用"
-      },
-      "types": {
-        "buy": "买入",
-        "sell": "卖出",
-        "dividend": "股息",
-        "fee": "费用",
-        "interest": "利息",
-        "transfer": "转账",
-        "other": "其他"
-      },
-      "allTypes": "全部类型",
-      "noMatch": "没有符合搜索条件的动态。",
-      "dateUnknown": "日期未知",
-      "searchTransactions": "按名称、代码或 ISIN 搜索",
-      "searchValuations": "按资产名称搜索",
-      "emptyTransactions": "暂无交易。已连接券商、Bitpanda 和已导入银行证券账户的买卖、股息与费用同步后将显示在这里。",
-      "emptyValuations": "暂无估值。添加资产或记录新的估值，即可在此建立其历史。",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "该日期无汇率",
-      "fee": "费用 {amount}",
-      "valuation": "估值",
-      "firstValuation": "首次估值"
+    "insights": {
+      "label": "提示",
+      "missingCostBasis": "{count, plural, other {# 个持仓}}没有成本价，因此盈亏只覆盖了价值的 {coverage, number, percent}。",
+      "missingCostBasisAll": "{count, plural, other {这 # 个持仓}}的成本价未知，因此暂无盈亏可显示。",
+      "stalePrice": "{count, plural, other {# 个持仓}}的价格已有 {days, plural, other {# 天}}未更新。请检查连接。",
+      "staleValuation": "{count, plural, other {# 项估值}}已超过 {months, plural, other {# 个月}}。请添加最新估值。",
+      "concentration": "{name} 占该子类别的 {share, number, percent}。"
     },
     "concentration": {
       "tab": "集中度",
@@ -105,6 +81,38 @@
       "put": "看跌",
       "long": "多头",
       "short": "空头"
+    },
+    "activity": {
+      "summary": {
+        "bought": "买入",
+        "sold": "卖出",
+        "dividends": "股息",
+        "fees": "费用",
+        "count": "{count, plural, other {# 笔交易}}",
+        "countWithLeftOut": "{count, plural, other {# 笔交易}} · {leftOut} 笔无汇率",
+        "feesNote": "费用记录及交易中收取的费用"
+      },
+      "types": {
+        "buy": "买入",
+        "sell": "卖出",
+        "dividend": "股息",
+        "fee": "费用",
+        "interest": "利息",
+        "transfer": "转账",
+        "other": "其他"
+      },
+      "allTypes": "全部类型",
+      "noMatch": "没有符合搜索条件的动态。",
+      "dateUnknown": "日期未知",
+      "searchTransactions": "按名称、代码或 ISIN 搜索",
+      "searchValuations": "按资产名称搜索",
+      "emptyTransactions": "暂无交易。已连接券商、Bitpanda 和已导入银行证券账户的买卖、股息与费用同步后将显示在这里。",
+      "emptyValuations": "暂无估值。添加资产或记录新的估值，即可在此建立其历史。",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "该日期无汇率",
+      "fee": "费用 {amount}",
+      "valuation": "估值",
+      "firstValuation": "首次估值"
     }
   },
   "realEstate": {

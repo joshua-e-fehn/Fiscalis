@@ -34,37 +34,13 @@
     },
     "emptyBroker": "Connect a broker to see these holdings here.",
     "emptyManual": "Add an asset to track it here. It counts in your net worth at its latest valuation.",
-    "activity": {
-      "summary": {
-        "bought": "Bought",
-        "sold": "Sold",
-        "dividends": "Dividends",
-        "fees": "Fees",
-        "count": "{count, plural, one {# transaction} other {# transactions}}",
-        "countWithLeftOut": "{count, plural, one {# transaction} other {# transactions}} · {leftOut} without a rate",
-        "feesNote": "Fee rows and fees charged on trades"
-      },
-      "types": {
-        "buy": "Buy",
-        "sell": "Sell",
-        "dividend": "Dividend",
-        "fee": "Fee",
-        "interest": "Interest",
-        "transfer": "Transfer",
-        "other": "Other"
-      },
-      "allTypes": "All types",
-      "noMatch": "No activity matches your search.",
-      "dateUnknown": "Date unknown",
-      "searchTransactions": "Search by name, symbol or ISIN",
-      "searchValuations": "Search by asset name",
-      "emptyTransactions": "No transactions yet. Trades, dividends and fees from your connected brokers, Bitpanda and imported bank depots appear here once synced.",
-      "emptyValuations": "No valuations yet. Add an asset or record a new valuation to build its history here.",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "No exchange rate for this date",
-      "fee": "Fee {amount}",
-      "valuation": "Valuation",
-      "firstValuation": "First valuation"
+    "insights": {
+      "label": "Insights",
+      "missingCostBasis": "{count, plural, one {# position has} other {# positions have}} no cost basis, so the profit/loss covers only {coverage, number, percent} of the value.",
+      "missingCostBasisAll": "No cost basis is known for {count, plural, one {this position} other {these # positions}}, so there is no profit/loss to show yet.",
+      "stalePrice": "The price of {count, plural, one {# position} other {# positions}} has not updated for {days, plural, one {# day} other {# days}}. Check the connection.",
+      "staleValuation": "{count, plural, one {# valuation is} other {# valuations are}} older than {months, plural, one {# month} other {# months}}. Add a current valuation.",
+      "concentration": "{name} makes up {share, number, percent} of this subcategory."
     },
     "concentration": {
       "tab": "Concentration",
@@ -105,6 +81,38 @@
       "put": "Put",
       "long": "Long",
       "short": "Short"
+    },
+    "activity": {
+      "summary": {
+        "bought": "Bought",
+        "sold": "Sold",
+        "dividends": "Dividends",
+        "fees": "Fees",
+        "count": "{count, plural, one {# transaction} other {# transactions}}",
+        "countWithLeftOut": "{count, plural, one {# transaction} other {# transactions}} · {leftOut} without a rate",
+        "feesNote": "Fee rows and fees charged on trades"
+      },
+      "types": {
+        "buy": "Buy",
+        "sell": "Sell",
+        "dividend": "Dividend",
+        "fee": "Fee",
+        "interest": "Interest",
+        "transfer": "Transfer",
+        "other": "Other"
+      },
+      "allTypes": "All types",
+      "noMatch": "No activity matches your search.",
+      "dateUnknown": "Date unknown",
+      "searchTransactions": "Search by name, symbol or ISIN",
+      "searchValuations": "Search by asset name",
+      "emptyTransactions": "No transactions yet. Trades, dividends and fees from your connected brokers, Bitpanda and imported bank depots appear here once synced.",
+      "emptyValuations": "No valuations yet. Add an asset or record a new valuation to build its history here.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "No exchange rate for this date",
+      "fee": "Fee {amount}",
+      "valuation": "Valuation",
+      "firstValuation": "First valuation"
     }
   },
   "realEstate": {

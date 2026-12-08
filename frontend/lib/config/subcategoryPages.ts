@@ -12,6 +12,7 @@
 
 import type { KPICardConfig } from "@/components/atomic/molecules/investments";
 import type { PositionCategory } from "@/hooks/convex/workspace";
+import type { InsightRuleId } from "@/../services/portfolio/insights";
 import type {
   InvestmentCategory,
   SubcategoryByCategory,
@@ -67,6 +68,12 @@ export interface SubcategoryPageConfig<
   allocationBy: AllocationDimension;
   entry: SubcategoryEntry;
   activity: SubcategoryActivitySource;
+  /**
+   * The insight rules (services/portfolio/insights.ts) whose cards the
+   * Overview shows between the KPIs and the charts, in this order after
+   * the warnings; none, or none that fires, shows no row
+   */
+  insights: readonly InsightRuleId[];
 }
 
 /**
@@ -89,6 +96,24 @@ const SYNCED_TABS_WITH_ANALYSIS = [
   "analysis",
 ] as const;
 
+/**
+ * Synced positions: partial P/L, prices that stopped updating, a manual
+ * price override gone old, and one position dominating.
+ */
+const SYNCED_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  "missing-cost-basis",
+  "stale-price",
+  "stale-valuation",
+  "concentration",
+];
+
+/** Manual assets carry no synced price, only the user's valuations. */
+const MANUAL_INSIGHTS: SubcategoryPageConfig["insights"] = [
+  "missing-cost-basis",
+  "stale-valuation",
+  "concentration",
+];
+
 /** The equities subcategory pages, one per slug. */
 export const equitiesSubcategoryPages: {
   [S in SubcategoryByCategory["equities"]]: SubcategoryPageConfig<"equities"> & {
@@ -104,6 +129,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: "position",
     entry: "broker",
     activity: "transactions",
+    insights: SYNCED_INSIGHTS,
   },
   etfs: {
     category: "equities",
@@ -113,6 +139,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: "position",
     entry: "broker",
     activity: "transactions",
+    insights: SYNCED_INSIGHTS,
   },
   funds: {
     category: "equities",
@@ -122,6 +149,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: "position",
     entry: "broker",
     activity: "transactions",
+    insights: SYNCED_INSIGHTS,
   },
   options: {
     category: "equities",
@@ -132,6 +160,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: "position",
     entry: "broker",
     activity: "transactions",
+    insights: SYNCED_INSIGHTS,
   },
   private: {
     category: "equities",
@@ -141,6 +170,7 @@ export const equitiesSubcategoryPages: {
     allocationBy: "position",
     entry: "manual",
     activity: "valuations",
+    insights: MANUAL_INSIGHTS,
   },
 };
 

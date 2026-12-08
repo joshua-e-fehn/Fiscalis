@@ -34,37 +34,13 @@
     },
     "emptyBroker": "اربط وسيطًا لترى هذه المقتنيات هنا.",
     "emptyManual": "أضف أصلًا لتتبّعه هنا. يُحتسب في صافي ثروتك بأحدث تقييم له.",
-    "activity": {
-      "summary": {
-        "bought": "المشتريات",
-        "sold": "المبيعات",
-        "dividends": "توزيعات الأرباح",
-        "fees": "الرسوم",
-        "count": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}}",
-        "countWithLeftOut": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}} · {leftOut} بلا سعر صرف",
-        "feesNote": "قيود الرسوم والرسوم المحصلة على الصفقات"
-      },
-      "types": {
-        "buy": "شراء",
-        "sell": "بيع",
-        "dividend": "توزيع أرباح",
-        "fee": "رسوم",
-        "interest": "فائدة",
-        "transfer": "تحويل",
-        "other": "أخرى"
-      },
-      "allTypes": "كل الأنواع",
-      "noMatch": "لا يوجد نشاط يطابق بحثك.",
-      "dateUnknown": "التاريخ غير معروف",
-      "searchTransactions": "ابحث بالاسم أو الرمز أو ISIN",
-      "searchValuations": "ابحث باسم الأصل",
-      "emptyTransactions": "لا توجد معاملات بعد. ستظهر هنا عمليات الشراء والبيع وتوزيعات الأرباح والرسوم من الوسطاء المتصلين وBitpanda والحسابات المصرفية المستوردة بعد المزامنة.",
-      "emptyValuations": "لا توجد تقييمات بعد. أضف أصلًا أو سجّل تقييمًا جديدًا لبناء سجله هنا.",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "لا يوجد سعر صرف لهذا التاريخ",
-      "fee": "رسوم {amount}",
-      "valuation": "تقييم",
-      "firstValuation": "أول تقييم"
+    "insights": {
+      "label": "ملاحظات",
+      "missingCostBasis": "{count, plural, zero {لا مراكز} one {مركز واحد} two {مركزان} few {# مراكز} many {# مركزًا} other {# مركز}} بلا تكلفة شراء، لذا يغطي الربح/الخسارة {coverage, number, percent} فقط من القيمة.",
+      "missingCostBasisAll": "تكلفة شراء {count, plural, zero {هذه المراكز} one {هذا المركز} two {هذين المركزين} few {هذه المراكز الـ#} many {هذه المراكز الـ#} other {هذه المراكز الـ#}} غير معروفة، لذا لا يوجد ربح/خسارة لعرضه بعد.",
+      "stalePrice": "لم يُحدَّث سعر {count, plural, zero {أي مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}} منذ {days, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}. تحقّق من الاتصال.",
+      "staleValuation": "{count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}} أقدم من {months, plural, zero {شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}. أضف تقييمًا حديثًا.",
+      "concentration": "يشكّل {name} نسبة {share, number, percent} من هذه الفئة الفرعية."
     },
     "concentration": {
       "tab": "التركّز",
@@ -105,6 +81,38 @@
       "put": "بيع (Put)",
       "long": "شراء",
       "short": "بيع"
+    },
+    "activity": {
+      "summary": {
+        "bought": "المشتريات",
+        "sold": "المبيعات",
+        "dividends": "توزيعات الأرباح",
+        "fees": "الرسوم",
+        "count": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}}",
+        "countWithLeftOut": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}} · {leftOut} بلا سعر صرف",
+        "feesNote": "قيود الرسوم والرسوم المحصلة على الصفقات"
+      },
+      "types": {
+        "buy": "شراء",
+        "sell": "بيع",
+        "dividend": "توزيع أرباح",
+        "fee": "رسوم",
+        "interest": "فائدة",
+        "transfer": "تحويل",
+        "other": "أخرى"
+      },
+      "allTypes": "كل الأنواع",
+      "noMatch": "لا يوجد نشاط يطابق بحثك.",
+      "dateUnknown": "التاريخ غير معروف",
+      "searchTransactions": "ابحث بالاسم أو الرمز أو ISIN",
+      "searchValuations": "ابحث باسم الأصل",
+      "emptyTransactions": "لا توجد معاملات بعد. ستظهر هنا عمليات الشراء والبيع وتوزيعات الأرباح والرسوم من الوسطاء المتصلين وBitpanda والحسابات المصرفية المستوردة بعد المزامنة.",
+      "emptyValuations": "لا توجد تقييمات بعد. أضف أصلًا أو سجّل تقييمًا جديدًا لبناء سجله هنا.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "لا يوجد سعر صرف لهذا التاريخ",
+      "fee": "رسوم {amount}",
+      "valuation": "تقييم",
+      "firstValuation": "أول تقييم"
     }
   },
   "realEstate": {

@@ -34,37 +34,13 @@
     },
     "emptyBroker": "Connectez un courtier pour voir ces positions ici.",
     "emptyManual": "Ajoute un actif pour le suivre ici. Il compte dans ton patrimoine net à sa dernière valorisation.",
-    "activity": {
-      "summary": {
-        "bought": "Achats",
-        "sold": "Ventes",
-        "dividends": "Dividendes",
-        "fees": "Frais",
-        "count": "{count, plural, one {# transaction} other {# transactions}}",
-        "countWithLeftOut": "{count, plural, one {# transaction} other {# transactions}} · {leftOut} sans taux de change",
-        "feesNote": "Lignes de frais et frais prélevés sur les ordres"
-      },
-      "types": {
-        "buy": "Achat",
-        "sell": "Vente",
-        "dividend": "Dividende",
-        "fee": "Frais",
-        "interest": "Intérêts",
-        "transfer": "Transfert",
-        "other": "Autre"
-      },
-      "allTypes": "Tous les types",
-      "noMatch": "Aucune activité ne correspond à ta recherche.",
-      "dateUnknown": "Date inconnue",
-      "searchTransactions": "Rechercher par nom, symbole ou ISIN",
-      "searchValuations": "Rechercher par nom de l’actif",
-      "emptyTransactions": "Aucune transaction pour l’instant. Les achats, dividendes et frais de tes courtiers connectés, de Bitpanda et des dépôts bancaires importés apparaîtront ici après synchronisation.",
-      "emptyValuations": "Aucune valorisation pour l’instant. Ajoute un actif ou enregistre une nouvelle valorisation pour construire ici son historique.",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "Aucun taux de change pour cette date",
-      "fee": "Frais {amount}",
-      "valuation": "Valorisation",
-      "firstValuation": "Première valorisation"
+    "insights": {
+      "label": "Points d’attention",
+      "missingCostBasis": "{count, plural, one {# position n’a pas} other {# positions n’ont pas}} de prix de revient, donc le gain/la perte ne couvre que {coverage, number, percent} de la valeur.",
+      "missingCostBasisAll": "Aucun prix de revient n’est connu pour {count, plural, one {cette position} other {ces # positions}}, donc il n’y a pas encore de gain/perte à afficher.",
+      "stalePrice": "Le cours de {count, plural, one {# position} other {# positions}} n’a pas été mis à jour depuis {days, plural, one {# jour} other {# jours}}. Vérifie la connexion.",
+      "staleValuation": "{count, plural, one {# valorisation date} other {# valorisations datent}} de plus de {months, plural, one {# mois} other {# mois}}. Ajoute une valorisation à jour.",
+      "concentration": "{name} représente {share, number, percent} de cette sous-catégorie."
     },
     "concentration": {
       "tab": "Concentration",
@@ -105,6 +81,38 @@
       "put": "Put",
       "long": "Acheteuse",
       "short": "Vendeuse"
+    },
+    "activity": {
+      "summary": {
+        "bought": "Achats",
+        "sold": "Ventes",
+        "dividends": "Dividendes",
+        "fees": "Frais",
+        "count": "{count, plural, one {# transaction} other {# transactions}}",
+        "countWithLeftOut": "{count, plural, one {# transaction} other {# transactions}} · {leftOut} sans taux de change",
+        "feesNote": "Lignes de frais et frais prélevés sur les ordres"
+      },
+      "types": {
+        "buy": "Achat",
+        "sell": "Vente",
+        "dividend": "Dividende",
+        "fee": "Frais",
+        "interest": "Intérêts",
+        "transfer": "Transfert",
+        "other": "Autre"
+      },
+      "allTypes": "Tous les types",
+      "noMatch": "Aucune activité ne correspond à ta recherche.",
+      "dateUnknown": "Date inconnue",
+      "searchTransactions": "Rechercher par nom, symbole ou ISIN",
+      "searchValuations": "Rechercher par nom de l’actif",
+      "emptyTransactions": "Aucune transaction pour l’instant. Les achats, dividendes et frais de tes courtiers connectés, de Bitpanda et des dépôts bancaires importés apparaîtront ici après synchronisation.",
+      "emptyValuations": "Aucune valorisation pour l’instant. Ajoute un actif ou enregistre une nouvelle valorisation pour construire ici son historique.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Aucun taux de change pour cette date",
+      "fee": "Frais {amount}",
+      "valuation": "Valorisation",
+      "firstValuation": "Première valorisation"
     }
   },
   "realEstate": {

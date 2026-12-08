@@ -157,6 +157,13 @@ export interface UnifiedPosition {
    */
   costFxEstimated?: boolean;
   lastSyncAt: number;
+  /**
+   * When a provider last priced it (ms; NormalizedHolding.pricedAt): a
+   * Bitpanda price's own time, else the sync. Absent for the user's own
+   * records (manual assets, valuation overrides, loans) and holdings never
+   * priced, so the age of a synced price can be told apart (ENG-372).
+   */
+  pricedAt?: number;
   metadata?: Record<string, unknown>;
   /**
    * Set when the user can change the category (bank accounts, broker
@@ -262,6 +269,7 @@ export async function unifiedPositionsView(
       costBasis: isLiability ? undefined : (h.costBase ?? undefined),
       unrealizedPL: pl?.profitLoss ?? undefined,
       unrealizedPLPercent: pl?.profitLossPercent ?? undefined,
+      ...(h.pricedAt !== null ? { pricedAt: h.pricedAt } : {}),
     };
     // The native amount takes the sign of the EUR value: an overridden
     // positive liability position shows negative, a credit balance (a

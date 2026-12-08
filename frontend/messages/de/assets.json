@@ -34,13 +34,120 @@
     },
     "emptyBroker": "Verbinde einen Broker, um diese Bestände hier zu sehen.",
     "emptyManual": "Füge einen Vermögenswert hinzu, um ihn hier zu verfolgen. Er zählt mit seiner letzten Bewertung zu deinem Nettovermögen.",
-    "insights": {
-      "label": "Hinweise",
-      "missingCostBasis": "{count, plural, one {# Position hat} other {# Positionen haben}} keinen Einstandswert, daher deckt der Gewinn/Verlust nur {coverage, number, percent} des Werts ab.",
-      "missingCostBasisAll": "Für {count, plural, one {diese Position} other {diese # Positionen}} ist kein Einstandswert bekannt, daher gibt es noch keinen Gewinn/Verlust.",
-      "stalePrice": "Der Kurs von {count, plural, one {# Position} other {# Positionen}} wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht aktualisiert. Prüfe die Verbindung.",
-      "staleValuation": "{count, plural, one {# Bewertung ist} other {# Bewertungen sind}} älter als {months, plural, one {# Monat} other {# Monate}}. Füge eine aktuelle Bewertung hinzu.",
-      "concentration": "{name} macht {share, number, percent} dieser Unterkategorie aus."
+    "capital": {
+      "tab": "Kapital",
+      "empty": "Füge eine Private-Equity-Beteiligung hinzu, um hier ihr Kapitalkonto zu sehen: Einzahlungen, Ausschüttungen, TVPI, DPI, IRR und J-Kurve.",
+      "investment": "Beteiligung",
+      "allInvestments": "Alle Beteiligungen",
+      "addFlow": "Abruf oder Ausschüttung hinzufügen",
+      "costBasisFallback": "Keine Kapitalabrufe erfasst: Als Einzahlung gilt der Kaufpreis, datiert auf die erste Bewertung. Erfasse die Abrufe für genaue Multiples und IRR.",
+      "costBasisFallbackTotal": "Für einige Beteiligungen sind keine Kapitalabrufe erfasst: Ihr Kaufpreis zählt als Einzahlung.",
+      "unpricedLeftOut": "Beteiligungen in einer Währung ohne Wechselkurs sind in der Summe nicht enthalten.",
+      "unconvertedFlows": "{count, plural, one {# Zahlung hat keinen Wechselkurs zu ihrem Datum und bleibt unberücksichtigt.} other {# Zahlungen haben keinen Wechselkurs zu ihrem Datum und bleiben unberücksichtigt.}}",
+      "stale": "Veraltete Bewertung",
+      "staleHint": "Die letzte Bewertung ist vom {date}, also älter als 12 Monate.",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "Netto-IRR",
+        "paidIn": "Eingezahlt",
+        "tvpiCaption": "Gesamtwert {value}",
+        "dpiCaption": "Ausgeschüttet {value}",
+        "rvpiCaption": "Nettoinventarwert {value}",
+        "irrCaption": "Pro Jahr, mit der letzten Bewertung",
+        "paidInOfCommitment": "von {commitment} zugesagt, {unfunded} offen",
+        "noCommitment": "Keine Zusage erfasst",
+        "noPaidIn": "Noch kein eingezahltes Kapital"
+      },
+      "investments": "Beteiligungen",
+      "columns": {
+        "name": "Name",
+        "paidIn": "Eingezahlt",
+        "distributed": "Ausgeschüttet",
+        "nav": "NAV"
+      },
+      "fromCostBasis": "Aus Kaufpreis",
+      "flows": "Abrufe und Ausschüttungen",
+      "noFlows": "Noch keine Abrufe oder Ausschüttungen erfasst.",
+      "flowsHint": "Abrufe sind deine Einzahlungen in den Fonds, Ausschüttungen seine Rückzahlungen. Der Nettoinventarwert kommt aus den Bewertungen.",
+      "flowActions": "Aktionen für die Zahlung",
+      "flowDeleted": "Zahlung gelöscht",
+      "noRate": "Kein Wechselkurs",
+      "deleteFlow": {
+        "title": "Diese Zahlung löschen?",
+        "description": "Sie zählt dann nicht mehr zu Einzahlungen, Ausschüttungen, Multiples oder IRR. Das lässt sich nicht rückgängig machen."
+      },
+      "flowTypes": {
+        "call": "Kapitalabruf",
+        "distribution": "Ausschüttung"
+      },
+      "commitment": "Kapitalzusage",
+      "commitmentHint": "Was du einzuzahlen zugesagt hast. Abrufe und Ausschüttungen erfasst du im Tab Kapital.",
+      "flowDialog": {
+        "addTitle": "Zahlung zu {name} hinzufügen",
+        "editTitle": "Zahlung von {name} bearbeiten",
+        "description": "Ein Kapitalabruf, den du eingezahlt hast, oder eine erhaltene Ausschüttung, wie auf der Fondsabrechnung.",
+        "type": "Art",
+        "callHint": "Geld, das du in den Fonds eingezahlt hast.",
+        "distributionHint": "Geld, das der Fonds an dich ausgeschüttet hat.",
+        "date": "Datum",
+        "currency": "Währung",
+        "amount": "Betrag",
+        "saved": "Zahlung von {name} gespeichert"
+      },
+      "chart": {
+        "title": "Kapital im Zeitverlauf",
+        "views": {
+          "jCurve": "J-Kurve",
+          "valuations": "Bewertungen"
+        },
+        "empty": "Noch keine Zahlungen oder Bewertungen.",
+        "tooltipRow": "{series}: {amount}",
+        "series": {
+          "netCashFlow": "Netto-Cashflow",
+          "netValue": "Netto-Cashflow + NAV",
+          "nav": "Nettoinventarwert",
+          "paidIn": "Eingezahlt"
+        },
+        "hints": {
+          "jCurve": "Ausschüttungen minus Abrufe: Die Kurve fällt, solange Kapital abgerufen wird, und steigt mit den Rückflüssen.",
+          "valuations": "Der Nettoinventarwert jeder Bewertung im Vergleich zum eingezahlten Kapital."
+        }
+      }
+    },
+    "activity": {
+      "summary": {
+        "bought": "Gekauft",
+        "sold": "Verkauft",
+        "dividends": "Dividenden",
+        "fees": "Gebühren",
+        "count": "{count, plural, one {# Transaktion} other {# Transaktionen}}",
+        "countWithLeftOut": "{count, plural, one {# Transaktion} other {# Transaktionen}} · {leftOut} ohne Kurs",
+        "feesNote": "Gebührenbuchungen und Gebühren auf Trades"
+      },
+      "types": {
+        "buy": "Kauf",
+        "sell": "Verkauf",
+        "dividend": "Dividende",
+        "fee": "Gebühr",
+        "interest": "Zinsen",
+        "transfer": "Übertrag",
+        "other": "Sonstiges"
+      },
+      "allTypes": "Alle Arten",
+      "noMatch": "Keine Aktivität passt zu deiner Suche.",
+      "dateUnknown": "Datum unbekannt",
+      "searchTransactions": "Nach Name, Symbol oder ISIN suchen",
+      "searchValuations": "Nach Name des Vermögenswerts suchen",
+      "emptyTransactions": "Noch keine Transaktionen. Käufe, Dividenden und Gebühren deiner verbundenen Broker, von Bitpanda und aus importierten Bankdepots erscheinen hier nach der Synchronisierung.",
+      "emptyValuations": "Noch keine Bewertungen. Füge einen Vermögenswert hinzu oder erfasse eine neue Bewertung, um hier seinen Verlauf aufzubauen.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "Kein Wechselkurs für dieses Datum",
+      "fee": "Gebühr {amount}",
+      "valuation": "Bewertung",
+      "firstValuation": "Erste Bewertung"
     },
     "concentration": {
       "tab": "Konzentration",
@@ -82,37 +189,13 @@
       "long": "Long",
       "short": "Short"
     },
-    "activity": {
-      "summary": {
-        "bought": "Gekauft",
-        "sold": "Verkauft",
-        "dividends": "Dividenden",
-        "fees": "Gebühren",
-        "count": "{count, plural, one {# Transaktion} other {# Transaktionen}}",
-        "countWithLeftOut": "{count, plural, one {# Transaktion} other {# Transaktionen}} · {leftOut} ohne Kurs",
-        "feesNote": "Gebührenbuchungen und Gebühren auf Trades"
-      },
-      "types": {
-        "buy": "Kauf",
-        "sell": "Verkauf",
-        "dividend": "Dividende",
-        "fee": "Gebühr",
-        "interest": "Zinsen",
-        "transfer": "Übertrag",
-        "other": "Sonstiges"
-      },
-      "allTypes": "Alle Arten",
-      "noMatch": "Keine Aktivität passt zu deiner Suche.",
-      "dateUnknown": "Datum unbekannt",
-      "searchTransactions": "Nach Name, Symbol oder ISIN suchen",
-      "searchValuations": "Nach Name des Vermögenswerts suchen",
-      "emptyTransactions": "Noch keine Transaktionen. Käufe, Dividenden und Gebühren deiner verbundenen Broker, von Bitpanda und aus importierten Bankdepots erscheinen hier nach der Synchronisierung.",
-      "emptyValuations": "Noch keine Bewertungen. Füge einen Vermögenswert hinzu oder erfasse eine neue Bewertung, um hier seinen Verlauf aufzubauen.",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "Kein Wechselkurs für dieses Datum",
-      "fee": "Gebühr {amount}",
-      "valuation": "Bewertung",
-      "firstValuation": "Erste Bewertung"
+    "insights": {
+      "label": "Hinweise",
+      "missingCostBasis": "{count, plural, one {# Position hat} other {# Positionen haben}} keinen Einstandswert, daher deckt der Gewinn/Verlust nur {coverage, number, percent} des Werts ab.",
+      "missingCostBasisAll": "Für {count, plural, one {diese Position} other {diese # Positionen}} ist kein Einstandswert bekannt, daher gibt es noch keinen Gewinn/Verlust.",
+      "stalePrice": "Der Kurs von {count, plural, one {# Position} other {# Positionen}} wurde seit {days, plural, one {# Tag} other {# Tagen}} nicht aktualisiert. Prüfe die Verbindung.",
+      "staleValuation": "{count, plural, one {# Bewertung ist} other {# Bewertungen sind}} älter als {months, plural, one {# Monat} other {# Monate}}. Füge eine aktuelle Bewertung hinzu.",
+      "concentration": "{name} macht {share, number, percent} dieser Unterkategorie aus."
     }
   },
   "realEstate": {

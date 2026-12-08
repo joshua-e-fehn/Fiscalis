@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   CalendarClock,
   History,
+  Landmark,
   LayoutDashboard,
   Link2,
   PieChart,
@@ -42,6 +43,7 @@ import {
 import { useSubcategorySummary } from "@/hooks/convex/subcategorySummary";
 import { isManualAssetCategory } from "@/../services/portfolio/manualAssets";
 import {
+  SubcategoryCapitalTab,
   SubcategoryHoldingsTab,
   SubcategoryOverviewTab,
   type SubcategoryTabProps,
@@ -70,6 +72,7 @@ const TABS: Record<Exclude<SubcategoryTabId, "analysis">, TabView> = {
 const TYPE_TABS: Record<SubcategoryTypeTab, TabView> = {
   concentration: { icon: PieChart, Body: SubcategoryConcentrationTab },
   expiry: { icon: CalendarClock, Body: SubcategoryExpiryTab },
+  capital: { icon: Landmark, Body: SubcategoryCapitalTab },
 };
 
 /** A tab as shown: the "analysis" tab resolved to its typeTab's view. */

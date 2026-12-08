@@ -34,13 +34,120 @@
     },
     "emptyBroker": "اربط وسيطًا لترى هذه المقتنيات هنا.",
     "emptyManual": "أضف أصلًا لتتبّعه هنا. يُحتسب في صافي ثروتك بأحدث تقييم له.",
-    "insights": {
-      "label": "ملاحظات",
-      "missingCostBasis": "{count, plural, zero {لا مراكز} one {مركز واحد} two {مركزان} few {# مراكز} many {# مركزًا} other {# مركز}} بلا تكلفة شراء، لذا يغطي الربح/الخسارة {coverage, number, percent} فقط من القيمة.",
-      "missingCostBasisAll": "تكلفة شراء {count, plural, zero {هذه المراكز} one {هذا المركز} two {هذين المركزين} few {هذه المراكز الـ#} many {هذه المراكز الـ#} other {هذه المراكز الـ#}} غير معروفة، لذا لا يوجد ربح/خسارة لعرضه بعد.",
-      "stalePrice": "لم يُحدَّث سعر {count, plural, zero {أي مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}} منذ {days, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}. تحقّق من الاتصال.",
-      "staleValuation": "{count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}} أقدم من {months, plural, zero {شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}. أضف تقييمًا حديثًا.",
-      "concentration": "يشكّل {name} نسبة {share, number, percent} من هذه الفئة الفرعية."
+    "capital": {
+      "tab": "رأس المال",
+      "empty": "أضف استثمارًا في الملكية الخاصة لترى حساب رأس ماله هنا: المدفوع، والتوزيعات، وTVPI وDPI وIRR ومنحنى J.",
+      "investment": "الاستثمار",
+      "allInvestments": "كل الاستثمارات",
+      "addFlow": "إضافة طلب رأس مال أو توزيع",
+      "costBasisFallback": "لا توجد طلبات رأس مال مسجّلة: يُعدّ سعر الشراء هو المدفوع، بتاريخ أول تقييم. أضف الطلبات للحصول على مضاعفات وIRR دقيقة.",
+      "costBasisFallbackTotal": "بعض الاستثمارات بلا طلبات رأس مال مسجّلة: يُحتسب سعر شرائها مدفوعًا.",
+      "unpricedLeftOut": "الاستثمارات بعملة لا يتوفر لها سعر صرف مستبعدة من الإجمالي.",
+      "unconvertedFlows": "{count, plural, one {تدفق نقدي واحد بلا سعر صرف في تاريخه، فاستُبعد.} two {تدفقان نقديان بلا سعر صرف في تاريخهما، فاستُبعدا.} few {# تدفقات نقدية بلا سعر صرف في تواريخها، فاستُبعدت.} many {# تدفقًا نقديًا بلا سعر صرف في تواريخها، فاستُبعدت.} other {# تدفق نقدي بلا سعر صرف في تواريخها، فاستُبعدت.}}",
+      "stale": "تقييم قديم",
+      "staleHint": "آخر تقييم بتاريخ {date}، أي قبل أكثر من 12 شهرًا.",
+      "multiple": "{value}×",
+      "kpis": {
+        "tvpi": "TVPI",
+        "dpi": "DPI",
+        "rvpi": "RVPI",
+        "irr": "صافي IRR",
+        "paidIn": "المدفوع",
+        "tvpiCaption": "القيمة الإجمالية {value}",
+        "dpiCaption": "الموزّع {value}",
+        "rvpiCaption": "صافي قيمة الأصول {value}",
+        "irrCaption": "سنويًا، مع آخر تقييم",
+        "paidInOfCommitment": "من {commitment} ملتزم بها، {unfunded} غير مدفوع",
+        "noCommitment": "لا يوجد التزام مسجّل",
+        "noPaidIn": "لا يوجد رأس مال مدفوع بعد"
+      },
+      "investments": "الاستثمارات",
+      "columns": {
+        "name": "الاسم",
+        "paidIn": "المدفوع",
+        "distributed": "الموزّع",
+        "nav": "صافي القيمة"
+      },
+      "fromCostBasis": "من سعر الشراء",
+      "flows": "طلبات رأس المال والتوزيعات",
+      "noFlows": "لم تُسجَّل طلبات أو توزيعات بعد.",
+      "flowsHint": "طلبات رأس المال هي ما دفعته للصندوق، والتوزيعات ما ردّه إليك. صافي قيمة الأصول مأخوذ من التقييمات.",
+      "flowActions": "إجراءات التدفق",
+      "flowDeleted": "حُذف التدفق",
+      "noRate": "لا يوجد سعر صرف",
+      "deleteFlow": {
+        "title": "حذف هذا التدفق؟",
+        "description": "لن يُحتسب بعد الآن في المدفوع أو التوزيعات أو المضاعفات أو IRR. لا يمكن التراجع عن ذلك."
+      },
+      "flowTypes": {
+        "call": "طلب رأس مال",
+        "distribution": "توزيع"
+      },
+      "commitment": "الالتزام",
+      "commitmentHint": "ما التزمت بدفعه. سجّل طلبات رأس المال والتوزيعات في تبويب رأس المال.",
+      "flowDialog": {
+        "addTitle": "إضافة تدفق إلى {name}",
+        "editTitle": "تعديل تدفق {name}",
+        "description": "طلب رأس مال دفعته أو توزيع تلقيته، كما في كشف الصندوق.",
+        "type": "النوع",
+        "callHint": "مال دفعته للصندوق.",
+        "distributionHint": "مال ردّه الصندوق إليك.",
+        "date": "التاريخ",
+        "currency": "العملة",
+        "amount": "المبلغ",
+        "saved": "حُفظ تدفق {name}"
+      },
+      "chart": {
+        "title": "رأس المال عبر الزمن",
+        "views": {
+          "jCurve": "منحنى J",
+          "valuations": "التقييمات"
+        },
+        "empty": "لا توجد تدفقات أو تقييمات بعد.",
+        "tooltipRow": "{series}: {amount}",
+        "series": {
+          "netCashFlow": "صافي التدفق النقدي",
+          "netValue": "صافي التدفق + صافي القيمة",
+          "nav": "صافي قيمة الأصول",
+          "paidIn": "المدفوع"
+        },
+        "hints": {
+          "jCurve": "التوزيعات ناقص الطلبات: ينخفض أثناء دفع رأس المال ويرتفع مع عودته.",
+          "valuations": "صافي قيمة الأصول عند كل تقييم مقارنةً برأس المال المدفوع."
+        }
+      }
+    },
+    "activity": {
+      "summary": {
+        "bought": "المشتريات",
+        "sold": "المبيعات",
+        "dividends": "توزيعات الأرباح",
+        "fees": "الرسوم",
+        "count": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}}",
+        "countWithLeftOut": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}} · {leftOut} بلا سعر صرف",
+        "feesNote": "قيود الرسوم والرسوم المحصلة على الصفقات"
+      },
+      "types": {
+        "buy": "شراء",
+        "sell": "بيع",
+        "dividend": "توزيع أرباح",
+        "fee": "رسوم",
+        "interest": "فائدة",
+        "transfer": "تحويل",
+        "other": "أخرى"
+      },
+      "allTypes": "كل الأنواع",
+      "noMatch": "لا يوجد نشاط يطابق بحثك.",
+      "dateUnknown": "التاريخ غير معروف",
+      "searchTransactions": "ابحث بالاسم أو الرمز أو ISIN",
+      "searchValuations": "ابحث باسم الأصل",
+      "emptyTransactions": "لا توجد معاملات بعد. ستظهر هنا عمليات الشراء والبيع وتوزيعات الأرباح والرسوم من الوسطاء المتصلين وBitpanda والحسابات المصرفية المستوردة بعد المزامنة.",
+      "emptyValuations": "لا توجد تقييمات بعد. أضف أصلًا أو سجّل تقييمًا جديدًا لبناء سجله هنا.",
+      "quantityAtPrice": "{quantity} × {price}",
+      "noRate": "لا يوجد سعر صرف لهذا التاريخ",
+      "fee": "رسوم {amount}",
+      "valuation": "تقييم",
+      "firstValuation": "أول تقييم"
     },
     "concentration": {
       "tab": "التركّز",
@@ -82,37 +189,13 @@
       "long": "شراء",
       "short": "بيع"
     },
-    "activity": {
-      "summary": {
-        "bought": "المشتريات",
-        "sold": "المبيعات",
-        "dividends": "توزيعات الأرباح",
-        "fees": "الرسوم",
-        "count": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}}",
-        "countWithLeftOut": "{count, plural, zero {لا معاملات} one {معاملة واحدة} two {معاملتان} few {# معاملات} many {# معاملة} other {# معاملة}} · {leftOut} بلا سعر صرف",
-        "feesNote": "قيود الرسوم والرسوم المحصلة على الصفقات"
-      },
-      "types": {
-        "buy": "شراء",
-        "sell": "بيع",
-        "dividend": "توزيع أرباح",
-        "fee": "رسوم",
-        "interest": "فائدة",
-        "transfer": "تحويل",
-        "other": "أخرى"
-      },
-      "allTypes": "كل الأنواع",
-      "noMatch": "لا يوجد نشاط يطابق بحثك.",
-      "dateUnknown": "التاريخ غير معروف",
-      "searchTransactions": "ابحث بالاسم أو الرمز أو ISIN",
-      "searchValuations": "ابحث باسم الأصل",
-      "emptyTransactions": "لا توجد معاملات بعد. ستظهر هنا عمليات الشراء والبيع وتوزيعات الأرباح والرسوم من الوسطاء المتصلين وBitpanda والحسابات المصرفية المستوردة بعد المزامنة.",
-      "emptyValuations": "لا توجد تقييمات بعد. أضف أصلًا أو سجّل تقييمًا جديدًا لبناء سجله هنا.",
-      "quantityAtPrice": "{quantity} × {price}",
-      "noRate": "لا يوجد سعر صرف لهذا التاريخ",
-      "fee": "رسوم {amount}",
-      "valuation": "تقييم",
-      "firstValuation": "أول تقييم"
+    "insights": {
+      "label": "ملاحظات",
+      "missingCostBasis": "{count, plural, zero {لا مراكز} one {مركز واحد} two {مركزان} few {# مراكز} many {# مركزًا} other {# مركز}} بلا تكلفة شراء، لذا يغطي الربح/الخسارة {coverage, number, percent} فقط من القيمة.",
+      "missingCostBasisAll": "تكلفة شراء {count, plural, zero {هذه المراكز} one {هذا المركز} two {هذين المركزين} few {هذه المراكز الـ#} many {هذه المراكز الـ#} other {هذه المراكز الـ#}} غير معروفة، لذا لا يوجد ربح/خسارة لعرضه بعد.",
+      "stalePrice": "لم يُحدَّث سعر {count, plural, zero {أي مركز} one {مركز واحد} two {مركزين} few {# مراكز} many {# مركزًا} other {# مركز}} منذ {days, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}. تحقّق من الاتصال.",
+      "staleValuation": "{count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}} أقدم من {months, plural, zero {شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}. أضف تقييمًا حديثًا.",
+      "concentration": "يشكّل {name} نسبة {share, number, percent} من هذه الفئة الفرعية."
     }
   },
   "realEstate": {

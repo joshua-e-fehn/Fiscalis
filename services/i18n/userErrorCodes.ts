@@ -70,6 +70,17 @@ export const USER_ERROR_CODES = [
   "manualAssetValueInvalid",
   "manualAssetCostInvalid",
   "manualAssetAttributeInvalid",
+  "manualAssetCommitmentInvalid",
+
+  // Private equity capital accounts (convex/manualAssets.ts, services/portfolio/privateEquity.ts)
+  "capitalAccountNotSupported",
+  "capitalFlowNotFound",
+  "capitalFlowTooMany",
+  "capitalFlowInvalidDate",
+  "capitalFlowDateInFuture",
+  "capitalFlowTypeInvalid",
+  "capitalFlowAmountInvalid",
+  "capitalFlowCurrencyInvalid",
 
   // Valuation overrides (convex/valuationOverrides.ts, services/pricing/valuationOverride.ts)
   "holdingNotFound",

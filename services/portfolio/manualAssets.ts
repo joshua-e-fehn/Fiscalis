@@ -278,6 +278,11 @@ export interface ManualAssetInput {
   currency: string;
   valuations: readonly ManualValuation[];
   costBasis?: number;
+  /**
+   * What the investor committed to pay in, in `currency`: private equity's
+   * capital account (privateEquity.ts); ignored elsewhere
+   */
+  commitment?: number;
   attributes?: ManualAssetAttributes;
 }
 
@@ -290,6 +295,16 @@ export function isIsoDate(date: string): boolean {
   const t = Date.parse(`${date}T00:00:00Z`);
   return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === date;
 }
+
+/**
+ * The currencies an asset (or a private-equity cash flow) can be entered
+ * in: the base currency first, then every mirrored one; the forms offer
+ * this list and manualAssetCurrency accepts exactly these.
+ */
+export const MANUAL_ASSET_CURRENCIES: readonly string[] = [
+  BASE_CURRENCY,
+  ...MIRRORED_CURRENCIES.filter((c) => c !== BASE_CURRENCY),
+];
 
 /**
  * The stored currency code of an input currency (upper case), or null when
@@ -338,6 +353,12 @@ export function validateManualAsset(
     (!Number.isFinite(input.costBasis) || input.costBasis < 0)
   ) {
     return "manualAssetCostInvalid";
+  }
+  if (
+    input.commitment !== undefined &&
+    (!Number.isFinite(input.commitment) || input.commitment < 0)
+  ) {
+    return "manualAssetCommitmentInvalid";
   }
   for (const [key, raw] of Object.entries(input.attributes ?? {})) {
     if (raw === undefined) continue;

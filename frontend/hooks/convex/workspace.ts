@@ -108,16 +108,19 @@ export function useCryptoTransactionsQuery(limit: number | undefined) {
 
 type EquitiesTransactionsArgs = FunctionArgs<typeof api.categories.getEquitiesTransactions>;
 
-/** categories.getEquitiesTransactions, or the team's (rows with their owners). */
-export function useEquitiesTransactionsQuery(args: EquitiesTransactionsArgs) {
+/**
+ * categories.getEquitiesTransactions, or the team's (rows with their
+ * owners); "skip" reads nothing.
+ */
+export function useEquitiesTransactionsQuery(args: EquitiesTransactionsArgs | "skip") {
   const { teamId, pending } = useWorkspaceTarget();
   const personal = useQuery(
     api.categories.getEquitiesTransactions,
-    teamId || pending ? "skip" : args,
+    teamId || pending || args === "skip" ? "skip" : args,
   );
   const team = useQuery(
     api.teamViews.getEquitiesTransactions,
-    teamId ? { ...args, teamId } : "skip",
+    teamId && args !== "skip" ? { ...args, teamId } : "skip",
   );
   return pending ? undefined : teamId ? team : personal;
 }

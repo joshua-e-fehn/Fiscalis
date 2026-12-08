@@ -268,6 +268,55 @@
         "energy": "Energia",
         "healthcare": "Sanità"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} di {total, plural, one {# posizione} other {# posizioni}}",
+      "shown": "{count, plural, one {# posizione mostrata} other {# posizioni mostrate}}",
+      "searchPlaceholder": "Cerca nome, ISIN, broker o conto...",
+      "broker": "Broker",
+      "allBrokers": "Tutti i broker",
+      "account": "Conto",
+      "allAccounts": "Tutti i conti",
+      "accountAt": "{account} · {broker}",
+      "noAccount": "Conto senza nome",
+      "noMatch": "Nessuna posizione corrisponde a questi filtri.",
+      "weight": "Peso",
+      "expand": "Mostra conti",
+      "collapse": "Nascondi conti",
+      "details": "Dettagli",
+      "accounts": "{count, plural, one {# conto} other {# conti}}",
+      "ofHolding": "{share} della posizione",
+      "partialProfitLoss": "(parziale)",
+      "partialProfitLossHint": "P&L solo delle posizioni con costo noto",
+      "costSource": {
+        "broker": "Comunicato dal broker",
+        "brokerFxEstimated": "Broker, al cambio di oggi",
+        "trades": "Media delle operazioni sincronizzate",
+        "manual": "Inserito da te",
+        "unknown": "Sconosciuto"
+      },
+      "drawer": {
+        "value": "Valore su tutti i conti",
+        "profitLoss": "non realizzato",
+        "profitLossPartial": "non realizzato, posizioni con costo noto",
+        "summary": "{quantity} unità in {count, plural, one {# posizione} other {# posizioni}}",
+        "positions": "Posizioni per conto",
+        "quantity": "Quantità",
+        "cost": "Costo di carico",
+        "costSource": "Origine del costo",
+        "lastSync": "Ultima sincronizzazione",
+        "details": "Dettagli del titolo",
+        "ter": "TER",
+        "distribution": "Acc./Dist.",
+        "family": "Società di gestione",
+        "sector": "Settore",
+        "industry": "Industria",
+        "country": "Paese",
+        "metadataSource": "Da Yahoo Finance, aggiornato ogni settimana.",
+        "activity": "Attività recente",
+        "noActivity": "Ancora nessuna transazione su questo titolo.",
+        "activityHint": "Le ultime {count} transazioni; la scheda Attività le elenca tutte."
+      }
     }
   },
   "realEstate": {

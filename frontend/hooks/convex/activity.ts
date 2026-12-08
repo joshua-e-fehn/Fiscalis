@@ -52,11 +52,17 @@ function inDisplayCurrency(currency: string, displayCode: string): boolean {
   return normalized !== null && normalized.divisor === 1 && normalized.code === displayCode;
 }
 
-/** The equities activity of a subcategory (all equities when absent). */
+/**
+ * The equities activity of a subcategory (all equities when absent);
+ * nothing is read when `enabled` is false.
+ */
 export function useEquitiesActivity(
   subcategory?: ActivitySubcategory,
+  enabled = true,
 ): ActivityResult<DisplayActivityRow> {
-  const result = useEquitiesTransactionsQuery(subcategory ? { subcategory } : {});
+  const result = useEquitiesTransactionsQuery(
+    enabled ? (subcategory ? { subcategory } : {}) : "skip",
+  );
   const display = useDisplayCurrency();
   const { unitsPerEur, code } = display;
   const rows = useMemo(
@@ -80,7 +86,7 @@ export function useEquitiesActivity(
   return {
     rows,
     currency: display.currency,
-    isLoading: result === undefined || display.isLoading,
+    isLoading: enabled && (result === undefined || display.isLoading),
   };
 }
 

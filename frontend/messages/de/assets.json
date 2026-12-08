@@ -268,6 +268,55 @@
         "energy": "Energie",
         "healthcare": "Gesundheit"
       }
+    },
+    "holdings": {
+      "shownOfTotal": "{shown} von {total, plural, one {# Position} other {# Positionen}}",
+      "shown": "{count, plural, one {# Position angezeigt} other {# Positionen angezeigt}}",
+      "searchPlaceholder": "Name, ISIN, Broker oder Konto suchen...",
+      "broker": "Broker",
+      "allBrokers": "Alle Broker",
+      "account": "Konto",
+      "allAccounts": "Alle Konten",
+      "accountAt": "{account} · {broker}",
+      "noAccount": "Ohne Kontoname",
+      "noMatch": "Keine Positionen passen zu diesen Filtern.",
+      "weight": "Gewicht",
+      "expand": "Konten anzeigen",
+      "collapse": "Konten ausblenden",
+      "details": "Details",
+      "accounts": "{count, plural, one {# Konto} other {# Konten}}",
+      "ofHolding": "{share} der Position",
+      "partialProfitLoss": "(teilweise)",
+      "partialProfitLossHint": "G&V nur der Positionen mit bekanntem Einstand",
+      "costSource": {
+        "broker": "Vom Broker gemeldet",
+        "brokerFxEstimated": "Broker, zum heutigen Wechselkurs",
+        "trades": "Durchschnitt der synchronisierten Trades",
+        "manual": "Von dir eingegeben",
+        "unknown": "Unbekannt"
+      },
+      "drawer": {
+        "value": "Wert über alle Konten",
+        "profitLoss": "unrealisiert",
+        "profitLossPartial": "unrealisiert, Positionen mit bekanntem Einstand",
+        "summary": "{quantity} Stück in {count, plural, one {# Position} other {# Positionen}}",
+        "positions": "Positionen nach Konto",
+        "quantity": "Stückzahl",
+        "cost": "Einstandswert",
+        "costSource": "Herkunft des Einstands",
+        "lastSync": "Zuletzt synchronisiert",
+        "details": "Wertpapierdetails",
+        "ter": "TER",
+        "distribution": "Thes./Aussch.",
+        "family": "Fondsgesellschaft",
+        "sector": "Sektor",
+        "industry": "Branche",
+        "country": "Land",
+        "metadataSource": "Von Yahoo Finance, wöchentlich aktualisiert.",
+        "activity": "Letzte Aktivität",
+        "noActivity": "Noch keine Transaktionen dieses Wertpapiers.",
+        "activityHint": "Die letzten {count} Transaktionen; der Tab Aktivität listet alle."
+      }
     }
   },
   "realEstate": {

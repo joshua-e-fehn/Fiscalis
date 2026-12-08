@@ -33,7 +33,10 @@ describe("valuation overrides", () => {
     const sap = await position(t, "SAP");
     const ref = { source: "brokerPosition" as const, id: sap._id };
 
-    expect((await unified(t, "SAP")).valuation).toEqual({ kind: "live", canOverride: true });
+    const synced = await unified(t, "SAP");
+    expect(synced.valuation).toEqual({ kind: "live", canOverride: true });
+    // A synced price carries its time (ENG-372 stale-price insight)
+    expect(synced.pricedAt).toBe(sap.lastSyncAt ?? sap.createdAt);
 
     await owner.mutation(api.valuationOverrides.set, {
       holding: ref,
@@ -47,6 +50,8 @@ describe("valuation overrides", () => {
     expect(overridden.currentPrice).toBe(200);
     expect(overridden.valuation?.kind).toBe("manualPrice");
     expect(overridden.valuation?.override?.asOf).toBe("2026-11-10");
+    // The user's own price is not a synced one: no price time
+    expect(overridden.pricedAt).toBeUndefined();
 
     // A re-sync replaces the row; the override follows the holding's key
     await t.run(async (ctx) => {

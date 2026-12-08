@@ -6,18 +6,23 @@
  * stored BUY/SELL rows as exact flows (services/portfolio/flows.ts).
  *
  * SDK shape (snaptrade-typescript-sdk 9.x, models/account-universal-
- * activity.d.ts): { id, symbol: { id, symbol } | null, units, price,
- * amount (signed, in currency), currency: { code }, type, description,
- * trade_date, settlement_date, fee }. The endpoint
+ * activity.d.ts): { id, symbol: { id, symbol, type: { code } } | null,
+ * option_symbol: { ticker, ... } | null, units, price, amount (signed, in
+ * currency), currency: { code }, type, description, trade_date,
+ * settlement_date, fee }. The endpoint
  * (accountInformation.getAccountActivities) returns at most `limit` rows a
  * page, newest first, with { offset, limit, total } pagination; its data
  * is cached by SnapTrade and refreshed once a day.
  */
 
+import { normalizeAssetType } from "./snaptradePosition";
+
 /** The fields of an activity this module reads (structural, SDK-free). */
 export interface SnaptradeActivityLike {
   id?: string;
-  symbol?: { id?: string; symbol?: string } | null;
+  symbol?: { id?: string; symbol?: string; type?: { code?: string } | null } | null;
+  /** The option contract of an option trade or event (exercise, assignment, expiry) */
+  option_symbol?: { ticker?: string } | null;
   units?: number;
   price?: number;
   amount?: number | null;
@@ -35,6 +40,14 @@ export interface StoredSnaptradeActivity {
   type: string;
   symbol?: string;
   symbolId?: string;
+  /**
+   * The security's type in the brokerPositions vocabulary
+   * (snaptradePosition.ts normalizeAssetType), "option" for an option's
+   * activity; absent when SnapTrade sent none (ENG-400)
+   */
+  assetType?: string;
+  /** The OCC ticker of the option contract an activity is of (ENG-400) */
+  optionSymbol?: string;
   description?: string;
   quantity?: number;
   price?: number;
@@ -52,7 +65,10 @@ const text = (s: string | null | undefined) => (s ? s : undefined);
 /**
  * One activity as a brokerTransactions row; null without an id or a trade
  * date, which cannot be deduplicated or placed in time. The amount keeps
- * SnapTrade's sign; a missing currency is the account's.
+ * SnapTrade's sign; a missing currency is the account's. The security's
+ * type is stored so the row keeps its subcategory once the position is
+ * sold out: an option contract's activity is an option's, else the
+ * symbol's type code, normalized as a position's is.
  */
 export function mapSnaptradeActivity(
   activity: SnaptradeActivityLike,
@@ -61,11 +77,20 @@ export function mapSnaptradeActivity(
   const id = text(activity.id);
   const tradeDate = text(activity.trade_date);
   if (!id || !tradeDate) return null;
+  const optionSymbol = text(activity.option_symbol?.ticker?.trim());
+  const typeCode = text(activity.symbol?.type?.code);
+  const assetType = optionSymbol
+    ? "option"
+    : typeCode
+      ? normalizeAssetType(typeCode)
+      : undefined;
   return {
     snaptradeActivityId: id,
     type: (text(activity.type) ?? "UNKNOWN").toUpperCase(),
     symbol: text(activity.symbol?.symbol),
     symbolId: text(activity.symbol?.id),
+    ...(assetType ? { assetType } : {}),
+    ...(optionSymbol ? { optionSymbol } : {}),
     description: text(activity.description),
     quantity: finite(activity.units),
     price: finite(activity.price),

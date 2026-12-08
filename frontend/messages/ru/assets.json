@@ -104,7 +104,9 @@
       "noRate": "Нет курса на эту дату",
       "fee": "Комиссия {amount}",
       "valuation": "Оценка",
-      "firstValuation": "Первая оценка"
+      "firstValuation": "Первая оценка",
+      "loadMore": "Загрузить ещё",
+      "loadingMore": "Загрузка…"
     },
     "concentration": {
       "tab": "Концентрация",
@@ -326,7 +328,8 @@
         "dividend": "Дивиденд",
         "interest": "Проценты",
         "fee": "Комиссия"
-      }
+      },
+      "searchPlaceholder": "Поиск по символу или типу"
     },
     "allocation": {
       "title": "Распределение по позициям",

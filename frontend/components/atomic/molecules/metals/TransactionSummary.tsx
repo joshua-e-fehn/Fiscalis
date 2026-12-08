@@ -1,11 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/utils/currency";
-import { Card, CardContent } from "@/components/ui/shadcn/card";
-import { Skeleton } from "@/components/ui/shadcn/skeleton";
+import type { ActivitySummaryItem } from "@/components/atomic/molecules/activity";
 import { Transaction } from "./TransactionRow";
 import { useDisplayCurrency } from "@/hooks/convex/displayCurrency";
 import type { InvestmentCurrency } from "@/lib/types/investments";
@@ -22,11 +20,9 @@ import {
   TrendingDown,
 } from "lucide-react";
 
-interface TransactionSummaryProps {
-  /** The listed transactions: the bought / sold / cash-flow totals */
-  transactions: Transaction[];
+interface TransactionSummaryOptions {
   /**
-   * The currency of the totals and of the P/L props; defaults to the
+   * The currency of the totals and of the P/L figures; defaults to the
    * display currency (useDisplayCurrency)
    */
   displayCurrency?: InvestmentCurrency;
@@ -44,233 +40,114 @@ interface TransactionSummaryProps {
   realizedPL?: number | null;
   unrealizedPL?: number | null;
   totalPL?: number | null;
-  className?: string;
 }
 
-export function TransactionSummary({
-  transactions,
+/**
+ * The metals ledger's summary strip for the generic ActivityList (ENG-401):
+ * called with the transactions the list's filters leave, it gives the
+ * bought / sold / net cash-flow totals of those (in the display currency,
+ * services/finance/metalsLedger.ts transactionTotals) and the vault's
+ * realized, unrealized and total P/L. Null until the display rate is
+ * known, so no figure is shown at a wrong rate.
+ */
+export function useTransactionSummary({
   displayCurrency,
   exchangeRates,
   realizedPL = null,
   unrealizedPL = null,
   totalPL = null,
-  className,
-}: TransactionSummaryProps) {
+}: TransactionSummaryOptions) {
   const t = useTranslations("metals.transactions.summary");
   const display = useDisplayCurrency();
   const currency = displayCurrency ?? display.currency;
   const rateCode = display.code;
   const rateUnitsPerEur = display.unitsPerEur;
+  const ready = !display.isLoading;
 
-  const summary = useMemo(() => {
-    const rates = ledgerUnitsPerEur(exchangeRates, {
-      code: rateCode,
-      unitsPerEur: rateUnitsPerEur,
-    });
-    const totals = transactionTotals(transactions, currency, rates);
-    return {
-      ...totals,
-      cashFlow: totals.totalBought - totals.totalSold,
+  const summary = useCallback(
+    (transactions: readonly Transaction[]): ActivitySummaryItem[] => {
+      const rates = ledgerUnitsPerEur(exchangeRates, {
+        code: rateCode,
+        unitsPerEur: rateUnitsPerEur,
+      });
+      const totals = transactionTotals(transactions, currency, rates);
+      const cashFlow = totals.totalBought - totals.totalSold;
       // Left out of the totals: no rate into the display currency, or no price
-      leftOut: totals.notConverted + totals.unknownCost,
-      realizedPL,
-    };
-  }, [
-    transactions,
-    currency,
-    exchangeRates,
-    rateCode,
-    rateUnitsPerEur,
-    realizedPL,
-  ]);
+      const leftOut = totals.notConverted + totals.unknownCost;
+      const isNetOutflow = cashFlow >= 0;
+      const cashFlowLabel = isNetOutflow ? t("netSpent") : t("netReceived");
+      const leftOutCounts = {
+        count: leftOut,
+        notConverted: totals.notConverted,
+        unknownCost: totals.unknownCost,
+      };
+      const leftOutNote =
+        leftOut === 0
+          ? null
+          : totals.notConverted > 0 && totals.unknownCost > 0
+            ? t("leftOutBoth", leftOutCounts)
+            : totals.notConverted > 0
+              ? t("leftOutNotConverted", leftOutCounts)
+              : t("leftOutUnknownCost", leftOutCounts);
 
-  const isNetOutflow = summary.cashFlow >= 0;
-  const cashFlowLabel = isNetOutflow ? t("netSpent") : t("netReceived");
-  // Left out of the totals, and why
-  const leftOutCounts = {
-    count: summary.leftOut,
-    notConverted: summary.notConverted,
-    unknownCost: summary.unknownCost,
-  };
-  const leftOutNote =
-    summary.leftOut === 0
-      ? null
-      : summary.notConverted > 0 && summary.unknownCost > 0
-        ? t("leftOutBoth", leftOutCounts)
-        : summary.notConverted > 0
-          ? t("leftOutNotConverted", leftOutCounts)
-          : t("leftOutUnknownCost", leftOutCounts);
-  const hasUnrealizedPL = unrealizedPL !== null;
+      const pl = (
+        id: string,
+        label: string,
+        value: number | null,
+        note: string,
+        missingNote: string,
+      ): ActivitySummaryItem => ({
+        id,
+        label,
+        value:
+          value === null ? "--" : formatCurrency(value, currency, { showSign: true }),
+        note: value === null ? missingNote : note,
+        icon: value !== null && value >= 0 ? TrendingUp : TrendingDown,
+        iconClassName: value !== null && value >= 0 ? "text-profit" : "text-loss",
+        valueClassName:
+          value === null ? "text-muted-foreground" : value >= 0 ? "text-profit" : "text-loss",
+      });
 
-  // No figure before the display rate arrives
-  if (display.isLoading) {
-    return <Skeleton className={cn("h-[88px] w-full rounded-xl", className)} />;
-  }
-
-  return (
-    <Card className={cn(className)}>
-      <CardContent className="py-4">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {/* Total Bought */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ArrowDownLeft className="h-3.5 w-3.5 text-profit" />
-              {t("totalBought")}
-            </div>
-            <div className="text-lg font-semibold">
-              {formatCurrency(summary.totalBought, currency)}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {t("count", { count: summary.buyCount })}
-            </div>
-          </div>
-
-          {/* Total Sold */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ArrowUpRight className="h-3.5 w-3.5 text-loss" />
-              {t("totalSold")}
-            </div>
-            <div className="text-lg font-semibold">
-              {formatCurrency(summary.totalSold, currency)}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {t("count", { count: summary.sellCount })}
-            </div>
-          </div>
-
-          {/* Cash Flow */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5 text-primary" />
-              {t("netCashFlow")}
-            </div>
-            <div
-              className={cn(
-                "text-lg font-semibold",
-                isNetOutflow ? "text-loss" : "text-profit",
-              )}
-            >
-              {formatCurrency(isNetOutflow ? -Math.abs(summary.cashFlow) : Math.abs(summary.cashFlow), currency, {
-                showSign: true,
-              })}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {leftOutNote === null
-                ? cashFlowLabel
-                : t("withNote", { label: cashFlowLabel, note: leftOutNote })}
-            </div>
-          </div>
-
-          {/* Realized P/L */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {summary.realizedPL !== null && summary.realizedPL >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-profit" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5 text-loss" />
-              )}
-              {t("realizedPL")}
-            </div>
-            {summary.realizedPL !== null ? (
-              <>
-                <div
-                  className={cn(
-                    "text-lg font-semibold",
-                    summary.realizedPL >= 0 ? "text-profit" : "text-loss",
-                  )}
-                >
-                  {formatCurrency(summary.realizedPL, currency, { showSign: true })}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("realizedNote")}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="text-lg font-semibold text-muted-foreground">
-                  --
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("noData")}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Unrealized P/L */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {hasUnrealizedPL && unrealizedPL >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-profit" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5 text-loss" />
-              )}
-              {t("unrealizedPL")}
-            </div>
-            {hasUnrealizedPL ? (
-              <>
-                <div
-                  className={cn(
-                    "text-lg font-semibold",
-                    unrealizedPL >= 0 ? "text-profit" : "text-loss",
-                  )}
-                >
-                  {formatCurrency(unrealizedPL, currency, { showSign: true })}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("unrealizedNote")}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="text-lg font-semibold text-muted-foreground">
-                  --
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("noHoldings")}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Total P/L */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {totalPL !== null && totalPL >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5 text-profit" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5 text-loss" />
-              )}
-              {t("totalPL")}
-            </div>
-            {totalPL !== null ? (
-              <>
-                <div
-                  className={cn(
-                    "text-lg font-semibold",
-                    totalPL >= 0 ? "text-profit" : "text-loss",
-                  )}
-                >
-                  {formatCurrency(totalPL, currency, { showSign: true })}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("totalNote")}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="text-lg font-semibold text-muted-foreground">
-                  --
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("noData")}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+      return [
+        {
+          id: "bought",
+          label: t("totalBought"),
+          value: formatCurrency(totals.totalBought, currency),
+          note: t("count", { count: totals.buyCount }),
+          icon: ArrowDownLeft,
+          iconClassName: "text-profit",
+        },
+        {
+          id: "sold",
+          label: t("totalSold"),
+          value: formatCurrency(totals.totalSold, currency),
+          note: t("count", { count: totals.sellCount }),
+          icon: ArrowUpRight,
+          iconClassName: "text-loss",
+        },
+        {
+          id: "cashFlow",
+          label: t("netCashFlow"),
+          value: formatCurrency(
+            isNetOutflow ? -Math.abs(cashFlow) : Math.abs(cashFlow),
+            currency,
+            { showSign: true },
+          ),
+          note:
+            leftOutNote === null
+              ? cashFlowLabel
+              : t("withNote", { label: cashFlowLabel, note: leftOutNote }),
+          icon: Wallet,
+          iconClassName: "text-primary",
+          valueClassName: isNetOutflow ? "text-loss" : "text-profit",
+        },
+        pl("realized", t("realizedPL"), realizedPL, t("realizedNote"), t("noData")),
+        pl("unrealized", t("unrealizedPL"), unrealizedPL, t("unrealizedNote"), t("noHoldings")),
+        pl("total", t("totalPL"), totalPL, t("totalNote"), t("noData")),
+      ];
+    },
+    [t, currency, exchangeRates, rateCode, rateUnitsPerEur, realizedPL, unrealizedPL, totalPL],
   );
+
+  return ready ? summary : null;
 }

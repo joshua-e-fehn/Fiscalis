@@ -4,6 +4,7 @@ import {
   assetWalletName,
   normalizeHoldings,
   normalizeTransactions,
+  resolveUnknownAssetTypes,
 } from "./normalize";
 import {
   bitpandaAliasHoldingKeys,
@@ -307,5 +308,26 @@ describe("Bitpanda classification by symbol", () => {
     expect(
       classifyBitpandaPosition({ assetType: "stock", symbol: "DAI", name: null }),
     ).toMatchObject({ category: "equities" });
+  });
+});
+
+describe("resolveUnknownAssetTypes (ENG-400)", () => {
+  it("types an untyped trade from the symbol's known type, any case", () => {
+    const known = new Map([
+      ["OKTA", "stock"],
+      ["IS3N", "etf"],
+      ["EUR", "fiat"],
+    ]);
+    const out = resolveUnknownAssetTypes(
+      [
+        { symbol: "okta", assetType: "unknown" },
+        { symbol: "IS3N" },
+        { symbol: "BTC", assetType: "crypto" },
+        { symbol: "BCPEUR", assetType: "unknown" },
+        { symbol: "EUR", assetType: "unknown" },
+      ],
+      known,
+    );
+    expect(out.map((t) => t.assetType)).toEqual(["stock", "etf", "crypto", "unknown", "unknown"]);
   });
 });

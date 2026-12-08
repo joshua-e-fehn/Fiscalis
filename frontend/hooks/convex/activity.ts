@@ -8,7 +8,7 @@
  * and keep the native amounts as they are.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import { datedAmountInDisplay } from "@/../services/finance/displayCurrency";
 import type {
@@ -17,6 +17,7 @@ import type {
 } from "@/../services/portfolio/activity";
 import { useDisplayCurrency, useDisplayRateHistory } from "./displayCurrency";
 import {
+  ACTIVITY_PAGE_SIZE,
   useEquitiesTransactionsQuery,
   useManualValuationHistoryQuery,
 } from "./workspace";
@@ -35,6 +36,10 @@ export interface ActivityResult<T> {
   rows: T[];
   currency: InvestmentCurrency;
   isLoading: boolean;
+  /** Reads the next page; absent when every row is loaded (or the list is not paged) */
+  loadMore?: () => void;
+  /** The next page is being read */
+  isLoadingMore?: boolean;
 }
 
 /** The earliest readable date of some rows (ms), for the rate history. */
@@ -47,23 +52,32 @@ function earliest(dates: readonly (string | null)[]): number | undefined {
   return min;
 }
 
-/** The equities activity of a subcategory (all equities when absent). */
+/**
+ * The equities activity of a subcategory (all equities when absent), a
+ * page at a time (ENG-401): `loadMore` reads the next ACTIVITY_PAGE_SIZE
+ * rows.
+ */
 export function useEquitiesActivity(
   subcategory?: ActivitySubcategory,
 ): ActivityResult<DisplayActivityRow> {
   const result = useEquitiesTransactionsQuery(subcategory ? { subcategory } : {});
   const display = useDisplayCurrency();
   const history = useDisplayRateHistory(
-    useMemo(() => earliest((result ?? []).map((row) => row.date)), [result]),
+    useMemo(
+      () => earliest((result?.results ?? []).map((row) => row.date)),
+      [result?.results],
+    ),
   );
   const { unitsPerEur, code } = display;
   const { rateOn } = history;
-  const isLoading = result === undefined || display.isLoading || history.isLoading;
+  const loaded = result?.results;
+  const firstPageLoading = !result || result.status === "LoadingFirstPage";
+  const isLoading = firstPageLoading || display.isLoading || history.isLoading;
   const rows = useMemo(
     () =>
-      isLoading || !result
+      isLoading || !loaded
         ? []
-        : result.map((row) => ({
+        : loaded.map((row) => ({
             ...row,
             amountDisplay: datedAmountInDisplay(
               { native: row.amount, currency: row.currency, base: row.amountBase },
@@ -80,9 +94,24 @@ export function useEquitiesActivity(
               unitsPerEur,
             ),
           })),
-    [result, isLoading, rateOn, unitsPerEur, code],
+    [loaded, isLoading, rateOn, unitsPerEur, code],
   );
-  return { rows, currency: display.currency, isLoading };
+  // A later page with older rows moves the rate history's start back,
+  // which re-reads the rates: keep the rows shown until they arrive rather
+  // than blanking the table (the reload reads as loading more)
+  const [shown, setShown] = useState<DisplayActivityRow[]>([]);
+  if (!isLoading && shown !== rows) setShown(rows);
+  else if (firstPageLoading && shown.length > 0) setShown([]);
+  const reloadingRates = isLoading && !firstPageLoading && shown.length > 0;
+  const loadMore = result?.loadMore;
+  const canLoadMore = result?.status === "CanLoadMore";
+  return {
+    rows: reloadingRates ? shown : rows,
+    currency: display.currency,
+    isLoading: isLoading && !reloadingRates,
+    loadMore: canLoadMore && loadMore ? () => loadMore(ACTIVITY_PAGE_SIZE) : undefined,
+    isLoadingMore: result?.status === "LoadingMore" || reloadingRates,
+  };
 }
 
 /** One valuation of a manual asset, in its own and the display currency. */

@@ -104,7 +104,9 @@
       "noRate": "لا يوجد سعر صرف لهذا التاريخ",
       "fee": "رسوم {amount}",
       "valuation": "تقييم",
-      "firstValuation": "أول تقييم"
+      "firstValuation": "أول تقييم",
+      "loadMore": "تحميل المزيد",
+      "loadingMore": "جارٍ التحميل…"
     },
     "concentration": {
       "tab": "التركّز",
@@ -326,7 +328,8 @@
         "dividend": "توزيعات أرباح",
         "interest": "فائدة",
         "fee": "رسوم"
-      }
+      },
+      "searchPlaceholder": "البحث حسب الرمز أو النوع"
     },
     "allocation": {
       "title": "التوزيع حسب المركز",

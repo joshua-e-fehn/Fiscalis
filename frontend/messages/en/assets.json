@@ -104,7 +104,9 @@
       "noRate": "No exchange rate for this date",
       "fee": "Fee {amount}",
       "valuation": "Valuation",
-      "firstValuation": "First valuation"
+      "firstValuation": "First valuation",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…"
     },
     "concentration": {
       "tab": "Concentration",
@@ -326,7 +328,8 @@
         "dividend": "Dividend",
         "interest": "Interest",
         "fee": "Fee"
-      }
+      },
+      "searchPlaceholder": "Search by symbol or type"
     },
     "allocation": {
       "title": "Allocation by Position",

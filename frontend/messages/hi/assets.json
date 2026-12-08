@@ -104,7 +104,9 @@
       "noRate": "इस तारीख की कोई विनिमय दर नहीं",
       "fee": "शुल्क {amount}",
       "valuation": "मूल्यांकन",
-      "firstValuation": "पहला मूल्यांकन"
+      "firstValuation": "पहला मूल्यांकन",
+      "loadMore": "और लोड करें",
+      "loadingMore": "लोड हो रहा है…"
     },
     "concentration": {
       "tab": "संकेंद्रण",
@@ -326,7 +328,8 @@
         "dividend": "लाभांश",
         "interest": "ब्याज",
         "fee": "शुल्क"
-      }
+      },
+      "searchPlaceholder": "प्रतीक या प्रकार से खोजें"
     },
     "allocation": {
       "title": "पोज़िशन के अनुसार आवंटन",

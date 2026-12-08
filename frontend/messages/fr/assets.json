@@ -104,7 +104,9 @@
       "noRate": "Aucun taux de change pour cette date",
       "fee": "Frais {amount}",
       "valuation": "Valorisation",
-      "firstValuation": "Première valorisation"
+      "firstValuation": "Première valorisation",
+      "loadMore": "Charger plus",
+      "loadingMore": "Chargement…"
     },
     "concentration": {
       "tab": "Concentration",
@@ -326,7 +328,8 @@
         "dividend": "Dividende",
         "interest": "Intérêts",
         "fee": "Frais"
-      }
+      },
+      "searchPlaceholder": "Rechercher par symbole ou type"
     },
     "allocation": {
       "title": "Répartition par position",

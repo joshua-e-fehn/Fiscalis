@@ -67,14 +67,13 @@ import {
   ViewMode,
   SortField,
   SortDirection,
-  TransactionFilters,
-  TransactionList,
-  TransactionSummary,
+  TransactionRow,
+  TRANSACTION_TYPES,
+  useTransactionSummary,
   Transaction,
-  TransactionTypeFilter,
-  MetalTypeFilter,
   MetalsLargestHoldingsCard,
 } from "@/components/atomic/molecules/metals";
+import { ActivityList } from "@/components/atomic/molecules/activity";
 import { PageHeader } from "@/components/atomic/molecules/investments";
 import { MetalIcon } from "@/components/atomic/atoms/metals";
 import {
@@ -85,6 +84,7 @@ import { cn } from "@/lib/utils";
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
 import {
   Banknote,
+  Download,
   Euro,
   DollarSign,
   TrendingUp,
@@ -285,6 +285,13 @@ const MetalPriceCard = ({
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════
 
+/** The metals of the History tab's metal filter. */
+const HISTORY_METALS = ["gold", "silver", "platinum", "palladium"] as const;
+
+type HistoryRow = Transaction & { id: string; type: string };
+const historyDate = (tx: HistoryRow) => tx.transactionDate;
+const historyText = (tx: HistoryRow) => [tx.itemName, tx.notes];
+
 interface MetalsPageProps {
   className?: string;
 }
@@ -339,10 +346,6 @@ export function MetalsPage({ className }: MetalsPageProps) {
   // History tab state
   const [deletingTransaction, setDeletingTransaction] =
     useState<Transaction | null>(null);
-  const [txSearchQuery, setTxSearchQuery] = useState("");
-  const [txTypeFilter, setTxTypeFilter] =
-    useState<TransactionTypeFilter>("all");
-  const [txMetalFilter, setTxMetalFilter] = useState<MetalTypeFilter>("all");
 
   // Slide-over state: the id only, resolved from the live items, so the
   // detail view follows valuation and display-currency updates
@@ -531,7 +534,7 @@ export function MetalsPage({ className }: MetalsPageProps) {
     if (!rawTransactions) return [];
 
     // Opening balances are listed too, an unknown cost or date shown as such
-    let result: Transaction[] = rawTransactions.map((tx) => ({
+    return rawTransactions.map((tx) => ({
       _id: tx._id,
       transactionType: tx.transactionType as Transaction["transactionType"],
       quantity: tx.quantity,
@@ -545,38 +548,31 @@ export function MetalsPage({ className }: MetalsPageProps) {
       itemName: tx.itemName,
       metalType: tx.metalType,
     }));
-
-    if (txSearchQuery) {
-      const query = txSearchQuery.toLowerCase();
-      result = result.filter(
-        (tx) =>
-          tx.itemName.toLowerCase().includes(query) ||
-          tx.notes?.toLowerCase().includes(query),
-      );
-    }
-
-    if (txTypeFilter !== "all") {
-      result = result.filter((tx) => tx.transactionType === txTypeFilter);
-    }
-
-    if (txMetalFilter !== "all") {
-      result = result.filter((tx) => tx.metalType === txMetalFilter);
-    }
-
-    return result;
-  }, [rawTransactions, txSearchQuery, txTypeFilter, txMetalFilter]);
+  }, [rawTransactions]);
+  // The History tab's generic ActivityList (ENG-401): a row's id and type
+  const historyRows = useMemo(
+    () => transactions.map((tx) => ({ ...tx, id: tx._id, type: tx.transactionType })),
+    [transactions],
+  );
+  const transactionSummary = useTransactionSummary({
+    displayCurrency: currency,
+    exchangeRates: (prices ?? pricesData)?.all?.exchangeRates,
+    realizedPL: summary?.realizedProfitLoss ?? null,
+    unrealizedPL: summary?.pricedAtSpot ? summary.unrealizedProfitLoss : null,
+    totalPL: summary?.pricedAtSpot ? summary.totalProfitLoss : null,
+  });
 
   // ─────────────────────────────────────────────────────────────
   // HANDLERS
   // ─────────────────────────────────────────────────────────────
-  const handleExportCSV = () => {
-    if (transactions.length > 0) {
+  const handleExportCSV = (listed: readonly Transaction[]) => {
+    if (listed.length > 0) {
       const dateStr = new Date().toISOString().split("T")[0];
       const headers = Object.fromEntries(
         TRANSACTION_CSV_COLUMNS.map((column) => [column, t(`csv.${column}`)]),
       ) as TransactionCsvHeaders;
       exportTransactionsToCSV(
-        transactions,
+        [...listed],
         headers,
         `metal-transactions-${dateStr}.csv`,
       );
@@ -819,34 +815,44 @@ export function MetalsPage({ className }: MetalsPageProps) {
             </div>
           ) : (
             <>
-              {transactions.length > 0 && (
-                <TransactionSummary
-                  transactions={transactions}
-                  displayCurrency={currency}
-                  exchangeRates={(prices ?? pricesData)?.all?.exchangeRates}
-                  realizedPL={summary?.realizedProfitLoss ?? null}
-                  unrealizedPL={
-                    summary?.pricedAtSpot ? summary.unrealizedProfitLoss : null
-                  }
-                  totalPL={summary?.pricedAtSpot ? summary.totalProfitLoss : null}
-                />
-              )}
-
-              <TransactionFilters
-                searchQuery={txSearchQuery}
-                onSearchChange={setTxSearchQuery}
-                typeFilter={txTypeFilter}
-                onTypeFilterChange={setTxTypeFilter}
-                metalFilter={txMetalFilter}
-                onMetalFilterChange={setTxMetalFilter}
-                onExport={transactions.length > 0 ? handleExportCSV : undefined}
-              />
-
-              <TransactionList
-                transactions={transactions}
-                displayCurrency={currency}
+              <ActivityList
+                rows={historyRows}
                 isLoading={transactionsLoading}
-                onDelete={setDeletingTransaction}
+                dateOf={historyDate}
+                searchTextOf={historyText}
+                renderRow={(tx) => (
+                  <TransactionRow transaction={tx} onDelete={setDeletingTransaction} />
+                )}
+                summary={transactionSummary ?? undefined}
+                typeOptions={TRANSACTION_TYPES.map((type) => ({
+                  value: type,
+                  label: t(`transactions.type.${type}`),
+                }))}
+                filters={[
+                  {
+                    id: "metal",
+                    allLabel: t("transactions.allMetals"),
+                    options: HISTORY_METALS.map((metal) => ({
+                      value: metal,
+                      label: t(`metal.${metal}`),
+                    })),
+                    valueOf: (tx) => tx.metalType,
+                  },
+                ]}
+                actions={(listed) =>
+                  listed.length > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() => handleExportCSV(listed)}
+                      className="gap-2"
+                    >
+                      <Download className="h-4 w-4" />
+                      {t("transactions.exportCsv")}
+                    </Button>
+                  )
+                }
+                searchPlaceholder={t("transactions.searchPlaceholder")}
+                emptyText={t("transactions.empty")}
               />
               <DeleteTransactionDialog
                 transaction={deletingTransaction}

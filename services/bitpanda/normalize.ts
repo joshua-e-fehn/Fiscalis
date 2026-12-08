@@ -462,6 +462,27 @@ export function normalizeTransactions(input: {
   return dedupeAcrossEndpoints(out);
 }
 
+/**
+ * The asset types of transactions /trades left "unknown" (a stock or ETF
+ * trade: only the crypto, commodity and fiat endpoints type a symbol),
+ * from what the sync knows of the symbol (ENG-400): `known` maps an upper
+ * case symbol to its asset type, from the connection's holdings and the
+ * types already stored on its earlier transactions. A row so typed keeps
+ * its type once the holding is sold out (the stored type is carried on),
+ * so its activity stays on its sub-page. Other rows are returned as they
+ * are; fiat and unknown known types are not used.
+ */
+export function resolveUnknownAssetTypes<T extends { symbol: string; assetType?: string }>(
+  transactions: readonly T[],
+  known: ReadonlyMap<string, string>,
+): T[] {
+  return transactions.map((tx) => {
+    if ((tx.assetType ?? "unknown") !== "unknown") return tx;
+    const type = known.get(tx.symbol.toUpperCase());
+    return type && type !== "unknown" && type !== "fiat" ? { ...tx, assetType: type } : tx;
+  });
+}
+
 /** A normalized record and the endpoint it came from. */
 export interface NormalizedRecord {
   tx: BitpandaTransaction;

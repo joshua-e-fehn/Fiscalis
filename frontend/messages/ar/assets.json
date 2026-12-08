@@ -179,7 +179,11 @@
         "irrCaption": "سنويًا، مع آخر تقييم",
         "paidInOfCommitment": "من {commitment} ملتزم بها، {unfunded} غير مدفوع",
         "noCommitment": "لا يوجد التزام مسجّل",
-        "noPaidIn": "لا يوجد رأس مال مدفوع بعد"
+        "noPaidIn": "لا يوجد رأس مال مدفوع بعد",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar مقابل {benchmark}؛ معدل العائد الداخلي PME {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar مقابل {benchmark}",
+        "noPme": "لا توجد أسعار للمؤشر في هذه التواريخ"
       },
       "investments": "الاستثمارات",
       "columns": {

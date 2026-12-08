@@ -179,7 +179,11 @@
         "irrCaption": "Anual, con la última valoración",
         "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} pendientes",
         "noCommitment": "Sin compromiso registrado",
-        "noPaidIn": "Aún sin capital desembolsado"
+        "noPaidIn": "Aún sin capital desembolsado",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar frente a {benchmark}; TIR PME {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar frente a {benchmark}",
+        "noPme": "Sin precios del índice para estas fechas"
       },
       "investments": "Inversiones",
       "columns": {

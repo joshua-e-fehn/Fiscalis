@@ -179,7 +179,11 @@
         "irrCaption": "Par an, avec la dernière valorisation",
         "paidInOfCommitment": "sur {commitment} engagés, {unfunded} non appelés",
         "noCommitment": "Aucun engagement enregistré",
-        "noPaidIn": "Pas encore de capital appelé"
+        "noPaidIn": "Pas encore de capital appelé",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar face à {benchmark} ; TRI PME {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar face à {benchmark}",
+        "noPme": "Pas de cours de l'indice pour ces dates"
       },
       "investments": "Investissements",
       "columns": {

@@ -86,7 +86,16 @@
     "empty": "Ainda sem dados de desempenho",
     "emptyHint": "Adiciona posições para acompanhar o desempenho da carteira",
     "tooltipRow": "{series}: {amount}",
-    "partial": "Parcial: uma sincronização falhou ou falta um preço"
+    "partial": "Parcial: uma sincronização falhou ou falta um preço",
+    "portfolioReturn": "Rendibilidade",
+    "benchmark": "Índice de referência",
+    "benchmarks": {
+      "msci-world": "MSCI World",
+      "sp500": "S&P 500",
+      "msci-em": "MSCI EM",
+      "none": "Sem índice de referência"
+    },
+    "benchmarkUnavailable": "Ainda não há preços do índice para este período"
   },
   "topHoldings": {
     "title": "Maiores posições",

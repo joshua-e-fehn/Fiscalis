@@ -179,7 +179,11 @@
         "irrCaption": "年化，含最新估值",
         "paidInOfCommitment": "承诺 {commitment}，未出资 {unfunded}",
         "noCommitment": "未记录承诺额",
-        "noPaidIn": "尚无实缴资本"
+        "noPaidIn": "尚无实缴资本",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar 对比 {benchmark}；PME IRR {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar 对比 {benchmark}",
+        "noPme": "这些日期没有指数价格"
       },
       "investments": "投资",
       "columns": {

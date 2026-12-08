@@ -456,7 +456,8 @@ const FALLBACK_SNAPSHOT_DELAY_MS = 15 * 60 * 1_000;
  * (syncAllForUserInternal, which upserts the day's snapshot), so one slow
  * provider or user cannot time out the others. A fallback snapshot per user
  * runs later and writes the day's row only when the sync left none (it
- * failed or timed out), so every user keeps one snapshot per day.
+ * failed or timed out), so every user keeps one snapshot per day. It also
+ * refreshes the benchmark closes (actions/benchmarks.ts).
  */
 export const scheduledDailySync = internalAction({
   args: {},
@@ -468,6 +469,9 @@ export const scheduledDailySync = internalAction({
     ctx,
   ): Promise<{ usersScheduled: number; timestamp: number }> => {
     const timestamp = Date.now();
+    // Benchmark closes (ENG-379): public market data, no user data, so on
+    // every deployment, before the provider syncs are gated
+    await ctx.scheduler.runAfter(0, internal.actions.benchmarks.refreshBenchmarks, {});
     if (!scheduledSyncEnabled()) {
       console.log(
         "[SCHEDULED DAILY SYNC] Skipped: SCHEDULED_SYNC_ENABLED is not true on this deployment",

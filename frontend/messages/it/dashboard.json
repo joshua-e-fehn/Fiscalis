@@ -86,7 +86,16 @@
     "empty": "Ancora nessun dato sul rendimento",
     "emptyHint": "Aggiungi posizioni per seguire il rendimento del portafoglio",
     "tooltipRow": "{series}: {amount}",
-    "partial": "Parziale: una sincronizzazione non è riuscita o manca un prezzo"
+    "partial": "Parziale: una sincronizzazione non è riuscita o manca un prezzo",
+    "portfolioReturn": "Rendimento",
+    "benchmark": "Indice di riferimento",
+    "benchmarks": {
+      "msci-world": "MSCI World",
+      "sp500": "S&P 500",
+      "msci-em": "MSCI EM",
+      "none": "Nessun indice di riferimento"
+    },
+    "benchmarkUnavailable": "Ancora nessun prezzo dell'indice per questo periodo"
   },
   "topHoldings": {
     "title": "Posizioni principali",

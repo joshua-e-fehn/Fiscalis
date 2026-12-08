@@ -43,6 +43,7 @@ export function SubcategoryOverviewTab({ config, data }: SubcategoryTabProps) {
         categoryValue: data.categoryValue,
       }}
       maxHoldingsPerSubcategory={OVERVIEW_HOLDINGS}
+      showBenchmark={config.benchmark}
       customContentBelowKPIs={<InsightsRow insights={insights} />}
       customAllocationChart={
         <PositionsAllocationChart

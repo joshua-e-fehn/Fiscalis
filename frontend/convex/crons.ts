@@ -16,7 +16,8 @@ const crons = cronJobs();
 // Daily Portfolio Sync & Snapshot
 // Runs every day at 6:00 AM UTC
 // Syncs all providers (Plaid, Snaptrade, Bitpanda) for all users
-// and creates portfolio snapshots for performance tracking
+// and creates portfolio snapshots for performance tracking; refreshes the
+// benchmark closes (ENG-379) on every deployment
 // ═══════════════════════════════════════════════════════════════
 crons.daily(
   "daily-portfolio-sync",

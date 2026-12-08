@@ -10,6 +10,8 @@ import {
   scaleCapitalAccountInput,
   type CapitalAccountMetrics,
 } from "@/../services/portfolio/privateEquity";
+import { closeOnOrBefore } from "@/../services/portfolio/benchmark";
+import { useBenchmarkChoice, useBenchmarkCloses } from "./benchmarks";
 import { useDisplayCurrency } from "./displayCurrency";
 import { useCapitalAccountsQuery } from "./workspace";
 
@@ -75,15 +77,24 @@ export interface CapitalAccountView {
  * getCapitalAccounts, or the team's), each measured
  * (services/portfolio/privateEquity.ts) in the display currency at the
  * latest rate, as net worth values the assets, and the total over those
- * with a rate. Multiples and IRRs do not depend on the currency.
+ * with a rate. Multiples and IRRs do not depend on the currency. Each also
+ * gets its PME against the user's benchmark (ENG-379), the index's EUR
+ * closes; none with the benchmark set to none.
  */
 export function useCapitalAccounts() {
   const rows = useCapitalAccountsQuery();
   const display = useDisplayCurrency();
   const { unitsPerEur } = display;
+  const { choice } = useBenchmarkChoice();
+  const closes = useBenchmarkCloses(choice);
+  const benchmarkLoading = choice !== "none" && closes === undefined;
 
   const result = useMemo(() => {
-    if (rows === undefined || display.isLoading) return null;
+    if (rows === undefined || display.isLoading || benchmarkLoading) return null;
+    const levelOn =
+      closes && closes.length > 0
+        ? (date: string) => closeOnOrBefore(closes, date)
+        : undefined;
     const today = todayLocalISO();
     const scaled = rows.map((row) => {
       const factor = row.eurPerUnit === null ? null : row.eurPerUnit * unitsPerEur;
@@ -95,7 +106,7 @@ export function useCapitalAccounts() {
       name: row.name,
       assetCurrency: row.currency,
       owner: "owner" in row ? (row.owner as CapitalAccountView["owner"]) : null,
-      metrics: capitalAccountMetrics(input, today),
+      metrics: capitalAccountMetrics(input, today, levelOn),
       flows: row.flows,
       unconvertedFlows: row.unconvertedFlows,
       toDisplay: factor,
@@ -103,14 +114,17 @@ export function useCapitalAccounts() {
     const total = pooledCapitalAccountMetrics(
       scaled.filter((s) => s.factor !== null).map((s) => s.input),
       today,
+      levelOn,
     );
     return { accounts, total };
-  }, [rows, display.isLoading, unitsPerEur]);
+  }, [rows, display.isLoading, unitsPerEur, benchmarkLoading, closes]);
 
   return {
     accounts: result?.accounts ?? [],
     total: result?.total ?? null,
     currency: display.currency,
+    /** The benchmark the PMEs are against; "none" for no PME */
+    benchmark: choice,
     isLoading: result === null,
   };
 }

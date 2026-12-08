@@ -179,7 +179,11 @@
         "irrCaption": "A year, with the latest valuation",
         "paidInOfCommitment": "of {commitment} committed, {unfunded} unfunded",
         "noCommitment": "No commitment recorded",
-        "noPaidIn": "No paid-in capital yet"
+        "noPaidIn": "No paid-in capital yet",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar vs {benchmark}; PME IRR {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar vs {benchmark}",
+        "noPme": "No index prices for these dates"
       },
       "investments": "Investments",
       "columns": {

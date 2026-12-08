@@ -179,7 +179,11 @@
         "irrCaption": "Pro Jahr, mit der letzten Bewertung",
         "paidInOfCommitment": "von {commitment} zugesagt, {unfunded} offen",
         "noCommitment": "Keine Zusage erfasst",
-        "noPaidIn": "Noch kein eingezahltes Kapital"
+        "noPaidIn": "Noch kein eingezahltes Kapital",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar ggü. {benchmark}; PME-IRR {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar ggü. {benchmark}",
+        "noPme": "Keine Indexkurse für diese Daten"
       },
       "investments": "Beteiligungen",
       "columns": {

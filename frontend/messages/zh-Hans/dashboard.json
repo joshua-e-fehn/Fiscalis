@@ -86,7 +86,16 @@
     "empty": "暂无表现数据",
     "emptyHint": "添加持仓以追踪投资组合表现",
     "tooltipRow": "{series}：{amount}",
-    "partial": "数据不完整：某个服务商同步失败或缺少价格"
+    "partial": "数据不完整：某个服务商同步失败或缺少价格",
+    "portfolioReturn": "收益率",
+    "benchmark": "基准",
+    "benchmarks": {
+      "msci-world": "MSCI 世界指数",
+      "sp500": "标普 500",
+      "msci-em": "MSCI 新兴市场",
+      "none": "无基准"
+    },
+    "benchmarkUnavailable": "该时段暂无指数价格"
   },
   "topHoldings": {
     "title": "最大持仓",

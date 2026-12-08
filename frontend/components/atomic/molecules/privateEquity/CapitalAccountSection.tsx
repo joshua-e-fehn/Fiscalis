@@ -31,6 +31,7 @@ import {
   Pencil,
   Percent,
   Plus,
+  Scale,
   Trash2,
   Wallet,
   type LucideIcon,
@@ -88,6 +89,7 @@ import {
 } from "@/lib/utils/currency";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import type { CapitalAccountMetrics } from "@/../services/portfolio/privateEquity";
+import type { BenchmarkChoice } from "@/../services/portfolio/benchmark";
 import { CapitalAccountChart } from "./CapitalAccountChart";
 import { CapitalFlowDialog, type CapitalFlowDialogProps } from "./CapitalFlowDialog";
 
@@ -107,7 +109,7 @@ function canEdit(account: CapitalAccountView): boolean {
 
 export function CapitalAccountSection() {
   const t = useTranslations("assets.subcategoryPage.capital");
-  const { accounts, total, currency, isLoading } = useCapitalAccounts();
+  const { accounts, total, currency, benchmark, isLoading } = useCapitalAccounts();
   const [selectedId, setSelectedId] = useState<string>(ALL);
   const [dialog, setDialog] = useState<Omit<CapitalFlowDialogProps, "open" | "onOpenChange"> | null>(
     null,
@@ -160,7 +162,12 @@ export function CapitalAccountSection() {
         </div>
       </div>
 
-      <CapitalKpis metrics={metrics} currency={currency} isLoading={isLoading} />
+      <CapitalKpis
+        metrics={metrics}
+        currency={currency}
+        benchmark={benchmark}
+        isLoading={isLoading}
+      />
 
       {metrics?.paidInSource === "costBasis" && (
         <Notice>{t(selected ? "costBasisFallback" : "costBasisFallbackTotal")}</Notice>
@@ -251,19 +258,31 @@ function useMultiple() {
 function CapitalKpis({
   metrics,
   currency,
+  benchmark,
   isLoading,
 }: {
   metrics: CapitalAccountMetrics | null;
   currency: InvestmentCurrency;
+  benchmark: BenchmarkChoice;
   isLoading: boolean;
 }) {
   const t = useTranslations("assets.subcategoryPage.capital");
+  const tChart = useTranslations("dashboard.performanceChart");
   const multiple = useMultiple();
   const money = (value: number) => formatCurrency(value, currency);
   const m = metrics;
   const noPaidIn = t("kpis.noPaidIn");
+  const pme = m?.pme ?? null;
+  const percent = (value: number) => formatPercent(value * 100, true, 1, 1);
 
-  const cards: { title: string; icon: LucideIcon; value: string | null; caption: string }[] = [
+  const cards: {
+    title: string;
+    icon: LucideIcon;
+    value: string | null;
+    caption: string;
+    /** Shown instead of the value when it is null; noPaidIn by default */
+    empty?: string;
+  }[] = [
     {
       title: t("kpis.tvpi"),
       icon: Layers,
@@ -300,11 +319,37 @@ function CapitalKpis({
             })
           : t("kpis.noCommitment"),
     },
+    // The public market equivalent against the user's benchmark (ENG-379)
+    ...(benchmark === "none"
+      ? []
+      : [
+          {
+            title: t("kpis.pme"),
+            icon: Scale,
+            value: pme ? multiple(pme.ksPme) : null,
+            caption: pme
+              ? pme.lnIrr !== null
+                ? t("kpis.pmeCaption", {
+                    benchmark: tChart(`benchmarks.${benchmark}`),
+                    pmeIrr: percent(pme.lnIrr),
+                  })
+                : t("kpis.pmeCaptionNoIrr", {
+                    benchmark: tChart(`benchmarks.${benchmark}`),
+                  })
+              : "",
+            empty: m && m.paidIn > 0 ? t("kpis.noPme") : undefined,
+          },
+        ]),
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-      {cards.map(({ title, icon: Icon, value, caption }) => (
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-4 md:grid-cols-3",
+        cards.length > 5 ? "xl:grid-cols-6" : "xl:grid-cols-5",
+      )}
+    >
+      {cards.map(({ title, icon: Icon, value, caption, empty }) => (
         <Card key={title} className="h-full">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -321,7 +366,7 @@ function CapitalKpis({
                 <p className="text-xs text-muted-foreground mt-1">{caption}</p>
               </>
             ) : (
-              <div className="text-muted-foreground text-sm">{noPaidIn}</div>
+              <div className="text-muted-foreground text-sm">{empty ?? noPaidIn}</div>
             )}
           </CardContent>
         </Card>

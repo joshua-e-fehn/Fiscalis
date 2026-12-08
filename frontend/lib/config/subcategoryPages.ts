@@ -86,6 +86,13 @@ export interface SubcategoryPageConfig<
    * top-10 holdings, sector look-through and pairwise overlap (ENG-373)
    */
   lookThrough?: boolean;
+  /**
+   * The Overview's performance chart offers the benchmark overlay
+   * (ENG-379): the subcategory's time-weighted return against MSCI World,
+   * the S&P 500 or MSCI EM. Not for options, whose leverage makes an
+   * index a meaningless yardstick.
+   */
+  benchmark?: boolean;
 }
 
 /**
@@ -136,6 +143,7 @@ export const equitiesSubcategoryPages: {
     entry: "broker",
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
+    benchmark: true,
   },
   etfs: {
     category: "equities",
@@ -148,6 +156,7 @@ export const equitiesSubcategoryPages: {
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
     lookThrough: true,
+    benchmark: true,
   },
   funds: {
     category: "equities",
@@ -159,6 +168,7 @@ export const equitiesSubcategoryPages: {
     entry: "broker",
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
+    benchmark: true,
   },
   options: {
     category: "equities",
@@ -181,6 +191,7 @@ export const equitiesSubcategoryPages: {
     entry: "manual",
     activity: "valuations",
     insights: MANUAL_INSIGHTS,
+    benchmark: true,
   },
 };
 

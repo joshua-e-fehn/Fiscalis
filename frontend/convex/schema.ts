@@ -833,6 +833,10 @@ export default defineSchema({
 		language: v.optional(v.string()), // "en" or "de"
 		theme: v.union(v.literal("light"), v.literal("dark"), v.literal("system")),
 		dashboardLayout: v.optional(v.any()),
+		// The benchmark the performance charts and the PME compare with
+		// (services/portfolio/benchmark.ts BENCHMARK_CHOICES, ENG-379);
+		// absent = DEFAULT_BENCHMARK
+		benchmark: v.optional(v.string()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	}).index("by_user", ["userId"]),
@@ -1383,6 +1387,18 @@ export default defineSchema({
 		currency: v.string(),
 		fetchedAt: v.number(),
 	}).index("by_provider_symbol", ["provider", "symbol"]),
+
+	// Daily closes of the benchmark ETFs (ENG-379,
+	// services/portfolio/benchmark.ts BENCHMARKS), no user data: Yahoo's
+	// (adjusted) close per exchange day, in the listing's currency. Five
+	// years backfilled on the first run, then refreshed by the daily sync
+	// (convex/benchmarks.ts).
+	benchmarkPrices: defineTable({
+		symbol: v.string(), // Yahoo symbol, e.g. "EUNL.DE"
+		date: v.string(), // exchange day, YYYY-MM-DD
+		close: v.number(),
+		fetchedAt: v.number(),
+	}).index("by_symbol_date", ["symbol", "date"]),
 
 	// What Yahoo says about each held ETF, fund and stock (ENG-351), no user
 	// data: TER, accumulating/distributing, NAV, fund family, a stock's

@@ -29,6 +29,7 @@ import {
   type PerformanceDataPoint,
   type PerformanceMeasure,
   type PerformanceMetrics,
+  type ReturnPoint,
   type SnapshotData,
   type SnapshotMetric,
   type TimeRange,
@@ -170,6 +171,11 @@ export interface UseCategoryPerformanceOptions {
 export interface CategoryPerformanceResult {
   metrics: PerformanceMetrics | null;
   dataPoints: PerformanceDataPoint[];
+  /**
+   * With the data points, for a flow-adjusted measure: the time-weighted
+   * return since the range start at each point (ENG-379)
+   */
+  returnSeries: ReturnPoint[] | undefined;
   /** Timestamps of the real snapshots behind the series, ascending */
   actualSnapshotTimestamps: number[];
   /** The display currency every amount is in */
@@ -289,6 +295,7 @@ export function useCategoryPerformance(
   return {
     metrics,
     dataPoints: result?.dataPoints ?? [],
+    returnSeries: result?.returnSeries,
     actualSnapshotTimestamps: result?.actualSnapshotTimestamps ?? [],
     currency,
     isLoading,

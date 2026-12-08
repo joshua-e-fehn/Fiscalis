@@ -86,7 +86,16 @@
     "empty": "Aún no hay datos de rentabilidad",
     "emptyHint": "Añade posiciones para seguir la rentabilidad de la cartera",
     "tooltipRow": "{series}: {amount}",
-    "partial": "Parcial: falló la sincronización de un proveedor o falta un precio"
+    "partial": "Parcial: falló la sincronización de un proveedor o falta un precio",
+    "portfolioReturn": "Rentabilidad",
+    "benchmark": "Índice de referencia",
+    "benchmarks": {
+      "msci-world": "MSCI World",
+      "sp500": "S&P 500",
+      "msci-em": "MSCI EM",
+      "none": "Sin índice de referencia"
+    },
+    "benchmarkUnavailable": "Aún no hay precios del índice para este periodo"
   },
   "topHoldings": {
     "title": "Mayores posiciones",

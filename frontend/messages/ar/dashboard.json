@@ -86,7 +86,16 @@
     "empty": "لا توجد بيانات أداء بعد",
     "emptyHint": "أضف مقتنيات لتتبّع أداء المحفظة",
     "tooltipRow": "{series}: {amount}",
-    "partial": "جزئي: فشلت مزامنة أحد المزوّدين أو يوجد سعر مفقود"
+    "partial": "جزئي: فشلت مزامنة أحد المزوّدين أو يوجد سعر مفقود",
+    "portfolioReturn": "العائد",
+    "benchmark": "المؤشر المرجعي",
+    "benchmarks": {
+      "msci-world": "MSCI World",
+      "sp500": "S&P 500",
+      "msci-em": "MSCI EM",
+      "none": "بلا مؤشر مرجعي"
+    },
+    "benchmarkUnavailable": "لا توجد أسعار للمؤشر في هذه الفترة بعد"
   },
   "topHoldings": {
     "title": "أكبر المقتنيات",

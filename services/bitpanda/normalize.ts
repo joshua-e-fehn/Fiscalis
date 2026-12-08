@@ -13,11 +13,7 @@
  * that fetch the raw responses stay in frontend/convex/lib/bitpanda.ts.
  */
 
-import {
-  FALLBACK_FX_RATES,
-  toBase,
-  withMarketRate,
-} from "../finance/currency";
+import { toBase, withMarketRate, type FxRates } from "../finance/currency";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -238,12 +234,16 @@ function exchangeRateFromTicker(
 
 /**
  * Flatten asset-wallets + fiat wallets into normalized holdings, valued in EUR.
- * Zero-balance wallets are dropped.
+ * Zero-balance wallets are dropped. A fiat wallet is valued at Bitpanda's
+ * live cross-rate, else at `rates` (convex/fxRates.ts loadFxRates: the
+ * newest stored rate of its currency, the flagged fallback table only for
+ * a currency the mirror has no row for).
  */
 export function normalizeHoldings(
   assetWalletsResponse: any,
   fiatWallets: any[],
   ticker: Record<string, Record<string, string>>,
+  rates: FxRates,
 ): BitpandaHolding[] {
   const holdings: BitpandaHolding[] = [];
   const seenWalletIds = new Set<string>();
@@ -259,14 +259,12 @@ export function normalizeHoldings(
   const pushFiatHolding = (attrs: any, quantity: number) => {
     const symbol = readFiatSymbol(attrs);
     const liveRate = exchangeRateFromTicker(ticker, symbol, "EUR");
-    // Bitpanda's live cross-rate first, then the flagged fallback table; a
-    // currency in neither stays unvalued (never 1:1 as EUR)
+    // Bitpanda's live cross-rate first, then the stored rates; a currency
+    // in neither stays unvalued (never 1:1 as EUR)
     const conversion = toBase(
       quantity,
       symbol,
-      liveRate !== undefined
-        ? withMarketRate(FALLBACK_FX_RATES, symbol, liveRate)
-        : FALLBACK_FX_RATES,
+      liveRate !== undefined ? withMarketRate(rates, symbol, liveRate) : rates,
     );
 
     holdings.push({

@@ -1286,6 +1286,10 @@ export default defineSchema({
 											cost: v.optional(v.number()), // base currency
 											costNative: v.optional(v.number()), // in `currency`
 											currency: v.optional(v.string()),
+											// Net contributed capital (private
+											// equity's calls less distributions,
+											// base currency, ENG-406)
+											contributed: v.optional(v.number()),
 										}),
 									),
 								),

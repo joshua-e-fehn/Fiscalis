@@ -14,6 +14,8 @@
  * Framework-free so the Convex bundle, Next.js and vitest can all import it.
  */
 
+import { normalizeCurrency } from "./currency";
+
 /**
  * Currencies a user can pick to see their figures in. Each has an ECB or
  * SQL mirror row and a fallback rate (currency.ts), and a suffix in
@@ -42,6 +44,50 @@ export function toDisplayCurrency(
 /** An EUR amount in the display currency: amount × units per EUR. */
 export function fromEur(amountEur: number, unitsPerEur: number): number {
   return amountEur * unitsPerEur;
+}
+
+/**
+ * A native amount in the display currency without any exchange rate, when
+ * it is stored in that currency already (a minor-unit quote in its major
+ * unit: 1,250 GBp is 12.50 GBP); null when it is in another currency.
+ */
+export function nativeInDisplayCurrency(
+  amount: number,
+  currency: string,
+  displayCode: string,
+): number | null {
+  const normalized = normalizeCurrency(currency);
+  return normalized !== null && normalized.code === displayCode
+    ? amount / normalized.divisor
+    : null;
+}
+
+/**
+ * A dated amount (a trade, a valuation) in the display currency, at one
+ * day's rates throughout: its native amount as it is when stored in the
+ * display currency (never round-tripped through EUR, which would show 100
+ * USD as another USD figure), else its EUR amount (`base`, converted at
+ * the rate of `date` on the server) at the display rate of that same day
+ * (`unitsPerEurOn`). Converting it at the latest display rate instead
+ * would price it at a cross rate of two different days. Null without a
+ * native amount or without a rate.
+ */
+export function datedAmountInDisplay(
+  amount: { native: number | null | undefined; currency: string; base: number | null | undefined },
+  date: string | null,
+  displayCode: string,
+  unitsPerEurOn: (timestamp: number) => number,
+  latestUnitsPerEur: number,
+): number | null {
+  if (amount.native == null) return null;
+  const native = nativeInDisplayCurrency(amount.native, amount.currency, displayCode);
+  if (native !== null) return native;
+  if (amount.base == null) return null;
+  const time = date ? Date.parse(date) : NaN;
+  return fromEur(
+    amount.base,
+    Number.isFinite(time) ? unitsPerEurOn(time) : latestUnitsPerEur,
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -100,6 +146,8 @@ interface HoldingLike {
   value: number;
   /** Base-currency cost; `costNative` is in its own currency and is kept */
   cost?: number;
+  /** Base-currency net contributed capital (private equity) */
+  contributed?: number;
 }
 
 /** Money fields of a snapshot source entry (aggregate.ts SnapshotSourceEntry). */
@@ -207,7 +255,7 @@ export function snapshotInCurrency<T extends SnapshotLike>(
           return {
             ...s,
             holdings: source.holdings.map((h) =>
-              scaleMoney(h, ["value", "cost"] as const, unitsPerEur),
+              scaleMoney(h, ["value", "cost", "contributed"] as const, unitsPerEur),
             ),
           };
         }),

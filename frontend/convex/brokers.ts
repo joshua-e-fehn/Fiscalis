@@ -700,6 +700,8 @@ const activityFields = v.object({
   type: v.string(),
   symbol: v.optional(v.string()),
   symbolId: v.optional(v.string()),
+  assetType: v.optional(v.string()),
+  optionSymbol: v.optional(v.string()),
   description: v.optional(v.string()),
   quantity: v.optional(v.number()),
   price: v.optional(v.number()),
@@ -714,7 +716,9 @@ const activityFields = v.object({
  * Store one page of an account's SnapTrade activities
  * (services/brokers/snaptradeActivity.ts mapSnaptradeActivity). An
  * activity already stored, by its SnapTrade id, is kept as it is, so the
- * overlapping window of an incremental fetch writes nothing twice.
+ * overlapping window of an incremental fetch writes nothing twice; only a
+ * security type or option contract it was stored without is added
+ * (ENG-400: rows synced before those were stored).
  */
 export const upsertTransactions = internalMutation({
   args: {
@@ -732,7 +736,18 @@ export const upsertTransactions = internalMutation({
           q.eq("snaptradeActivityId", activity.snaptradeActivityId),
         )
         .first();
-      if (existing) continue;
+      if (existing) {
+        const missing = {
+          ...(!existing.assetType && activity.assetType
+            ? { assetType: activity.assetType }
+            : {}),
+          ...(!existing.optionSymbol && activity.optionSymbol
+            ? { optionSymbol: activity.optionSymbol }
+            : {}),
+        };
+        if (Object.keys(missing).length > 0) await ctx.db.patch(existing._id, missing);
+        continue;
+      }
       await ctx.db.insert("brokerTransactions", {
         userId,
         accountId,
@@ -745,16 +760,33 @@ export const upsertTransactions = internalMutation({
   },
 });
 
-/** Trade date of an account's newest stored activity, for an incremental fetch. */
+/**
+ * Trade date of an account's newest stored activity, for an incremental
+ * fetch; null (fetch the whole history) until the account's history has
+ * been fetched once with the activities' security types (ENG-400), so
+ * rows stored before them are backfilled.
+ */
 export const getNewestTransactionDate = internalQuery({
   args: { accountId: v.id("brokerAccounts") },
   handler: async (ctx, { accountId }) => {
+    const account = await ctx.db.get(accountId);
+    if (!account?.activitiesTypedAt) return null;
     const newest = await ctx.db
       .query("brokerTransactions")
       .withIndex("by_account_date", (q) => q.eq("accountId", accountId))
       .order("desc")
       .first();
     return newest?.tradeDate ?? null;
+  },
+});
+
+/** Record that an account's whole activity history was fetched and stored. */
+export const markActivitiesTyped = internalMutation({
+  args: { accountId: v.id("brokerAccounts") },
+  handler: async (ctx, { accountId }) => {
+    if (await ctx.db.get(accountId)) {
+      await ctx.db.patch(accountId, { activitiesTypedAt: Date.now() });
+    }
   },
 });
 

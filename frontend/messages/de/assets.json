@@ -104,7 +104,9 @@
       "noRate": "Kein Wechselkurs für dieses Datum",
       "fee": "Gebühr {amount}",
       "valuation": "Bewertung",
-      "firstValuation": "Erste Bewertung"
+      "firstValuation": "Erste Bewertung",
+      "loadMore": "Mehr laden",
+      "loadingMore": "Wird geladen…"
     },
     "concentration": {
       "tab": "Konzentration",
@@ -164,6 +166,8 @@
       "costBasisFallbackTotal": "Für einige Beteiligungen sind keine Kapitalabrufe erfasst: Ihr Kaufpreis zählt als Einzahlung.",
       "unpricedLeftOut": "Beteiligungen in einer Währung ohne Wechselkurs sind in der Summe nicht enthalten.",
       "unconvertedFlows": "{count, plural, one {# Zahlung hat keinen Wechselkurs zu ihrem Datum und bleibt unberücksichtigt.} other {# Zahlungen haben keinen Wechselkurs zu ihrem Datum und bleiben unberücksichtigt.}}",
+      "distributionsWithoutPaidIn": "Ausschüttungen sind erfasst, aber kein Kapitalabruf und kein Kaufpreis: Ohne eingezahltes Kapital gibt es keine Bezugsgröße. Erfasse die Kapitalabrufe, um Multiples und IRR zu sehen.",
+      "distributionsWithoutPaidInTotal": "Einige Beteiligungen haben Ausschüttungen, aber keinen Kapitalabruf und keinen Kaufpreis: Sie fließen nicht in Multiples und IRR ein.",
       "stale": "Veraltete Bewertung",
       "staleHint": "Die letzte Bewertung ist vom {date}, also älter als 12 Monate.",
       "multiple": "{value}×",
@@ -171,7 +175,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "Netto-IRR",
+        "irr": "IRR",
         "paidIn": "Eingezahlt",
         "tvpiCaption": "Gesamtwert {value}",
         "dpiCaption": "Ausgeschüttet {value}",
@@ -179,7 +183,8 @@
         "irrCaption": "Pro Jahr, mit der letzten Bewertung",
         "paidInOfCommitment": "von {commitment} zugesagt, {unfunded} offen",
         "noCommitment": "Keine Zusage erfasst",
-        "noPaidIn": "Noch kein eingezahltes Kapital"
+        "noPaidIn": "Noch kein eingezahltes Kapital",
+        "noPaidInWithDistributions": "Kapitalabrufe erfassen, um zu messen"
       },
       "investments": "Beteiligungen",
       "columns": {
@@ -373,7 +378,8 @@
         "dividend": "Dividende",
         "interest": "Zinsen",
         "fee": "Gebühr"
-      }
+      },
+      "searchPlaceholder": "Nach Symbol oder Art suchen"
     },
     "allocation": {
       "title": "Aufteilung nach Position",

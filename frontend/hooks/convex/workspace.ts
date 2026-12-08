@@ -9,14 +9,22 @@
  * remembered team is still resolving both are skipped (loading).
  */
 
-import { useQuery } from "convex/react";
-import type { FunctionArgs } from "convex/server";
+import { useQuery, type PaginatedQueryArgs } from "convex/react";
+import { usePaginatedQuery } from "convex-helpers/react";
 import { api } from "@/convex/_generated/api";
 import { useWorkspaceTarget } from "@/providers/workspaceProvider";
 import type { FinancialProvider } from "@/lib/types/portfolio";
 
-/** Stable empty result, so consumers' memo dependencies do not churn. */
-const NO_TRANSACTIONS: never[] = [];
+/** Activity rows read per page (getEquitiesTransactions, getCryptoTransactions). */
+export const ACTIVITY_PAGE_SIZE = 100;
+
+/** A team's crypto transactions: none, all loaded (stable, so memos hold). */
+const NO_CRYPTO_TRANSACTIONS = {
+  results: [],
+  status: "Exhausted" as const,
+  isLoading: false as const,
+  loadMore: () => {},
+};
 
 export function useOverviewQuery() {
   const { teamId, pending } = useWorkspaceTarget();
@@ -99,28 +107,41 @@ export function useCapitalAccountsQuery() {
   return pending ? undefined : teamId ? team : personal;
 }
 
-/** Crypto transactions are personal only: a team workspace shows none. */
-export function useCryptoTransactionsQuery(limit: number | undefined) {
+/**
+ * Crypto transactions, a page at a time (loadMore reads the next): they
+ * are personal only, so a team workspace reads none.
+ */
+export function useCryptoTransactionsQuery() {
   const { teamId, pending } = useWorkspaceTarget();
-  const personal = useQuery(api.categories.getCryptoTransactions, teamId || pending ? "skip" : { limit });
-  return pending ? undefined : teamId ? NO_TRANSACTIONS : personal;
+  const personal = usePaginatedQuery(
+    api.categories.getCryptoTransactions,
+    teamId || pending ? "skip" : {},
+    { initialNumItems: ACTIVITY_PAGE_SIZE },
+  );
+  // A skipped query reads as loading: a team has none, all loaded
+  return teamId && !pending ? NO_CRYPTO_TRANSACTIONS : personal;
 }
 
-type EquitiesTransactionsArgs = FunctionArgs<typeof api.categories.getEquitiesTransactions>;
+type EquitiesTransactionsArgs = PaginatedQueryArgs<typeof api.categories.getEquitiesTransactions>;
 
 /**
  * categories.getEquitiesTransactions, or the team's (rows with their
- * owners); "skip" reads nothing.
+ * owners), a page at a time: `loadMore` reads the next page. The
+ * convex-helpers pagination binds each loaded page to its end cursor, so
+ * rows synced in later never open a gap or repeat between pages. "skip"
+ * reads nothing.
  */
 export function useEquitiesTransactionsQuery(args: EquitiesTransactionsArgs | "skip") {
   const { teamId, pending } = useWorkspaceTarget();
-  const personal = useQuery(
+  const personal = usePaginatedQuery(
     api.categories.getEquitiesTransactions,
     teamId || pending || args === "skip" ? "skip" : args,
+    { initialNumItems: ACTIVITY_PAGE_SIZE },
   );
-  const team = useQuery(
+  const team = usePaginatedQuery(
     api.teamViews.getEquitiesTransactions,
     teamId && args !== "skip" ? { ...args, teamId } : "skip",
+    { initialNumItems: ACTIVITY_PAGE_SIZE },
   );
   return pending ? undefined : teamId ? team : personal;
 }

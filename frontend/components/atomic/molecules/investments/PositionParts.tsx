@@ -14,8 +14,19 @@ import { Badge } from "@/components/ui/shadcn/badge";
 import { cn } from "@/lib/utils";
 import { isolateLtr } from "@/../services/i18n/bidi";
 import type { FinancialProvider } from "@/lib/types/portfolio";
-import type { ClassificationTarget } from "@/lib/types/classification";
-import { CategoryOverrideMenu } from "@/components/atomic/molecules/classification";
+import {
+  moveTargetSubcategories,
+  type ClassificationTarget,
+} from "@/lib/types/classification";
+import {
+  CategoryOverrideMenu,
+  type MoveTarget,
+} from "@/components/atomic/molecules/classification";
+import {
+  isInvestmentCategory,
+  subcategoryLabel,
+  useCategoryLabels,
+} from "@/lib/config/categoryUI";
 import { ManualAssetRowMenu } from "@/components/atomic/molecules/manualAssets";
 import { valuationHoldingRef } from "@/hooks/convex/valuationOverrides";
 import type { PositionValuation } from "@/convex/portfolio";
@@ -74,6 +85,8 @@ export interface UnifiedPositionData {
   valuation?: PositionValuation;
   /** Whose position it is, in a team workspace (convex/teamViews.ts) */
   owner?: { memberId?: string; displayName: string | null; isMe: boolean } | null;
+  /** A bank account known only by its balance (a Plaid investment account) */
+  accountLevel?: boolean;
 }
 
 const providerIcons: Record<FinancialProvider, React.ElementType> = {
@@ -194,11 +207,51 @@ function valuationMenuItem(position: UnifiedPositionData) {
   };
 }
 
-/** Change category; edit or delete a manual asset. */
+/** A stored subcategory slug's name; an unknown slug as stored. */
+export function useSubcategoryName() {
+  const labels = useCategoryLabels();
+  return (category: string, slug: string) => {
+    const label = isInvestmentCategory(category)
+      ? subcategoryLabel(category, slug)
+      : null;
+    return label ? labels.name(label) : slug;
+  };
+}
+
+/**
+ * The sibling subcategories a row can be moved to in one step (ENG-381):
+ * none for a row whose category cannot change (classification is absent
+ * on another member's row).
+ */
+export function useMoveTargets() {
+  const subcategoryName = useSubcategoryName();
+  return (position: UnifiedPositionData): MoveTarget[] => {
+    if (!position.classification) return [];
+    const { category } = position;
+    if (!isInvestmentCategory(category)) return [];
+    return moveTargetSubcategories(
+      position.classification.target,
+      category,
+      position.subcategory,
+    ).map((subcategory) => ({
+      category,
+      subcategory,
+      label: subcategoryName(category, subcategory),
+    }));
+  };
+}
+
+/**
+ * Change category (or move to a sibling subcategory, on a subcategory
+ * page); edit or delete a manual asset.
+ */
 export function PositionRowMenu({
   position,
+  moveTargets,
 }: {
   position: UnifiedPositionData;
+  /** Offers "Move to" each (useMoveTargets); none when absent */
+  moveTargets?: readonly MoveTarget[];
 }) {
   return (
     <>
@@ -219,6 +272,7 @@ export function PositionRowMenu({
           subcategory={position.subcategory}
           isManual={position.classification.isManual}
           valuation={valuationMenuItem(position)}
+          moveTargets={moveTargets}
         />
       )}
     </>

@@ -46,15 +46,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { InvestmentCurrency } from "@/lib/types/investments";
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
+import { inMajorUnits } from "@/../services/finance/currency";
 import { useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import {
-  isInvestmentCategory,
-  subcategoryLabel,
-  useCategoryLabels,
-} from "@/lib/config/categoryUI";
+import { useCategoryLabels } from "@/lib/config/categoryUI";
 import { ManualCategoryBadge } from "@/components/atomic/molecules/classification";
 import { ValuationBadge } from "@/components/atomic/molecules/valuation";
 import {
@@ -62,6 +58,8 @@ import {
   PositionRowMenu,
   ProviderBadge,
   formatQuantity,
+  useMoveTargets,
+  useSubcategoryName,
   type UnifiedPositionData,
 } from "./PositionParts";
 
@@ -109,13 +107,11 @@ export function UnifiedPositionsTable({
   // One subcategory: its category and subcategory are the page's own
   const showCategory = !compact && !onlySubcategory;
 
-  /** A stored subcategory slug's name; an unknown slug as stored */
-  const subcategoryName = (category: string, slug: string) => {
-    const label = isInvestmentCategory(category)
-      ? subcategoryLabel(category, slug)
-      : null;
-    return label ? labels.name(label) : slug;
-  };
+  const subcategoryName = useSubcategoryName();
+  const rowMoveTargets = useMoveTargets();
+  /** On a subcategory page only, the sibling subcategories (ENG-381) */
+  const moveTargets = (position: UnifiedPositionData) =>
+    onlySubcategory ? rowMoveTargets(position) : [];
 
   // Valued on the server (vault metals at spot included), with the
   // classified category and P/L (convex/portfolio.ts)
@@ -426,7 +422,9 @@ export function UnifiedPositionsTable({
                           )}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {position.symbol}
+                          {position.accountLevel
+                            ? t("accountLevel")
+                            : position.symbol}
                           {position.metadata?.institutionName && (
                             <> • {position.metadata.institutionName}</>
                           )}
@@ -476,6 +474,7 @@ export function UnifiedPositionsTable({
                     <TableCell className="text-end font-mono text-sm">
                       {(position.provider === "plaid" &&
                         position.category === "cash") ||
+                      position.accountLevel ||
                       position.category === "liabilities"
                         ? "—"
                         : formatQuantity(position.quantity)}
@@ -495,12 +494,11 @@ export function UnifiedPositionsTable({
                           className="ms-1"
                         />
                       )}
-                      {position.currency !== currency.toUpperCase() && (
+                      {inMajorUnits(0, position.currency).currency !==
+                        currency.toUpperCase() && (
                         <div className="text-xs text-muted-foreground">
-                          {formatCurrency(
-                            position.marketValue,
-                            position.currency.toLowerCase() as InvestmentCurrency,
-                          )}
+                          {/* As stored: "GBp" pence are shown in pounds */}
+                          {formatCurrency(position.marketValue, position.currency)}
                         </div>
                       )}
                     </TableCell>
@@ -547,7 +545,10 @@ export function UnifiedPositionsTable({
 
                     {/* Change category; edit or delete a manual asset */}
                     <TableCell className="p-1">
-                      <PositionRowMenu position={position} />
+                      <PositionRowMenu
+                        position={position}
+                        moveTargets={moveTargets(position)}
+                      />
                     </TableCell>
                   </TableRow>
                 );

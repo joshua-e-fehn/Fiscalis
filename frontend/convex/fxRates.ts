@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import {
   internalAction,
   internalMutation,
+  internalQuery,
   query,
   type QueryCtx,
 } from "./_generated/server";
@@ -166,14 +167,15 @@ export const upsertFxRates = internalMutation({
 });
 
 /**
- * The rate table: per currency the latest mirrored rate (flagged "stale"
- * when older than FX_MAX_AGE_DAYS), over the flagged fallback table for
- * currencies the mirror does not cover.
+ * The rate table: per currency the newest stored rate (flagged "stale"
+ * when older than FX_MAX_AGE_DAYS), however old; the flagged fallback
+ * table only for a currency the mirror holds no row for at all (every
+ * conversion at it is logged, currency.ts warnFallbackRate).
  *
  * With `asOf` (YYYY-MM-DD) it is the table of that day: the latest rate on
  * or before it, else the earliest one the mirror has (a date before its
  * history), with staleness measured from that day. `currencies` limits the
- * mirror reads to the codes a caller needs.
+ * mirror reads, and the table, to the codes a caller needs.
  */
 export async function loadFxRates(
   ctx: { db: QueryCtx["db"] },
@@ -211,8 +213,43 @@ export async function loadFxRates(
   return fxRatesFromDaily(
     rows.filter((row) => row !== null),
     Number.isFinite(now) ? now : Date.now(),
+    options.currencies,
   );
 }
+
+const fxRateSource = v.union(
+  v.literal("market"),
+  v.literal("stale"),
+  v.literal("fallback"),
+);
+
+/**
+ * loadFxRates for an action (which has no db): the Bitpanda sync values
+ * its fiat wallets with it where Bitpanda's ticker has no cross-rate.
+ */
+export const getFxRates = internalQuery({
+  args: { currencies: v.optional(v.array(v.string())) },
+  returns: v.record(
+    v.string(),
+    v.object({
+      eurPerUnit: v.number(),
+      date: v.optional(v.string()),
+      source: fxRateSource,
+    }),
+  ),
+  handler: async (ctx, { currencies }) => {
+    const rates = await loadFxRates(ctx, { currencies });
+    // Without the undefined `date` of a fallback rate: not a Convex value
+    return Object.fromEntries(
+      Object.entries(rates).map(([code, rate]) => [
+        code,
+        rate.date === undefined
+          ? { eurPerUnit: rate.eurPerUnit, source: rate.source }
+          : rate,
+      ]),
+    );
+  },
+});
 
 /** Most daily rows getDisplayRates returns (about 15 years of ECB days). */
 const MAX_HISTORY_ROWS = 4_000;

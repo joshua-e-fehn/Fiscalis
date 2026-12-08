@@ -50,6 +50,7 @@ import {
   PositionRowMenu,
   ProviderBadge,
   formatQuantity,
+  useMoveTargets,
   useProviderLabel,
   type UnifiedPositionData,
 } from "@/components/atomic/molecules/investments/PositionParts";
@@ -412,10 +413,14 @@ function GroupRows({
   onOpen: () => void;
 }) {
   const t = useTranslations("assets.subcategoryPage.holdings");
+  const tPositions = useTranslations("dashboard.positions");
   const providerLabel = useProviderLabel();
   const ownerName = useOwnerName();
+  const moveTargets = useMoveTargets();
   const single = group.members.length === 1;
   const only = group.members[0];
+  // A bank account known only by its balance has no symbol or quantity
+  const accountLevel = single && only.item.accountLevel;
 
   return (
     <Fragment>
@@ -457,7 +462,7 @@ function GroupRows({
               {group.name}
             </button>
             <span className="text-xs text-muted-foreground">
-              {group.symbol}
+              {accountLevel ? tPositions("accountLevel") : group.symbol}
               {single ? (
                 <>
                   {" • "}
@@ -472,7 +477,7 @@ function GroupRows({
           </div>
         </TableCell>
         <TableCell className="text-end font-mono text-sm">
-          {formatQuantity(group.quantity)}
+          {accountLevel ? "—" : formatQuantity(group.quantity)}
         </TableCell>
         <TableCell className="text-end font-medium">
           {formatCurrency(group.value, currency)}
@@ -494,7 +499,10 @@ function GroupRows({
         </TableCell>
         <TableCell className="p-1" onClick={(e) => e.stopPropagation()}>
           {single ? (
-            <PositionRowMenu position={only.item} />
+            <PositionRowMenu
+              position={only.item}
+              moveTargets={moveTargets(only.item)}
+            />
           ) : (
             <Button
               variant="ghost"
@@ -528,7 +536,9 @@ function GroupRows({
               </div>
             </TableCell>
             <TableCell className="text-end font-mono text-sm">
-              {formatQuantity(member.item.quantity)}
+              {member.item.accountLevel
+                ? "—"
+                : formatQuantity(member.item.quantity)}
             </TableCell>
             <TableCell className="text-end text-sm">
               {formatCurrency(member.item.valueInBaseCurrency, currency)}
@@ -559,7 +569,10 @@ function GroupRows({
               />
             </TableCell>
             <TableCell className="p-1">
-              <PositionRowMenu position={member.item} />
+              <PositionRowMenu
+                position={member.item}
+                moveTargets={moveTargets(member.item)}
+              />
             </TableCell>
           </TableRow>
         ))}

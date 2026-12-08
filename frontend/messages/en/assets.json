@@ -104,7 +104,9 @@
       "noRate": "No exchange rate for this date",
       "fee": "Fee {amount}",
       "valuation": "Valuation",
-      "firstValuation": "First valuation"
+      "firstValuation": "First valuation",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…"
     },
     "concentration": {
       "tab": "Concentration",
@@ -164,6 +166,8 @@
       "costBasisFallbackTotal": "Some investments have no capital calls recorded: their purchase price counts as paid-in.",
       "unpricedLeftOut": "Investments in a currency without an exchange rate are left out of the total.",
       "unconvertedFlows": "{count, plural, one {# cash flow has no exchange rate for its date and is left out.} other {# cash flows have no exchange rate for their dates and are left out.}}",
+      "distributionsWithoutPaidIn": "Distributions are recorded, but no capital call or purchase price: without paid-in capital there is nothing to measure them against. Add the capital calls to see the multiples and the IRR.",
+      "distributionsWithoutPaidInTotal": "Some investments have distributions but no capital call or purchase price: they are left out of the multiples and the IRR.",
       "stale": "Stale valuation",
       "staleHint": "The latest valuation is from {date}, more than 12 months ago.",
       "multiple": "{value}×",
@@ -171,7 +175,7 @@
         "tvpi": "TVPI",
         "dpi": "DPI",
         "rvpi": "RVPI",
-        "irr": "Net IRR",
+        "irr": "IRR",
         "paidIn": "Paid-in",
         "tvpiCaption": "Total value {value}",
         "dpiCaption": "Distributed {value}",
@@ -179,7 +183,8 @@
         "irrCaption": "A year, with the latest valuation",
         "paidInOfCommitment": "of {commitment} committed, {unfunded} unfunded",
         "noCommitment": "No commitment recorded",
-        "noPaidIn": "No paid-in capital yet"
+        "noPaidIn": "No paid-in capital yet",
+        "noPaidInWithDistributions": "Add capital calls to measure"
       },
       "investments": "Investments",
       "columns": {
@@ -373,7 +378,8 @@
         "dividend": "Dividend",
         "interest": "Interest",
         "fee": "Fee"
-      }
+      },
+      "searchPlaceholder": "Search by symbol or type"
     },
     "allocation": {
       "title": "Allocation by Position",

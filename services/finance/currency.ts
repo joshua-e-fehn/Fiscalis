@@ -8,8 +8,9 @@
  * `currency_exchange_rates` store (USD, CHF) and the ECB euro reference
  * rates (every other ECB currency, GBP included) - see convex/fxRates.ts.
  * A mirrored rate older than FX_MAX_AGE_DAYS is still used but flagged
- * `source: "stale"`. A currency the mirror does not cover falls back to
- * FALLBACK_EUR_PER_UNIT, flagged `source: "fallback"`. A currency in none
+ * `source: "stale"`. Only a currency the mirror holds no row for at all
+ * falls back to FALLBACK_EUR_PER_UNIT, flagged `source: "fallback"`, and
+ * every conversion at it is logged (warnFallbackRate). A currency in none
  * is an explicit `unknown_currency` result: it never converts at 1.0.
  *
  * Framework-free so the Convex bundle, Next.js and vitest can all import it.
@@ -58,8 +59,10 @@ export interface FxDailyRate {
 
 /**
  * Last-resort rates (EUR per unit), approximate values from January 2025.
- * Used only for currencies the market mirror has no rate for, and every
- * value converted with them is stamped `source: "fallback"`.
+ * Used only for a currency the mirror holds no row for at all (loadFxRates
+ * takes the newest stored row, or the nearest one for a past day, first);
+ * every value converted with them is stamped `source: "fallback"` and the
+ * first conversion per currency is logged (warnFallbackRate).
  */
 const FALLBACK_EUR_PER_UNIT: Readonly<Record<string, number>> = {
   USD: 0.92,
@@ -116,11 +119,15 @@ export const MIRRORED_CURRENCIES: readonly string[] = [
 /**
  * Rate table from daily rows: the latest row per currency as a market rate,
  * over the fallback table for every currency the rows do not cover. Given
- * `now`, a latest row older than FX_MAX_AGE_DAYS is flagged "stale".
+ * `now`, a latest row older than FX_MAX_AGE_DAYS is flagged "stale". Given
+ * `currencies` (the codes the rows were read for), the fallback table
+ * fills only those: a caller that read USD alone cannot convert CHF at the
+ * January 2025 rate by accident.
  */
 export function fxRatesFromDaily(
   rows: readonly FxDailyRate[],
   now?: number,
+  currencies?: readonly string[],
 ): FxRates {
   const staleBefore =
     now === undefined
@@ -133,7 +140,16 @@ export function fxRatesFromDaily(
     const seen = latest.get(code);
     if (!seen || row.date > seen.date) latest.set(code, row);
   }
-  const rates: Record<string, FxRate> = { ...FALLBACK_FX_RATES };
+  const rates: Record<string, FxRate> =
+    currencies === undefined
+      ? { ...FALLBACK_FX_RATES }
+      : Object.fromEntries(
+          currencies.flatMap((currency) => {
+            const code = normalizeCurrency(currency)?.code;
+            const fallback = code ? FALLBACK_FX_RATES[code] : undefined;
+            return code && fallback ? [[code, fallback]] : [];
+          }),
+        );
   for (const [code, row] of latest) {
     rates[code] = {
       eurPerUnit: 1 / row.unitsPerEur,
@@ -339,6 +355,38 @@ export function normalizeCurrency(
 // Conversion
 // ═══════════════════════════════════════════════════════════════
 
+/** Currencies a fallback conversion was logged for (once per isolate). */
+const warnedFallback = new Set<string>();
+
+/**
+ * Log, once per currency and process, that a conversion used the static
+ * fallback table: the mirror has no row for the currency at all, so the
+ * value is off by every move since January 2025 until one is stored.
+ */
+function warnFallbackRate(code: string): void {
+  if (warnedFallback.has(code)) return;
+  warnedFallback.add(code);
+  console.warn(
+    `[fx] no stored rate for ${code}: converting at the static January 2025 fallback rate`,
+  );
+}
+
+/**
+ * An amount in its own currency in that currency's major unit: GBp/GBX
+ * pence as GBP pounds (÷ 100), an ISO code upper-cased. A code that is not
+ * one (missing, "XXX", malformed) is returned as given. For showing a
+ * native amount next to its code, so 1,250 GBp never reads as £1,250.
+ */
+export function inMajorUnits(
+  amount: number,
+  currency: string,
+): { amount: number; currency: string } {
+  const normalized = normalizeCurrency(currency);
+  return normalized
+    ? { amount: amount / normalized.divisor, currency: normalized.code }
+    : { amount, currency };
+}
+
 export type FxConversion =
   | {
       ok: true;
@@ -379,6 +427,7 @@ export function toBase(
   }
   const fx = rates[code];
   if (!fx) return { ok: false, reason: "unknown_currency" };
+  if (fx.source === "fallback") warnFallbackRate(code);
   const rate = fx.eurPerUnit / divisor;
   return {
     ok: true,
@@ -540,18 +589,55 @@ export function brokerAccountBaseFields(
 }
 
 // ═══════════════════════════════════════════════════════════════
-// Rows written before the base-currency fields existed
+// Read-time stamping of rows stored without a (usable) rate
 // ═══════════════════════════════════════════════════════════════
 
 /*
- * A row without `exchangeRateSource` was stored before sync-time stamping
- * (or before migrations:backfillBaseCurrencyFields ran). Its base fields are
- * missing or come from the retired hardcoded table, so readers stamp it at
- * read time with the current rates instead of counting it as 0. A row with
- * a source - "unknown" included - is returned as stored.
+ * A row is stamped with its base-currency fields when it is synced. Readers
+ * re-stamp it at read time with the current rates (loadFxRates: the newest
+ * stored row per currency) when its stamp is missing or degraded:
+ * - no `exchangeRateSource`: stored before sync-time stamping (or before
+ *   migrations:backfillBaseCurrencyFields ran), its base fields missing or
+ *   from the retired hardcoded table;
+ * - "fallback", "stale" or "unknown": stamped while the mirror had no
+ *   (fresh) rate for the currency. Kept as stored, such a row would go on
+ *   using the January 2025 table, or a rate the mirror has since replaced,
+ *   until its next sync, while costs at trade-date rates
+ *   (tradeDateCost.ts) and every other row use the mirror: a P/L mixing
+ *   two rates.
+ * A degraded stamp is replaced only by a better one (a mirrored rate,
+ * fresh or stale), so a currency still without a rate keeps its row as
+ * stored. A row stamped "identity" or "market" is returned as stored.
  */
 
-type Stamped = { exchangeRateSource?: ExchangeRateSource };
+type Stamped = {
+  exchangeRateSource?: ExchangeRateSource;
+  exchangeRateDate?: string;
+};
+
+/** Whether a row stamped in `currency` should be re-stamped at `rates`. */
+export function needsRestamp(
+  row: Stamped,
+  currency: string | null | undefined,
+  rates: FxRates,
+): boolean {
+  const stored = row.exchangeRateSource;
+  if (stored === undefined) return true;
+  if (stored !== "fallback" && stored !== "stale" && stored !== "unknown") {
+    return false;
+  }
+  const current = toBase(1, currency, rates);
+  if (!current.ok) return false;
+  if (current.source === "identity" || current.source === "fallback") {
+    // EUR never needs one; the fallback table is no better than the stamp
+    return stored === "unknown";
+  }
+  // A stale stamp is replaced only by a newer mirrored day
+  return (
+    stored !== "stale" ||
+    (current.rateDate ?? "") > (row.exchangeRateDate ?? "")
+  );
+}
 
 export function positionWithBaseFields<
   T extends Stamped & {
@@ -560,17 +646,17 @@ export function positionWithBaseFields<
     currency: string;
   },
 >(position: T, rates: FxRates): T {
-  return position.exchangeRateSource !== undefined
-    ? position
-    : { ...position, ...positionBaseFields(position, rates) };
+  return needsRestamp(position, position.currency, rates)
+    ? { ...position, ...positionBaseFields(position, rates) }
+    : position;
 }
 
 export function bankAccountWithBaseFields<
   T extends Stamped & { currentBalance?: number; currency: string },
 >(account: T, rates: FxRates): T {
-  return account.exchangeRateSource !== undefined
-    ? account
-    : { ...account, ...bankAccountBaseFields(account, rates) };
+  return needsRestamp(account, account.currency, rates)
+    ? { ...account, ...bankAccountBaseFields(account, rates) }
+    : account;
 }
 
 export function brokerAccountWithBaseFields<
@@ -582,7 +668,7 @@ export function brokerAccountWithBaseFields<
     balanceIsMixed?: boolean;
   },
 >(account: T, rates: FxRates): T {
-  return account.exchangeRateSource !== undefined
-    ? account
-    : { ...account, ...brokerAccountBaseFields(account, rates) };
+  return needsRestamp(account, account.balanceCurrency ?? account.currency, rates)
+    ? { ...account, ...brokerAccountBaseFields(account, rates) }
+    : account;
 }

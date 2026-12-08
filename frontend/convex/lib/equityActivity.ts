@@ -7,6 +7,7 @@ import {
 import { placeHolding } from "../../../services/portfolio/aggregate";
 import { securitySubcategory } from "../../../services/banking/securityTrades";
 import { classifyBitpandaPosition } from "../../../services/classification";
+import { resolveUnknownAssetTypes } from "../../../services/bitpanda/normalize";
 import {
   activityDate,
   compareActivityByDateDesc,
@@ -14,41 +15,51 @@ import {
   heldIsinKey,
   heldSymbolKey,
   isBitpandaSecurityType,
+  isSnaptradeOptionActivity,
   normalizeActivityType,
+  reconcileReinvestments,
   resolveActivitySubcategory,
+  snaptradeActivityClassification,
   type ActivityRow,
   type ActivitySubcategory,
   type HeldClassification,
 } from "../../../services/portfolio/activity";
 
+/** An activity row before its amounts are converted to EUR (convertActivityRows). */
+export type UnconvertedActivityRow = Omit<ActivityRow, "amountBase" | "feeBase">;
+
 /**
  * The equities activity of one user (ENG-349): the SnapTrade activities,
  * Bitpanda security trades and bank depot trades of their securities, one
  * row each in the shared vocabulary of services/portfolio/activity.ts,
- * newest first. Read by categories.getEquitiesTransactions and, per
- * sharing member, teamViews.getEquitiesTransactions.
+ * newest first (compareActivityByDateDesc), amounts not yet converted.
+ * Read, then paged (pageActivity) and converted (convertActivityRows), by
+ * categories.getEquitiesTransactions and, merged across sharing members,
+ * teamViews.getEquitiesTransactions.
  *
  * Which rows are equities, and in which subcategory, is decided by the
  * user's holdings as the loader classifies them (lib/netWorth.ts,
- * override-aware): a SnapTrade activity by its symbol (or the position's
- * ISIN), a Bitpanda transaction by its symbol, a depot trade by its ISIN.
- * A security no longer held falls back to what is known of it: a Bitpanda
- * transaction's asset type ("stock", "etf"), a depot ISIN's Yahoo quote
- * type; else it is equities of subcategory "unknown". A SnapTrade
- * activity without a symbol is account cash (a contribution, interest on
- * cash) and left out, and so is a Bitpanda transaction of unknown asset
- * type whose symbol is not held as equities: it may be a coin.
- *
- * Amounts stay in their own currency and are converted to EUR at the rate
- * of their date (loadToBaseOn, as the trade-date cost basis is): only the
- * rows returned, after the filter and the limit, are converted.
+ * override-aware): a SnapTrade activity by its symbol or option contract,
+ * a Bitpanda transaction by its symbol, a depot trade by its ISIN. A
+ * security no longer held falls back to what is known of it (ENG-400): a
+ * SnapTrade activity's stored security type or option contract
+ * (snaptradeActivityClassification), else the stored Yahoo quote type of
+ * its symbol; a Bitpanda transaction's asset type ("stock", "etf"), or
+ * the type stored on another of the symbol's transactions; a depot ISIN's
+ * Yahoo quote type. Else it is equities of subcategory "unknown". A
+ * SnapTrade activity without a symbol or contract is account cash (a
+ * contribution, interest on cash) and left out, and so is a Bitpanda
+ * transaction of unknown asset type whose symbol is not held as equities:
+ * it may be a coin. A SnapTrade reinvested dividend (REI) reported next to
+ * its cash dividend is re-typed so the dividend counts once
+ * (reconcileReinvestments, ENG-399).
  */
-export async function equitiesActivityView(
+export async function equitiesActivityRows(
   ctx: QueryCtx,
   userId: string,
   holdings: readonly LoadedHolding[],
-  options: { subcategory?: ActivitySubcategory; limit: number },
-): Promise<ActivityRow[]> {
+  subcategory: ActivitySubcategory | undefined,
+): Promise<UnconvertedActivityRow[]> {
   const held = heldSecurities(holdings);
   const [brokerTransactions, bitpandaTransactions, depotTrades] = await Promise.all([
     ctx.db
@@ -62,13 +73,50 @@ export async function equitiesActivityView(
     loadSettledDepotTrades(ctx, userId),
   ]);
 
-  type Unconverted = Omit<ActivityRow, "amountBase" | "feeBase">;
-  const rows: Unconverted[] = [];
+  const rows: UnconvertedActivityRow[] = [];
+
+  // The quote types of the SnapTrade symbols no longer held and untyped
+  const brokerSymbol = (tx: (typeof brokerTransactions)[number]) => tx.optionSymbol ?? tx.symbol;
+  const goneSymbols = [
+    ...new Set(
+      brokerTransactions.flatMap((tx) => {
+        const symbol = brokerSymbol(tx);
+        return symbol && !tx.assetType && !tx.optionSymbol &&
+          !findHeld({ provider: "snaptrade", symbol }, held)
+          ? [symbol.trim().toUpperCase()]
+          : [];
+      }),
+    ),
+  ];
+  const symbolQuoteTypes = new Map(
+    await Promise.all(
+      goneSymbols.map(async (symbol) => {
+        const stored = await ctx.db
+          .query("securityMetadata")
+          .withIndex("by_key", (q) => q.eq("key", symbol))
+          .unique();
+        return [symbol, stored?.quoteType] as const;
+      }),
+    ),
+  );
 
   for (const tx of brokerTransactions) {
-    if (!tx.symbol) continue;
-    const found = findHeld({ provider: "snaptrade", symbol: tx.symbol }, held);
-    const subcategory = resolveActivitySubcategory(found);
+    const symbol = brokerSymbol(tx);
+    if (!symbol) continue;
+    // An option event under the underlying's symbol is not the stock's
+    const found =
+      isSnaptradeOptionActivity(tx) && !tx.optionSymbol
+        ? undefined
+        : findHeld({ provider: "snaptrade", symbol }, held);
+    const subcategory = resolveActivitySubcategory(
+      found,
+      found
+        ? undefined
+        : snaptradeActivityClassification(
+            tx,
+            symbolQuoteTypes.get(symbol.trim().toUpperCase()),
+          ),
+    );
     if (subcategory === null) continue;
     // Some brokers report no amount on a trade: units × price instead
     const amount =
@@ -81,8 +129,8 @@ export async function equitiesActivityView(
       type: normalizeActivityType("snaptrade", tx.type),
       rawType: tx.type,
       date: activityDate(tx.tradeDate),
-      symbol: tx.symbol,
-      name: found?.name ?? tx.description ?? tx.symbol,
+      symbol,
+      name: found?.name ?? tx.description ?? symbol,
       subcategory,
       quantity: tx.quantity ?? null,
       price: tx.price ?? null,
@@ -92,7 +140,14 @@ export async function equitiesActivityView(
     });
   }
 
+  // A row stored untyped takes the type stored on the symbol's other rows
+  const bitpandaTypes = new Map<string, string>();
   for (const tx of bitpandaTransactions) {
+    if (tx.assetType && tx.assetType !== "unknown") {
+      bitpandaTypes.set(tx.symbol.toUpperCase(), tx.assetType);
+    }
+  }
+  for (const tx of resolveUnknownAssetTypes(bitpandaTransactions, bitpandaTypes)) {
     if (!isBitpandaSecurityType(tx.assetType)) continue;
     const found = findHeld({ provider: "bitpanda", symbol: tx.symbol }, held);
     const type = (tx.assetType ?? "unknown").toLowerCase();
@@ -167,18 +222,27 @@ export async function equitiesActivityView(
     });
   }
 
-  const listed = rows
-    .filter((row) => !options.subcategory || row.subcategory === options.subcategory)
-    .sort(compareActivityByDateDesc)
-    .slice(0, options.limit);
+  return reconcileReinvestments(rows)
+    .filter((row) => !subcategory || row.subcategory === subcategory)
+    .sort(compareActivityByDateDesc);
+}
 
+/**
+ * Rows with their amounts (and fees) in EUR at the rate of their date
+ * (loadToBaseOn, as the trade-date cost basis is); null without a rate.
+ * Only the rows of a page are converted.
+ */
+export async function convertActivityRows<T extends UnconvertedActivityRow>(
+  ctx: QueryCtx,
+  rows: readonly T[],
+): Promise<(T & Pick<ActivityRow, "amountBase" | "feeBase">)[]> {
   const toBaseOn = await loadToBaseOn(
     ctx,
-    listed.flatMap((row) => (row.date ? [{ date: row.date, currency: row.currency }] : [])),
+    rows.flatMap((row) => (row.date ? [{ date: row.date, currency: row.currency }] : [])),
   );
-  const inBase = (amount: number, row: Unconverted) =>
+  const inBase = (amount: number, row: T) =>
     row.date ? toBaseOn(amount, row.currency, row.date) : null;
-  return listed.map((row) => ({
+  return rows.map((row) => ({
     ...row,
     amountBase: inBase(row.amount, row),
     ...(row.fee !== undefined ? { feeBase: inBase(row.fee, row) } : {}),

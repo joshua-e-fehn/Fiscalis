@@ -132,7 +132,8 @@
     "shown": "{count, plural, one {# position affichée} other {# positions affichées}}",
     "total": "Total : {amount}",
     "costFxEstimated": "(est.)",
-    "costFxEstimatedHint": "Coût converti au taux de change du jour : les dates d’achat sont inconnues"
+    "costFxEstimatedHint": "Coût converti au taux de change du jour : les dates d’achat sont inconnues",
+    "accountLevel": "Solde du compte — sans détail des positions"
   },
   "cashHoldings": {
     "bankAccount": "Compte bancaire",

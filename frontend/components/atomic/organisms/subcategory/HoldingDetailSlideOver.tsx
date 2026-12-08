@@ -28,6 +28,7 @@ import {
   PositionRowMenu,
   ProviderBadge,
   formatQuantity,
+  useMoveTargets,
   useProviderLabel,
   type UnifiedPositionData,
 } from "@/components/atomic/molecules/investments/PositionParts";
@@ -37,6 +38,7 @@ import type { PositionMetadata } from "@/hooks/convex/securityMetadata";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
 import { isolateLtr } from "@/../services/i18n/bidi";
+import { inMajorUnits } from "@/../services/finance/currency";
 import {
   groupActivity,
   type HoldingGroup,
@@ -198,9 +200,12 @@ function MemberCard({
   const t = useTranslations("assets.subcategoryPage.holdings");
   const tTeams = useTranslations("teams");
   const providerLabel = useProviderLabel();
+  const moveTargets = useMoveTargets();
   const format = useFormatter();
   const { item: position, account, costSource } = member;
-  const foreign = position.currency.toUpperCase() !== currency.toUpperCase();
+  // As stored: "GBp" pence are in pounds, never foreign to a GBP display
+  const foreign =
+    inMajorUnits(0, position.currency).currency !== currency.toUpperCase();
   const synced = position.lastSyncAt;
 
   return (
@@ -239,12 +244,15 @@ function MemberCard({
             </div>
           )}
         </div>
-        <PositionRowMenu position={position} />
+        <PositionRowMenu
+          position={position}
+          moveTargets={moveTargets(position)}
+        />
       </div>
       <div className="grid grid-cols-2 gap-3 text-sm">
         <DetailRow label={t("drawer.quantity")}>
           <span className="font-medium">
-            {formatQuantity(position.quantity)}
+            {position.accountLevel ? "—" : formatQuantity(position.quantity)}
           </span>
         </DetailRow>
         <DetailRow label={t("drawer.cost")}>

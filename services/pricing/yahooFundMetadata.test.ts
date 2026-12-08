@@ -236,21 +236,57 @@ describe("dividends (ENG-378)", () => {
     });
   });
 
-  it("gives a distributing fund its yield × NAV, an accumulating one 0", () => {
-    expect(parseFundMetadata(payload("VWRL.AS"))!.dividendRate).toBeCloseTo(0.0135 * 176.1854, 10);
+  it("gives a distributing fund its yield × market price, an accumulating one 0", () => {
+    // Not × NAV: VWRL.AS's NAV (176.19) is in USD, its quote (160.38) in EUR
+    expect(parseFundMetadata(payload("VWRL.AS"))!.dividendRate).toBeCloseTo(0.0135 * 160.38, 10);
     expect(parseFundMetadata(payload("IWDA.AS"))!.dividendRate).toBe(0);
     expect(parseFundMetadata(payload("VWRL.AS"))!.exDividendDate).toBeNull();
   });
 
   it("falls back to the trailing rate and leaves an unknown rate null", () => {
     expect(
-      annualDividendRate({ forwardRate: null, trailingRate: 1.06, yieldRate: null, navPrice: null, distribution: null }),
+      annualDividendRate({ forwardRate: null, trailingRate: 1.06, yieldRate: null, marketPrice: null, distribution: null }),
     ).toBe(1.06);
     expect(
-      annualDividendRate({ forwardRate: null, trailingRate: null, yieldRate: null, navPrice: null, distribution: null }),
+      annualDividendRate({ forwardRate: null, trailingRate: null, yieldRate: null, marketPrice: null, distribution: null }),
     ).toBeNull();
     expect(
-      annualDividendRate({ forwardRate: 0, trailingRate: null, yieldRate: null, navPrice: null, distribution: null }),
+      annualDividendRate({ forwardRate: 0, trailingRate: null, yieldRate: null, marketPrice: null, distribution: null }),
     ).toBe(0);
+  });
+
+  it("puts a minor-unit listing's per-share rates into its quote unit", () => {
+    // ULVR.L, read 2026-12-08: price 5,132 GBp, dividendRate 1.56 (GBP),
+    // lastDividendValue 0.3907 (GBP); stored under currency "GBp"
+    const ulvr = {
+      quoteSummary: {
+        result: [
+          {
+            summaryDetail: {
+              dividendRate: { raw: 1.56 },
+              trailingAnnualDividendRate: { raw: 1.886 },
+              currency: "GBp",
+            },
+            price: { quoteType: "EQUITY", currency: "GBp", regularMarketPrice: { raw: 5132 } },
+            defaultKeyStatistics: { lastDividendValue: { raw: 0.3907 } },
+          },
+        ],
+      },
+    };
+    const m = parseFundMetadata(ulvr)!;
+    expect(m.currency).toBe("GBp");
+    expect(m.dividendRate).toBeCloseTo(156, 10);
+    expect(m.lastDividendValue).toBeCloseTo(39.07, 10);
+    // A yield-derived rate is already in the quote unit
+    expect(
+      annualDividendRate({
+        forwardRate: null,
+        trailingRate: null,
+        yieldRate: 0.0087,
+        marketPrice: 5528.25,
+        distribution: "distributing",
+        quoteDivisor: 100,
+      }),
+    ).toBeCloseTo(0.0087 * 5528.25, 10);
   });
 });

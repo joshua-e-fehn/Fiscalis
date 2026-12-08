@@ -409,6 +409,10 @@
           "price": {
             "quoteType": "ETF",
             "regularMarketTime": 1796661303,
+            "regularMarketPrice": {
+              "raw": 160.38,
+              "fmt": "160.38"
+            },
             "currency": "EUR",
             "longName": "Vanguard FTSE All-World UCITS ETF",
             "shortName": "Vanguard FTSE All-World UCITS E",

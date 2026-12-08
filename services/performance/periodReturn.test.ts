@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { computePeriodReturn } from "./strategies/base";
+import { computePeriodReturn, cumulativeReturnSeries } from "./strategies/base";
 import { DiscretePerformanceStrategy } from "./strategies/discrete";
 import { ContinuousPerformanceStrategy } from "./strategies/continuous";
 import { HybridPerformanceStrategy } from "./strategies/hybrid";
@@ -427,5 +427,48 @@ describe("continuous strategy flows", () => {
     expect(metrics.netFlows).toBeCloseTo(2_500);
     expect(metrics.profitLoss).toBeCloseTo(100);
     expect(metrics.flowCoverage).toBe("complete");
+  });
+});
+
+describe("cumulativeReturnSeries", () => {
+  it("ends at the period's time-weighted return", () => {
+    const points = [
+      { timestamp: 0, value: 100 },
+      { timestamp: 1, value: 110 },
+      { timestamp: 2, value: 1_210 },
+      { timestamp: 3, value: 1_331 },
+    ];
+    const flows = [{ timestamp: 2, amount: 1_000 }];
+    const series = cumulativeReturnSeries(points, flows);
+    expect(series.map((p) => p.timestamp)).toEqual([0, 1, 2, 3]);
+    expect(series[0].percent).toBe(0);
+    expect(series[1].percent).toBeCloseTo(10, 10);
+    expect(series.at(-1)!.percent).toBeCloseTo(
+      computePeriodReturn(points, flows)!.timeWeightedPercent!,
+      10,
+    );
+  });
+
+  it("measures points between boundaries from the last boundary", () => {
+    const points = [
+      { timestamp: 0, value: 100 },
+      { timestamp: 1, value: 105 },
+      { timestamp: 2, value: 120 },
+    ];
+    const series = cumulativeReturnSeries(points, [], (_p, i) => i !== 1);
+    expect(series[1].percent).toBeCloseTo(5, 10);
+    expect(series[2].percent).toBeCloseTo(20, 10);
+  });
+
+  it("is null once a span loses more than everything invested", () => {
+    const series = cumulativeReturnSeries(
+      [
+        { timestamp: 0, value: 100 },
+        { timestamp: 1, value: -10 },
+        { timestamp: 2, value: 50 },
+      ],
+      [],
+    );
+    expect(series.map((p) => p.percent)).toEqual([0, null, null]);
   });
 });

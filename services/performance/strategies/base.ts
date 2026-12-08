@@ -18,6 +18,7 @@ import type {
   PerformanceDataPoint,
   PerformanceMetrics,
   PerformanceResult,
+  ReturnPoint,
   ValueType,
   DataQuality,
 } from "../types";
@@ -314,17 +315,98 @@ function timeWeighted(
   let growth = 1;
   let spansWithCapital = 0;
   for (let i = 1; i < points.length; i++) {
-    const r = modifiedDietz(
-      points[i - 1],
-      points[i],
-      inSpan(points[i - 1].timestamp, points[i].timestamp),
-    );
-    if (r === null) continue;
-    if (!(1 + r / 100 > 0)) return null;
-    growth *= 1 + r / 100;
+    const factor = spanGrowth(points[i - 1], points[i], inSpan);
+    if (factor === undefined) continue;
+    if (factor === null) return null;
+    growth *= factor;
     spansWithCapital++;
   }
   return spansWithCapital > 0 ? (growth - 1) * 100 : null;
+}
+
+/**
+ * The growth factor of one span (1 + its Modified Dietz return), undefined
+ * when nothing was invested in it (it contributes nothing), null when it
+ * lost more than everything invested (the chain means nothing).
+ */
+function spanGrowth(
+  from: SeriesPoint,
+  to: SeriesPoint,
+  inSpan: (a: number, b: number) => CashFlow[],
+): number | null | undefined {
+  const r = modifiedDietz(from, to, inSpan(from.timestamp, to.timestamp));
+  if (r === null) return undefined;
+  return 1 + r / 100 > 0 ? 1 + r / 100 : null;
+}
+
+/**
+ * The time-weighted return from a series' first point to each of its
+ * points (ENG-379: a chart line a benchmark can be laid over), chained
+ * the way computePeriodReturn chains it: Modified Dietz between the
+ * observed points (`isBoundary`; the first point always is one), and from
+ * the last boundary to the point itself. So the last point's value is
+ * the period's time-weighted return when its boundaries are the ones the
+ * metrics use. A point before any span with capital reads 0; once a span
+ * loses more than everything invested, the rest of the series is null.
+ *
+ * @param points ascending
+ * @param flows any order (as computePeriodReturn)
+ */
+export function cumulativeReturnSeries(
+  points: readonly SeriesPoint[],
+  flows: readonly CashFlow[],
+  isBoundary: (point: SeriesPoint, index: number) => boolean = () => true,
+): ReturnPoint[] {
+  const inSpan = (a: number, b: number) =>
+    flows.filter((f) => f.timestamp > a && f.timestamp <= b);
+  const series: ReturnPoint[] = [];
+  let growth: number | null = 1;
+  let boundary = points[0];
+  for (const [i, point] of points.entries()) {
+    if (i === 0 || growth === null) {
+      series.push({ timestamp: point.timestamp, percent: growth === null ? null : 0 });
+      continue;
+    }
+    const factor = spanGrowth(boundary, point, inSpan);
+    const atPoint: number | null = factor === null ? null : growth * (factor ?? 1);
+    series.push({
+      timestamp: point.timestamp,
+      percent: atPoint === null ? null : (atPoint - 1) * 100,
+    });
+    if (isBoundary(point, i) || i === points.length - 1) {
+      growth = atPoint;
+      boundary = point;
+    }
+  }
+  return series;
+}
+
+/**
+ * A sub-period boundary of the time-weighted return: the first point and
+ * every observed one (an interpolated value is not a valuation).
+ */
+function isReturnBoundary(point: PerformanceDataPoint, index: number): boolean {
+  return index === 0 || point.source !== "interpolated";
+}
+
+/**
+ * The cumulative time-weighted return at each point of a series
+ * (cumulativeReturnSeries), from its first point: what the chart lays a
+ * benchmark over. Undefined for a measure that is not flow-adjusted (its
+ * change is a change in value, not a return) or an empty series.
+ */
+export function returnSeriesOf(
+  dataPoints: readonly PerformanceDataPoint[],
+  generation: Pick<DataPointGenerationResult, "flows" | "flowCoverage">,
+): ReturnPoint[] | undefined {
+  if ((generation.flowCoverage ?? "none") === "none" || dataPoints.length === 0) {
+    return undefined;
+  }
+  return cumulativeReturnSeries(
+    sortByTimestamp(dataPoints),
+    generation.flows ?? [],
+    (p, i) => isReturnBoundary(p as PerformanceDataPoint, i),
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -382,6 +464,9 @@ export abstract class BasePerformanceStrategy<
       metrics: this.calculateMetrics(generation.dataPoints, context, generation),
       dataPoints: includeDataPoints ? generation.dataPoints : [],
       valueType: this.strategyType,
+      ...(includeDataPoints && {
+        returnSeries: returnSeriesOf(generation.dataPoints, generation),
+      }),
       ...(generation.actualSnapshotTimestamps && {
         actualSnapshotTimestamps: generation.actualSnapshotTimestamps,
       }),
@@ -504,10 +589,7 @@ export abstract class BasePerformanceStrategy<
       startValue !== null && flowCoverage !== "none"
         ? computePeriodReturn(
             sortedPoints.filter(
-              (p, i) =>
-                i === 0 ||
-                i === sortedPoints.length - 1 ||
-                p.source !== "interpolated",
+              (p, i) => i === sortedPoints.length - 1 || isReturnBoundary(p, i),
             ),
             generation.flows ?? [],
           )

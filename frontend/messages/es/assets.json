@@ -220,6 +220,10 @@
         "paidInOfCommitment": "de {commitment} comprometidos, {unfunded} pendientes",
         "noCommitment": "Sin compromiso registrado",
         "noPaidIn": "Aún sin capital desembolsado",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar frente a {benchmark}; TIR PME {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar frente a {benchmark}",
+        "noPme": "Sin precios del índice para estas fechas",
         "noPaidInWithDistributions": "Añade desembolsos para medir"
       },
       "investments": "Inversiones",

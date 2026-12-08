@@ -8,9 +8,13 @@ import {
   capitalAccountMetrics,
   convertCapitalAccountInput,
   pooledCapitalAccountMetrics,
+  pooledPublicMarketEquivalent,
   scaleCapitalAccountInput,
   type CapitalAccountMetrics,
+  type PublicMarketEquivalent,
 } from "@/../services/portfolio/privateEquity";
+import { closeOnOrBefore } from "@/../services/portfolio/benchmark";
+import { useBenchmarkChoice, useBenchmarkCloses } from "./benchmarks";
 import { useDisplayCurrency, useDisplayRateHistory } from "./displayCurrency";
 import { useInvestmentSettings } from "./investmentSettings";
 import { useCapitalAccountsQuery } from "./workspace";
@@ -61,6 +65,8 @@ export interface CapitalAccountView {
   /** Another member's, in a team workspace: read-only */
   owner: { displayName: string | null; isMe: boolean } | null;
   metrics: CapitalAccountMetrics;
+  /** Against the user's benchmark (ENG-379); null without one or its prices */
+  pme: PublicMarketEquivalent | null;
   /** Recorded flows, for the list and its edit/delete actions */
   flows: CapitalAccountRow["flows"];
   /** Flows in another currency left out for want of a rate on their date */
@@ -93,22 +99,46 @@ function earliestDateMs(rows: readonly CapitalAccountRow[] | undefined): number 
  * server (accountInBase), then into the display currency at that date's
  * rate, so across currencies it measures the money as actually paid and
  * received. An account whose flows lack a rate falls back to today's. A
- * NAV is stale after the viewer's stale-valuation months (ENG-402).
+ * NAV is stale after the viewer's stale-valuation months (ENG-402). Each
+ * also gets its PME against the user's benchmark (ENG-379): its amounts in
+ * EUR at each date's rate (accountEur) against the index's EUR closes;
+ * none with the benchmark set to none.
  */
 export function useCapitalAccounts() {
   const rows = useCapitalAccountsQuery();
   const display = useDisplayCurrency();
   const { unitsPerEur } = display;
+  const { choice } = useBenchmarkChoice();
+  const closes = useBenchmarkCloses(choice);
+  const benchmarkLoading = choice !== "none" && closes === undefined;
   const { settings, isLoading: settingsLoading } = useInvestmentSettings();
   const staleMonths = settings.staleValuationMonths;
   const history = useDisplayRateHistory(earliestDateMs(rows));
   const { rateOn } = history;
 
   const result = useMemo(() => {
-    if (rows === undefined || display.isLoading || history.isLoading || settingsLoading) {
+    if (
+      rows === undefined ||
+      display.isLoading ||
+      history.isLoading ||
+      settingsLoading ||
+      benchmarkLoading
+    ) {
       return null;
     }
     const options = { staleMonths };
+    const levelOn =
+      closes && closes.length > 0
+        ? (date: string) => closeOnOrBefore(closes, date)
+        : undefined;
+    // On the EUR amounts at each date's rate, as the closes are in EUR
+    const pmeOf = (inputs: CapitalAccountRow["accountEur"][]) =>
+      levelOn && inputs.every((i) => i !== null)
+        ? pooledPublicMarketEquivalent(
+            inputs.filter((i) => i !== null),
+            levelOn,
+          )
+        : null;
     const today = todayLocalISO();
     const scaled = rows.map((row) => {
       const factor = row.eurPerUnit === null ? null : row.eurPerUnit * unitsPerEur;
@@ -121,6 +151,7 @@ export function useCapitalAccounts() {
       assetCurrency: row.currency,
       owner: "owner" in row ? (row.owner as CapitalAccountView["owner"]) : null,
       metrics: capitalAccountMetrics(input, today, options),
+      pme: pmeOf([row.accountEur]),
       flows: row.flows,
       unconvertedFlows: row.unconvertedFlows,
       toDisplay: factor,
@@ -136,7 +167,11 @@ export function useCapitalAccounts() {
       today,
       options,
     );
-    return { accounts, total };
+    return {
+      accounts,
+      total,
+      totalPme: pmeOf(scaled.filter((s) => s.factor !== null).map((s) => s.row.accountEur)),
+    };
   }, [
     rows,
     display.isLoading,
@@ -145,12 +180,17 @@ export function useCapitalAccounts() {
     rateOn,
     settingsLoading,
     staleMonths,
+    benchmarkLoading,
+    closes,
   ]);
 
   return {
     accounts: result?.accounts ?? [],
     total: result?.total ?? null,
+    totalPme: result?.totalPme ?? null,
     currency: display.currency,
+    /** The benchmark the PMEs are against; "none" for no PME */
+    benchmark: choice,
     /** Months after which a NAV is stale (the viewer's setting) */
     staleMonths,
     isLoading: result === null,

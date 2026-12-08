@@ -18,10 +18,21 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/shadcn/select";
 import { cn } from "@/lib/utils";
 import type { InvestmentCurrency } from "@/lib/types/investments";
 import type { ChartPoint } from "@/lib/performance";
-import { formatCurrency } from "@/lib/utils/currency";
+import { formatCurrency, formatPercent } from "@/lib/utils/currency";
+import {
+  BENCHMARK_CHOICES,
+  type BenchmarkChoice,
+} from "@/../services/portfolio/benchmark";
 import { TrendingUp, Wallet } from "lucide-react";
 import {
   CHART_TIME_RANGES,
@@ -30,6 +41,17 @@ import {
 
 // View mode options
 export type ChartViewMode = "portfolio" | "networth";
+
+/**
+ * A benchmark laid over the chart (ENG-379): the user's pick, its setter,
+ * and its return since the range start at each point (useBenchmarkOverlay),
+ * null while loading or without one.
+ */
+export interface ChartBenchmark {
+  choice: BenchmarkChoice;
+  onChoiceChange: (choice: BenchmarkChoice) => void;
+  overlay: (number | null)[] | null;
+}
 
 interface CategoryPerformanceChartProps {
   /**
@@ -60,6 +82,13 @@ interface CategoryPerformanceChartProps {
   partial?: boolean;
   /** Second line of the empty state; defaults to asking for holdings */
   emptyHint?: string;
+  /**
+   * With a benchmark picked and returns in the series, the chart compares
+   * returns: the series' time-weighted return since the range start
+   * (ChartPoint.returnPercent) against the benchmark's, in %. With "none"
+   * it shows the value and cost line.
+   */
+  benchmark?: ChartBenchmark;
 }
 
 /** Whole units for axis ticks and tooltip rows, e.g. "84'998€" or "84'998$". */
@@ -69,6 +98,16 @@ function formatWhole(value: number, currency: InvestmentCurrency): string {
 
 /** Day and month for the axis of short ranges ("14 Nov" · "14. Nov.") */
 const AXIS_DAY = { day: "2-digit", month: "short" } as const;
+
+/** A return for axis ticks and tooltip rows, e.g. "+4.2%". */
+function formatReturn(value: number): string {
+  return formatPercent(value, true, 1, 1);
+}
+
+const BENCHMARK_COLOR = "hsl(var(--chart-1))";
+
+/** The plotted fields of a point: its value, cost, and the two returns. */
+type SeriesKey = "value" | "cost" | "portfolioReturn" | "benchmarkReturn";
 
 export function CategoryPerformanceChart({
   dataPoints,
@@ -82,40 +121,66 @@ export function CategoryPerformanceChart({
   onViewModeChange,
   partial = false,
   emptyHint,
+  benchmark,
 }: CategoryPerformanceChartProps) {
   const t = useTranslations("dashboard.performanceChart");
   const format = useFormatter();
   // The caller's series for the range, unchanged: filtering it again with a
   // later Date.now() would cut the range-start point it is measured from
+  const overlay = benchmark?.overlay ?? null;
   const chartData = useMemo(
     () =>
-      dataPoints.map((dp) => ({
+      dataPoints.map((dp, i) => ({
         ...dp,
+        portfolioReturn: dp.returnPercent ?? null,
+        benchmarkReturn: overlay?.[i] ?? null,
         date:
           timeRange === "1W" || timeRange === "1M"
             ? format.dateTime(dp.timestamp, AXIS_DAY)
             : format.dateTime(dp.timestamp, "axisMonth"),
       })),
-    [dataPoints, timeRange, format],
+    [dataPoints, overlay, timeRange, format],
   );
 
   const hasCost = chartData.some((d) => d.cost !== null);
+  // Returns are compared once a benchmark is picked and the series has them
+  const hasReturns = chartData.some((d) => d.portfolioReturn !== null);
+  const comparing =
+    benchmark !== undefined && benchmark.choice !== "none" && hasReturns;
+  const hasBenchmarkLine =
+    comparing && chartData.some((d) => d.benchmarkReturn !== null);
 
-  // Y axis bounds over the values and the known costs
+  // Y axis bounds over what is plotted: values and known costs, or returns
   const { minValue, maxValue } = useMemo(() => {
-    if (chartData.length === 0) return { minValue: 0, maxValue: 100 };
     const all = chartData.flatMap((d) =>
-      d.cost === null ? [d.value] : [d.value, d.cost],
+      comparing
+        ? [d.portfolioReturn, d.benchmarkReturn].filter(
+            (x): x is number => x !== null,
+          )
+        : d.cost === null
+          ? [d.value]
+          : [d.value, d.cost],
     );
+    if (all.length === 0) return { minValue: 0, maxValue: 100 };
     const min = Math.min(...all);
     const max = Math.max(...all);
-    const padding = (max - min) * 0.1 || Math.abs(max) * 0.1;
-    // Net worth in debt goes below 0
+    const padding = (max - min) * 0.1 || Math.abs(max) * 0.1 || 1;
+    // Net worth in debt and returns go below 0
     return {
-      minValue: min < 0 ? min - padding : Math.max(0, min - padding),
+      minValue:
+        comparing || min < 0 ? min - padding : Math.max(0, min - padding),
       maxValue: max + padding,
     };
-  }, [chartData]);
+  }, [chartData, comparing]);
+  const formatTick = (value: number) =>
+    comparing ? formatReturn(value) : formatWhole(value, currency);
+  const seriesLabel: Record<SeriesKey, string> = {
+    value: viewMode === "networth" ? t("netWorth") : t("value"),
+    cost: t("costBasis"),
+    portfolioReturn: t("portfolioReturn"),
+    benchmarkReturn: benchmark ? t(`benchmarks.${benchmark.choice}`) : "",
+  };
+
 
   const isNetWorth = viewMode === "networth";
   const chartTitle =
@@ -195,8 +260,30 @@ export function CategoryPerformanceChart({
               </div>
             )}
           </div>
-          {/* Bottom row: Time range selector */}
-          <div className="flex justify-end gap-1">
+          {/* Bottom row: benchmark and time range selectors */}
+          <div className="flex flex-wrap items-center justify-end gap-1">
+            {benchmark && hasReturns && (
+              <Select
+                value={benchmark.choice}
+                onValueChange={(choice) =>
+                  benchmark.onChoiceChange(choice as BenchmarkChoice)
+                }
+              >
+                <SelectTrigger
+                  className="h-7 w-auto gap-1 me-auto text-xs"
+                  aria-label={t("benchmark")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {BENCHMARK_CHOICES.map((choice) => (
+                    <SelectItem key={choice} value={choice} className="text-xs">
+                      {t(`benchmarks.${choice}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             {CHART_TIME_RANGES.map((range) => (
               <button
                 key={range}
@@ -251,7 +338,7 @@ export function CategoryPerformanceChart({
                 tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(value) => formatWhole(value, currency)}
+                tickFormatter={formatTick}
                 width={70}
               />
               <Tooltip
@@ -299,13 +386,10 @@ export function CategoryPerformanceChart({
                           >
                             {t("tooltipRow", {
                               series:
-                                entry.dataKey === "value"
-                                  ? valueLabel
-                                  : t("costBasis"),
-                              amount: formatWhole(
-                                entry.value as number,
-                                currency,
-                              ),
+                                seriesLabel[
+                                  entry.dataKey as SeriesKey
+                                ] ?? "",
+                              amount: formatTick(entry.value as number),
                             })}
                           </p>
                         ))}
@@ -313,16 +397,28 @@ export function CategoryPerformanceChart({
                   );
                 }}
               />
-              {/* Value area */}
+              {/* Value area, or the series' return when comparing */}
               <Area
                 type="monotone"
-                dataKey="value"
+                dataKey={comparing ? "portfolioReturn" : "value"}
                 stroke="hsl(var(--profit))"
                 strokeWidth={2}
-                fill="url(#valueGradient)"
+                fill={comparing ? "none" : "url(#valueGradient)"}
+                connectNulls={false}
               />
+              {/* The benchmark's return, rebased to the series' start */}
+              {hasBenchmarkLine && (
+                <Line
+                  connectNulls={false}
+                  type="monotone"
+                  dataKey="benchmarkReturn"
+                  stroke={BENCHMARK_COLOR}
+                  strokeWidth={1.5}
+                  dot={false}
+                />
+              )}
               {/* Cost line over time, with gaps where the cost is unknown */}
-              {hasCost && (
+              {!comparing && hasCost && (
                 <Line
                   connectNulls={false}
                   type="monotone"
@@ -341,9 +437,22 @@ export function CategoryPerformanceChart({
         <div className="flex justify-center gap-6 mt-2">
           <div className="flex items-center gap-1.5 text-xs">
             <div className="w-4 h-0.5 bg-profit rounded" />
-            <span className="text-muted-foreground">{valueLabel}</span>
+            <span className="text-muted-foreground">
+              {comparing ? seriesLabel.portfolioReturn : valueLabel}
+            </span>
           </div>
-          {hasCost && (
+          {hasBenchmarkLine && (
+            <div className="flex items-center gap-1.5 text-xs">
+              <div
+                className="w-4 h-0.5 rounded"
+                style={{ backgroundColor: BENCHMARK_COLOR }}
+              />
+              <span className="text-muted-foreground">
+                {seriesLabel.benchmarkReturn}
+              </span>
+            </div>
+          )}
+          {!comparing && hasCost && (
             <div className="flex items-center gap-1.5 text-xs">
               <div className="w-4 h-0.5 border-t border-dashed border-muted-foreground" />
               <span className="text-muted-foreground">
@@ -352,6 +461,11 @@ export function CategoryPerformanceChart({
             </div>
           )}
         </div>
+        {comparing && !hasBenchmarkLine && overlay !== null && (
+          <p className="text-xs text-muted-foreground text-center mt-1">
+            {t("benchmarkUnavailable")}
+          </p>
+        )}
         {partial && (
           <p className="text-xs text-muted-foreground text-center mt-1">
             {t("partial")}

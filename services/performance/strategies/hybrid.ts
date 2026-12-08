@@ -24,6 +24,7 @@ import type {
 import {
   BasePerformanceStrategy,
   assessDataQuality,
+  returnSeriesOf,
   withLiveEnd,
 } from "./base";
 import {
@@ -102,6 +103,9 @@ export class HybridPerformanceStrategy extends BasePerformanceStrategy<HybridPer
       dataPoints: includeDataPoints ? generation.dataPoints : [],
       valueType: "hybrid",
       breakdown,
+      ...(includeDataPoints && {
+        returnSeries: returnSeriesOf(generation.dataPoints, generation),
+      }),
       ...(generation.actualSnapshotTimestamps && {
         actualSnapshotTimestamps: generation.actualSnapshotTimestamps,
       }),

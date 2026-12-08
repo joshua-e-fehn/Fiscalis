@@ -95,6 +95,13 @@ export interface SubcategoryPageConfig<
    */
   lookThrough?: boolean;
   /**
+   * The Overview's performance chart offers the benchmark overlay
+   * (ENG-379): the subcategory's time-weighted return against MSCI World,
+   * the S&P 500 or MSCI EM. Not for options, whose leverage makes an
+   * index a meaningless yardstick.
+   */
+  benchmark?: boolean;
+  /**
    * The Overview also shows the dividends (ENG-378): received over the
    * last twelve months, the forward twelve-month estimate, and the
    * dividends coming up (SubcategoryDividends.tsx)
@@ -185,6 +192,7 @@ export const equitiesSubcategoryPages: {
     entry: "broker",
     activity: "transactions",
     insights: SYNCED_INSIGHTS,
+    benchmark: true,
     dividends: true,
     sectorExposure: true,
   },
@@ -199,6 +207,7 @@ export const equitiesSubcategoryPages: {
     activity: "transactions",
     insights: ETF_INSIGHTS,
     lookThrough: true,
+    benchmark: true,
     dividends: true,
   },
   funds: {
@@ -211,6 +220,7 @@ export const equitiesSubcategoryPages: {
     entry: "broker",
     activity: "transactions",
     insights: FUND_INSIGHTS,
+    benchmark: true,
   },
   options: {
     category: "equities",
@@ -233,6 +243,7 @@ export const equitiesSubcategoryPages: {
     entry: "manual",
     activity: "valuations",
     insights: MANUAL_INSIGHTS,
+    benchmark: true,
   },
 };
 

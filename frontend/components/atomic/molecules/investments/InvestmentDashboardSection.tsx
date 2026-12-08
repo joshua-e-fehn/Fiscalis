@@ -31,6 +31,10 @@ import {
 import { formatCurrency, formatPercent } from "@/lib/utils/currency";
 import { useDisplayCurrency } from "@/hooks/convex/displayCurrency";
 import {
+  useBenchmarkChoice,
+  useBenchmarkOverlay,
+} from "@/hooks/convex/benchmarks";
+import {
   useCategoryChartData,
   useCategoryYTD,
   useCategoryProfitLoss,
@@ -155,6 +159,11 @@ export interface InvestmentDashboardSectionProps {
   customHoldingsSection?: ReactNode;
   /** Custom chart title */
   performanceChartTitle?: string;
+  /**
+   * Offer the benchmark overlay on the default performance chart
+   * (ENG-379): the user's pick against the series' time-weighted return
+   */
+  showBenchmark?: boolean;
   /**
    * Colour a rise as a loss and a fall as a gain (a debt going down is
    * good). Defaults to true for the liabilities category.
@@ -569,6 +578,7 @@ export function InvestmentDashboardSection({
   customContentBelowCharts,
   customHoldingsSection,
   performanceChartTitle,
+  showBenchmark = false,
   invertColors = category === "liabilities",
   className,
 }: InvestmentDashboardSectionProps) {
@@ -651,6 +661,11 @@ export function InvestmentDashboardSection({
     category,
     TIME_RANGE_LABEL_MAP[chartRange],
     { enabled: !isLoading && showsDefaultChart, subcategory },
+  );
+  const benchmarkChoice = useBenchmarkChoice();
+  const benchmarkOverlay = useBenchmarkOverlay(
+    showBenchmark && showsDefaultChart ? benchmarkChoice.choice : "none",
+    chart.dataPoints,
   );
 
   // YTD values for custom cards
@@ -849,6 +864,15 @@ export function InvestmentDashboardSection({
             title={performanceChartTitle}
             emptyHint={
               hasHoldings ? t("historyHint") : undefined
+            }
+            benchmark={
+              showBenchmark
+                ? {
+                    choice: benchmarkChoice.choice,
+                    onChoiceChange: benchmarkChoice.setChoice,
+                    overlay: benchmarkOverlay,
+                  }
+                : undefined
             }
           />
         ) : (

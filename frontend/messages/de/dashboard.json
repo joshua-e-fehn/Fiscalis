@@ -95,7 +95,16 @@
     "empty": "Noch keine Daten zur Wertentwicklung",
     "emptyHint": "Füge Bestände hinzu, um die Wertentwicklung deines Portfolios zu verfolgen",
     "tooltipRow": "{series}: {amount}",
-    "partial": "Unvollständig: Eine Synchronisierung ist fehlgeschlagen oder ein Preis fehlt"
+    "partial": "Unvollständig: Eine Synchronisierung ist fehlgeschlagen oder ein Preis fehlt",
+    "portfolioReturn": "Rendite",
+    "benchmark": "Vergleichsindex",
+    "benchmarks": {
+      "msci-world": "MSCI World",
+      "sp500": "S&P 500",
+      "msci-em": "MSCI EM",
+      "none": "Kein Vergleichsindex"
+    },
+    "benchmarkUnavailable": "Noch keine Indexkurse für diesen Zeitraum"
   },
   "topHoldings": {
     "title": "Größte Bestände",

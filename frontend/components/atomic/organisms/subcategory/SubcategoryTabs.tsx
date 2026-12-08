@@ -80,6 +80,7 @@ function OverviewBody({
         categoryValue: data.categoryValue,
       }}
       maxHoldingsPerSubcategory={OVERVIEW_HOLDINGS}
+      showBenchmark={config.benchmark}
       customContentBelowKPIs={
         <>
           {belowKpis}

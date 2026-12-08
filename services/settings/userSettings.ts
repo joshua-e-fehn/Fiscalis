@@ -5,6 +5,7 @@
  * (frontend/lib/utils/date.ts validateBirthDate).
  */
 import { isDisplayCurrency, type DisplayCurrency } from "../finance/displayCurrency";
+import { isBenchmarkChoice, type BenchmarkChoice } from "../portfolio/benchmark";
 
 export const LANGUAGES = ["en", "de", "es", "fr", "it", "pt-PT", "ru", "zh-Hans", "hi", "ar"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -28,6 +29,8 @@ export interface SettingsInput {
   defaultCurrency?: string;
   language?: string;
   theme?: string;
+  /** The performance benchmark (portfolio/benchmark.ts BENCHMARK_CHOICES) */
+  benchmark?: string;
 }
 
 /**
@@ -39,6 +42,7 @@ export interface SettingsPatch {
   defaultCurrency?: DisplayCurrency;
   language?: Language;
   theme?: Theme;
+  benchmark?: BenchmarkChoice;
 }
 
 export type SettingsValidation =
@@ -49,7 +53,7 @@ export type SettingsValidation =
  * Validate and normalise the given settings fields: the display name is
  * trimmed (empty clears it) and at most MAX_DISPLAY_NAME_LENGTH characters,
  * the currency must be a display currency (case-insensitive), the language
- * en/de and the theme light/dark/system.
+ * en/de, the theme light/dark/system and the benchmark one offered.
  */
 export function validateSettings(input: SettingsInput): SettingsValidation {
   const value: SettingsPatch = {};
@@ -85,6 +89,13 @@ export function validateSettings(input: SettingsInput): SettingsValidation {
       return { ok: false, error: `Unsupported theme: ${input.theme}` };
     }
     value.theme = input.theme;
+  }
+
+  if (input.benchmark !== undefined) {
+    if (!isBenchmarkChoice(input.benchmark)) {
+      return { ok: false, error: `Unsupported benchmark: ${input.benchmark}` };
+    }
+    value.benchmark = input.benchmark;
   }
 
   return { ok: true, value };

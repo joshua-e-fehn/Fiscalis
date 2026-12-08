@@ -8,7 +8,7 @@
  * lies later and would cut the start point.
  */
 
-import type { PerformanceDataPoint } from "./types";
+import type { PerformanceDataPoint, ReturnPoint } from "./types";
 
 /** One chart point; `cost` is the cost line, null (a gap) where unknown */
 export interface ChartPoint {
@@ -17,18 +17,29 @@ export interface ChartPoint {
   timestamp: number;
   value: number;
   cost: number | null;
+  /**
+   * With a return series: the time-weighted return since the range start
+   * in % (PerformanceResult.returnSeries), null where it means nothing
+   */
+  returnPercent?: number | null;
 }
 
-/** An engine series as chart points, in time order, every point kept. */
+/**
+ * An engine series as chart points, in time order, every point kept; with
+ * the result's return series, each point carries its return.
+ */
 export function toChartPoints(
   points: readonly PerformanceDataPoint[],
+  returnSeries?: readonly ReturnPoint[],
 ): ChartPoint[] {
+  const returns = returnSeries && new Map(returnSeries.map((r) => [r.timestamp, r.percent]));
   return points
     .map((p) => ({
       date: new Date(p.timestamp).toISOString().slice(0, 10),
       timestamp: p.timestamp,
       value: p.value,
       cost: p.costBasis,
+      ...(returns && { returnPercent: returns.get(p.timestamp) ?? null }),
     }))
     .sort((a, b) => a.timestamp - b.timestamp);
 }

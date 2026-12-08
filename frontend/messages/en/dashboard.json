@@ -95,7 +95,16 @@
     "empty": "No performance data yet",
     "emptyHint": "Add holdings to track portfolio performance",
     "tooltipRow": "{series}: {amount}",
-    "partial": "Partial: a provider sync failed or a price is missing"
+    "partial": "Partial: a provider sync failed or a price is missing",
+    "portfolioReturn": "Return",
+    "benchmark": "Benchmark",
+    "benchmarks": {
+      "msci-world": "MSCI World",
+      "sp500": "S&P 500",
+      "msci-em": "MSCI EM",
+      "none": "No benchmark"
+    },
+    "benchmarkUnavailable": "No benchmark prices for this range yet"
   },
   "topHoldings": {
     "title": "Largest Holdings",

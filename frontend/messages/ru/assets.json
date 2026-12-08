@@ -220,6 +220,10 @@
         "paidInOfCommitment": "из {commitment} обязательств, {unfunded} не внесено",
         "noCommitment": "Обязательство не указано",
         "noPaidIn": "Капитал ещё не внесён",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar к {benchmark}; PME IRR {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar к {benchmark}",
+        "noPme": "Нет цен индекса на эти даты",
         "noPaidInWithDistributions": "Добавьте взносы для расчёта"
       },
       "investments": "Инвестиции",

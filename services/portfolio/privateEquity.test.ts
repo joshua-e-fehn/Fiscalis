@@ -11,6 +11,9 @@ import {
   jCurveSeries,
   normalizeCapitalFlow,
   pooledCapitalAccountMetrics,
+  capitalAccountAtDatedRates,
+  pooledPublicMarketEquivalent,
+  publicMarketEquivalent,
   scaleCapitalAccountInput,
   sortCapitalFlows,
   supportsCapitalAccount,
@@ -383,6 +386,125 @@ describe("scaleCapitalAccountInput", () => {
     expect(b.tvpi).toBeCloseTo(a.tvpi!, 10);
     expect(b.irr).toBeCloseTo(a.irr!, 8);
     expect(b.nav).toBeCloseTo(770, 10);
+  });
+});
+
+describe("publicMarketEquivalent", () => {
+  const DAY = 86_400_000;
+  /** An index growing at `rate` a year (365-day years, as xirr) */
+  const growing =
+    (rate: number) =>
+    (date: string): number =>
+      Math.pow(1 + rate, Date.parse(`${date}T00:00:00Z`) / DAY / 365);
+
+  it("equals TVPI against a flat index, with a PME IRR near 0", () => {
+    const m = capitalAccountMetrics(FUND, TODAY);
+    const pme = pooledPublicMarketEquivalent([FUND], () => 100);
+    expect(pme).not.toBeNull();
+    expect(pme!.ksPme).toBeCloseTo(m.tvpi!, 10);
+    expect(pme!.lnIrr!).toBeCloseTo(0, 8);
+    expect(pme!.irr).toBeCloseTo(m.irr!, 10);
+    expect(pme!.asOf).toBe("2026-09-30");
+  });
+
+  it("is 1 against an index that grew at the fund's own IRR", () => {
+    const irr = capitalAccountMetrics(FUND, TODAY).irr!;
+    const pme = pooledPublicMarketEquivalent([FUND], growing(irr))!;
+    expect(pme.ksPme).toBeCloseTo(1, 6);
+    expect(pme.lnIrr!).toBeCloseTo(irr, 6);
+  });
+
+  it("is below 1 when the index beat the fund, above when it lagged", () => {
+    const irr = capitalAccountMetrics(FUND, TODAY).irr!;
+    expect(pooledPublicMarketEquivalent([FUND], growing(irr + 0.1))!.ksPme).toBeLessThan(1);
+    expect(pooledPublicMarketEquivalent([FUND], growing(irr - 0.1))!.ksPme).toBeGreaterThan(1);
+  });
+
+  it("compounds each flow by the index from its own date", () => {
+    // Index 100 → 200: the call doubles, the distribution at 200 does not
+    const pme = publicMarketEquivalent(
+      [
+        { date: "2024-01-01", amount: -100, kind: "call" },
+        { date: "2025-01-01", amount: 150, kind: "distribution" },
+      ],
+      (date) => (date < "2025-01-01" ? 100 : 200),
+    )!;
+    expect(pme.ksPme).toBeCloseTo(0.75, 10);
+    // The index position: 200 bought, 150 sold, 50 left
+    expect(pme.lnIrr).toBeCloseTo(1, 2);
+  });
+
+  it("has no PME IRR when distributions sold more than the index held", () => {
+    const pme = publicMarketEquivalent(
+      [
+        { date: "2024-01-01", amount: -100, kind: "call" },
+        { date: "2025-01-01", amount: 300, kind: "distribution" },
+      ],
+      () => 100,
+    )!;
+    expect(pme.ksPme).toBeCloseTo(3, 10);
+    expect(pme.lnIrr).toBeNull();
+  });
+
+  it("is null without a call, a return or the index's level on a date", () => {
+    expect(publicMarketEquivalent([{ date: "2024-01-01", amount: 5, kind: "nav" }], () => 1)).toBeNull();
+    expect(
+      publicMarketEquivalent(
+        [
+          { date: "2019-01-01", amount: -100, kind: "call" },
+          { date: "2025-01-01", amount: 120, kind: "nav" },
+        ],
+        (date) => (date < "2021-12-08" ? null : 100),
+      ),
+    ).toBeNull();
+  });
+
+  it("pools the accounts' flows as the IRR does", () => {
+    const pooled = pooledPublicMarketEquivalent([FUND, FUND], () => 1)!;
+    const tvpi = pooledCapitalAccountMetrics([FUND, FUND], TODAY).tvpi!;
+    expect(pooled.ksPme).toBeCloseTo(tvpi, 10);
+    expect(pooledPublicMarketEquivalent([], () => 1)).toBeNull();
+  });
+
+  it("measures a foreign-currency fund in the index's currency", () => {
+    // 100 USD called at 1 USD/EUR, worth 100 USD a year later at
+    // 1.25 USD/EUR: 100 EUR in, 80 EUR out, against a flat EUR index
+    const usdFund: CapitalAccountInput = {
+      valuations: [{ date: "2025-01-01", value: 100 }],
+      flows: [{ date: "2024-01-01", type: "call", amount: 100 }],
+    };
+    const usdPerEur = (date: string) => (date < "2025-01-01" ? 1 : 1.25);
+    const inEur = capitalAccountAtDatedRates(usdFund, (amount, date) => amount / usdPerEur(date))!;
+    expect(pooledPublicMarketEquivalent([inEur], () => 100)!.ksPme).toBeCloseTo(0.8, 10);
+    // In its own currency it would read as matching the index
+    expect(pooledPublicMarketEquivalent([usdFund], () => 100)!.ksPme).toBeCloseTo(1, 10);
+  });
+});
+
+describe("capitalAccountAtDatedRates", () => {
+  it("converts each amount at its own date and the cost basis at the first valuation", () => {
+    const account: CapitalAccountInput = {
+      commitment: 1_000,
+      costBasis: 50,
+      valuations: [
+        { date: "2025-06-01", value: 90 },
+        { date: "2024-06-01", value: 60 },
+      ],
+      flows: [{ date: "2025-01-01", type: "distribution", amount: 10 }],
+    };
+    const rate = (date: string) => (date < "2025-01-01" ? 2 : 4);
+    const converted = capitalAccountAtDatedRates(account, (a, d) => a * rate(d))!;
+    expect(converted.valuations).toEqual([
+      { date: "2025-06-01", value: 360 },
+      { date: "2024-06-01", value: 120 },
+    ]);
+    expect(converted.flows).toEqual([{ date: "2025-01-01", type: "distribution", amount: 40 }]);
+    expect(converted.costBasis).toBe(100);
+    expect(converted.commitment).toBeNull();
+  });
+
+  it("is null when an amount has no rate", () => {
+    expect(capitalAccountAtDatedRates(FUND, (a, d) => (d < "2025-01-01" ? null : a))).toBeNull();
   });
 });
 

@@ -59,4 +59,13 @@ describe("validateSettings", () => {
     expect(validateSettings({ language: "xx" }).ok).toBe(false);
     expect(validateSettings({ theme: "sepia" }).ok).toBe(false);
   });
+
+  it("accepts an offered benchmark or none, and rejects others", () => {
+    expect(validateSettings({ benchmark: "msci-em" })).toEqual({
+      ok: true,
+      value: { benchmark: "msci-em" },
+    });
+    expect(validateSettings({ benchmark: "none" }).ok).toBe(true);
+    expect(validateSettings({ benchmark: "dax" }).ok).toBe(false);
+  });
 });

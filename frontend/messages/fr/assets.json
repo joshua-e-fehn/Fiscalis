@@ -220,6 +220,10 @@
         "paidInOfCommitment": "sur {commitment} engagés, {unfunded} non appelés",
         "noCommitment": "Aucun engagement enregistré",
         "noPaidIn": "Pas encore de capital appelé",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar face à {benchmark} ; TRI PME {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar face à {benchmark}",
+        "noPme": "Pas de cours de l'indice pour ces dates",
         "noPaidInWithDistributions": "Ajoutez des appels de fonds pour mesurer"
       },
       "investments": "Investissements",

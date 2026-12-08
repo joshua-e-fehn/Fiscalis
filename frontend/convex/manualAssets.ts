@@ -26,7 +26,7 @@ import {
   capitalFlowInputValidator,
   manualAssetFields,
 } from "./lib/manualAssetValidators";
-import { loadCapitalAccountToBaseOn, loadToBaseOn } from "./lib/netWorth";
+import { loadToBaseOn } from "./lib/netWorth";
 import { loadFxRates } from "./fxRates";
 import { scheduleSnapshot } from "./portfolioSnapshots";
 import { toBase } from "../../services/finance/currency";
@@ -41,6 +41,7 @@ import {
 } from "../../services/portfolio/manualAssets";
 import {
   CAPITAL_FLOW_MAX,
+  capitalAccountAtDatedRates,
   capitalAccountInBase,
   normalizeCapitalFlow,
   sortCapitalFlows,
@@ -299,6 +300,17 @@ export interface CapitalAccountRow {
     commitment: number | null;
     costBasis: number | null;
   };
+  /**
+   * `account` in EUR, each amount at its own date's rate
+   * (capitalAccountAtDatedRates): what the PME compares with the EUR
+   * benchmark closes (ENG-379). Null when an amount has no rate.
+   */
+  accountEur: CapitalAccountInput | null;
+  /**
+   * `account` in EUR with every flow at the rate of its own date and the
+   * valuations at today's (capitalAccountInBase): what a total across
+   * currencies pools (ENG-407). Null when a rate is missing.
+   */
   accountInBase: CapitalAccountInput | null;
   /** The flows as recorded, each with its amount in the asset's currency */
   flows: (NonNullable<Doc<"manualAssets">["capitalFlows"]>[number] & {
@@ -334,7 +346,25 @@ export async function capitalAccountsView(
     const converted = toBase(amount, currency, rates);
     return converted.ok ? converted.value : null;
   };
-  const toBaseOn = await loadCapitalAccountToBaseOn(ctx, assets);
+  // A superset of loadCapitalAccountToBaseOn's dates (for accountInBase):
+  // a flow in another currency, both currencies on its date
+  const foreign = assets.flatMap((a) =>
+    (a.capitalFlows ?? [])
+      .filter((f) => f.currency !== undefined && f.currency !== a.currency)
+      .flatMap((f) => [
+        { date: f.date, currency: f.currency! },
+        { date: f.date, currency: a.currency },
+      ]),
+  );
+  // The asset's currency on every date of its account, for accountEur
+  // (and the first valuation's, where accountInBase dates the cost basis)
+  const dated = assets.flatMap((a) =>
+    [...(a.capitalFlows ?? []), ...a.valuations].map((x) => ({
+      date: x.date,
+      currency: a.currency,
+    })),
+  );
+  const toBaseOn = await loadToBaseOn(ctx, [...foreign, ...dated]);
 
   const rows = assets.map((asset): CapitalAccountRow => {
     const toEur = toBase(1, asset.currency, rates);
@@ -349,22 +379,26 @@ export async function capitalAccountsView(
         amountInAssetCurrency: base !== null && unit ? base / unit : null,
       };
     });
+    const account = {
+      valuations: asset.valuations,
+      flows: flows.flatMap((f) =>
+        f.amountInAssetCurrency === null
+          ? []
+          : [{ date: f.date, type: f.type, amount: f.amountInAssetCurrency }],
+      ),
+      commitment: asset.commitment ?? null,
+      costBasis: asset.costBasis ?? null,
+    };
     return {
       assetId: asset._id,
       userId: asset.userId,
       name: asset.name,
       currency: asset.currency,
       eurPerUnit: toEur.ok ? toEur.value : null,
-      account: {
-        valuations: asset.valuations,
-        flows: flows.flatMap((f) =>
-          f.amountInAssetCurrency === null
-            ? []
-            : [{ date: f.date, type: f.type, amount: f.amountInAssetCurrency }],
-        ),
-        commitment: asset.commitment ?? null,
-        costBasis: asset.costBasis ?? null,
-      },
+      account,
+      accountEur: capitalAccountAtDatedRates(account, (amount, date) =>
+        toBaseOn(amount, asset.currency, date),
+      ),
       accountInBase: capitalAccountInBase(asset, toBaseOn, toBaseAmount),
       flows,
       unconvertedFlows: flows.filter((f) => f.amountInAssetCurrency === null).length,

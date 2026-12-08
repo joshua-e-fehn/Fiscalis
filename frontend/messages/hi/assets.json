@@ -220,6 +220,10 @@
         "paidInOfCommitment": "{commitment} की प्रतिबद्धता में से, {unfunded} बाकी",
         "noCommitment": "कोई प्रतिबद्धता दर्ज नहीं",
         "noPaidIn": "अभी कोई पूंजी नहीं चुकाई गई",
+        "pme": "PME",
+        "pmeCaption": "{benchmark} के मुकाबले Kaplan-Schoar; PME IRR {pmeIrr}",
+        "pmeCaptionNoIrr": "{benchmark} के मुकाबले Kaplan-Schoar",
+        "noPme": "इन तिथियों के लिए कोई सूचकांक मूल्य नहीं",
         "noPaidInWithDistributions": "मापने के लिए कैपिटल कॉल जोड़ें"
       },
       "investments": "निवेश",

@@ -95,7 +95,16 @@
     "empty": "Pas encore de données de performance",
     "emptyHint": "Ajoute des avoirs pour suivre la performance du portefeuille",
     "tooltipRow": "{series} : {amount}",
-    "partial": "Partiel : une synchronisation a échoué ou un prix manque"
+    "partial": "Partiel : une synchronisation a échoué ou un prix manque",
+    "portfolioReturn": "Rendement",
+    "benchmark": "Indice de référence",
+    "benchmarks": {
+      "msci-world": "MSCI World",
+      "sp500": "S&P 500",
+      "msci-em": "MSCI EM",
+      "none": "Aucun indice de référence"
+    },
+    "benchmarkUnavailable": "Pas encore de cours de l'indice pour cette période"
   },
   "topHoldings": {
     "title": "Principaux avoirs",

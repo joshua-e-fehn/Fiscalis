@@ -83,7 +83,10 @@ export interface CategoryChartDataResult {
  * A category page's chart: the engine's series for the category over the
  * range, from the snapshots' categoryBreakdown (and the vault at spot for
  * commodities), with its per-point cost line. With a subcategory, the
- * series of that subcategory alone (a subcategory page).
+ * series of that subcategory alone (a subcategory page). For a
+ * flow-adjusted category each point also carries its time-weighted return
+ * since the range start (ChartPoint.returnPercent), which a benchmark is
+ * laid over (useBenchmarkOverlay).
  */
 export function useCategoryChartData(
   category: string,
@@ -95,18 +98,18 @@ export function useCategoryChartData(
     () => categoryMeasure(category, subcategory),
     [category, subcategory],
   );
-  const { dataPoints, metrics, currency, isLoading } = useCategoryPerformance(
-    measure,
-    timeRange,
-    { includeDataPoints: true, enabled: options?.enabled ?? true },
-  );
+  const { dataPoints, returnSeries, metrics, currency, isLoading } =
+    useCategoryPerformance(measure, timeRange, {
+      includeDataPoints: true,
+      enabled: options?.enabled ?? true,
+    });
   return useMemo(
     () => ({
-      dataPoints: toChartPoints(dataPoints),
+      dataPoints: toChartPoints(dataPoints, returnSeries),
       partial: metrics?.partial ?? false,
       currency,
       isLoading,
     }),
-    [dataPoints, metrics, currency, isLoading],
+    [dataPoints, returnSeries, metrics, currency, isLoading],
   );
 }

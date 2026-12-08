@@ -220,6 +220,10 @@
         "paidInOfCommitment": "von {commitment} zugesagt, {unfunded} offen",
         "noCommitment": "Keine Zusage erfasst",
         "noPaidIn": "Noch kein eingezahltes Kapital",
+        "pme": "PME",
+        "pmeCaption": "Kaplan-Schoar ggü. {benchmark}; PME-IRR {pmeIrr}",
+        "pmeCaptionNoIrr": "Kaplan-Schoar ggü. {benchmark}",
+        "noPme": "Keine Indexkurse für diese Daten",
         "noPaidInWithDistributions": "Kapitalabrufe erfassen, um zu messen"
       },
       "investments": "Beteiligungen",

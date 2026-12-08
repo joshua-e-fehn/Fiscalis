@@ -19,7 +19,10 @@
  * - the J-curve: the cumulative net cash flow (distributions − calls) over
  *   time, which dips while capital is called and climbs as it comes back,
  *   with the NAV beside it;
- * - a stale-valuation flag when the NAV is more than 12 months old.
+ * - a stale-valuation flag when the NAV is more than 12 months old;
+ * - the public market equivalent against a benchmark index (ENG-379):
+ *   the Kaplan-Schoar PME and the Long-Nickels PME IRR, on the amounts in
+ *   the index's currency at each date's rate (pooledPublicMarketEquivalent).
  *
  * Without any recorded call the asset's cost basis stands in for paid-in,
  * dated at its first valuation (paidInSource "costBasis"), so an asset
@@ -409,6 +412,29 @@ export function jCurveSeries(
 }
 
 /**
+ * An account's cash flows for its IRR and PME: the calls (out) and
+ * distributions (in), and the latest NAV as a final inflow on the later
+ * of its date and the last flow's; none without a paid-in (a value with
+ * nothing paid in for it would read as pure gain).
+ */
+function accountCashFlows(input: CapitalAccountInput): PmeCashFlow[] {
+  const { flows } = effectiveFlows(input);
+  if (!flows.some((f) => f.type === "call" && f.amount > 0)) return [];
+  const cashFlows: PmeCashFlow[] = flows.map((f) => ({
+    date: f.date,
+    amount: f.type === "call" ? -f.amount : f.amount,
+    kind: f.type,
+  }));
+  const latest = latestValuation(input.valuations);
+  if (latest && latest.value > 0) {
+    const lastFlow = flows.at(-1)?.date;
+    const at = lastFlow && lastFlow > latest.date ? lastFlow : latest.date;
+    cashFlows.push({ date: at, amount: latest.value, kind: "nav" });
+  }
+  return cashFlows;
+}
+
+/**
  * The metrics of a set of accounts taken together (a single account is a
  * set of one): flows and NAVs summed, the IRR of all their flows pooled,
  * each NAV a final inflow on the later of its date and its account's last
@@ -435,7 +461,7 @@ export function pooledCapitalAccountMetrics(
   // Distributions and NAV of the accounts with a paid-in: the multiples' numerators
   let measuredDistributed = 0;
   let measuredNav = 0;
-  const cashFlows: DatedAmount[] = [];
+  const cashFlows: PmeCashFlow[] = [];
   const curves: { flows: CapitalAccountFlow[]; valuations: readonly ManualValuation[] }[] = [];
 
   for (const input of inputs) {
@@ -450,9 +476,7 @@ export function pooledCapitalAccountMetrics(
     const measured = accountPaidIn > 0;
     if (measured) {
       anyPaidIn = true;
-      for (const f of flows) {
-        cashFlows.push({ date: f.date, amount: f.type === "call" ? -f.amount : f.amount });
-      }
+      cashFlows.push(...accountCashFlows(input));
       measuredDistributed += accountDistributed;
     }
     paidIn += accountPaidIn;
@@ -463,12 +487,7 @@ export function pooledCapitalAccountMetrics(
       nav += latest.value;
       if (navDate === null || latest.date < navDate) navDate = latest.date;
       if (isValuationStale(latest.date, today, options?.staleMonths)) isStale = true;
-      if (measured) {
-        measuredNav += latest.value;
-        const lastFlow = flows.at(-1)?.date;
-        const at = lastFlow && lastFlow > latest.date ? lastFlow : latest.date;
-        if (latest.value > 0) cashFlows.push({ date: at, amount: latest.value });
-      }
+      if (measured) measuredNav += latest.value;
     }
 
     if (input.commitment != null) {
@@ -611,4 +630,141 @@ export function netContributedCapital(input: CapitalAccountInput): number | null
   let net = 0;
   for (const f of flows) net += f.type === "call" ? f.amount : -f.amount;
   return net;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Public market equivalent (ENG-379)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * A benchmark index's level on a day (YYYY-MM-DD), null when unknown
+ * (before its history). The last close on or before the day
+ * (portfolio/benchmark.ts closeOnOrBefore).
+ */
+export type BenchmarkLevelOn = (date: string) => number | null;
+
+/**
+ * A cash flow of the IRR, kept apart by kind for the PME: the calls
+ * (negative), the distributions and the NAV taken as paid out on its
+ * date (positive).
+ */
+export interface PmeCashFlow extends DatedAmount {
+  kind: CapitalFlowType | "nav";
+}
+
+export interface PublicMarketEquivalent {
+  /**
+   * Kaplan-Schoar PME: the distributions and NAV over the calls, each
+   * compounded by the index to the last date. Above 1 the investment beat
+   * the index, below 1 it lagged it.
+   */
+  ksPme: number;
+  /**
+   * Long-Nickels PME IRR: the IRR the calls and distributions would have
+   * earned in the index (the calls bought it, the distributions sold it,
+   * what is left is the final value). Null when the distributions sold
+   * more than the index position held (a negative final value, where the
+   * method breaks down) or the IRR has no root.
+   */
+  lnIrr: number | null;
+  /**
+   * The IRR of the same flows, in the index's currency like lnIrr (so it
+   * can differ from a foreign-currency account's own IRR)
+   */
+  irr: number | null;
+  /** The last date: where every flow is compounded to */
+  asOf: string;
+}
+
+/**
+ * The public market equivalent of the flows against a benchmark index,
+ * every flow compounded to the last date by the index's growth since its
+ * own date. Null when there is no call or nothing paid back (no NAV, no
+ * distribution), or the index has no level on a flow's date (its history
+ * starts later).
+ */
+export function publicMarketEquivalent(
+  flows: readonly PmeCashFlow[],
+  levelOn: BenchmarkLevelOn,
+): PublicMarketEquivalent | null {
+  const valid = flows.filter((f) => Number.isFinite(f.amount) && f.amount !== 0 && isIsoDate(f.date));
+  if (!valid.some((f) => f.amount < 0) || !valid.some((f) => f.amount > 0)) return null;
+  const asOf = valid.reduce((last, f) => (f.date > last ? f.date : last), valid[0].date);
+  const end = levelOn(asOf);
+  if (end === null || !(end > 0)) return null;
+
+  let calls = 0;
+  let returned = 0;
+  // The index position the calls bought and the distributions sold, at asOf
+  let indexValue = 0;
+  for (const f of valid) {
+    const level = levelOn(f.date);
+    if (level === null || !(level > 0)) return null;
+    const compounded = Math.abs(f.amount) * (end / level);
+    if (f.amount < 0) {
+      calls += compounded;
+      indexValue += compounded;
+    } else {
+      returned += compounded;
+      if (f.kind !== "nav") indexValue -= compounded;
+    }
+  }
+
+  const lnIrr =
+    indexValue >= 0
+      ? xirr([
+          ...valid.filter((f) => f.kind !== "nav"),
+          ...(indexValue > 0 ? [{ date: asOf, amount: indexValue }] : []),
+        ])
+      : null;
+  return { ksPme: returned / calls, lnIrr, irr: xirr(valid), asOf };
+}
+
+/**
+ * The PME of accounts pooled (one account alone, or a total): the same
+ * cash flows as their IRR (pooledCapitalAccountMetrics), against the
+ * index. The amounts must be in the index's currency at each date's rate
+ * (capitalAccountAtDatedRates): a fund in USD measured against an EUR
+ * index in USD would leave the exchange rate's move out of the comparison.
+ */
+export function pooledPublicMarketEquivalent(
+  inputsInIndexCurrency: readonly CapitalAccountInput[],
+  levelOn: BenchmarkLevelOn,
+): PublicMarketEquivalent | null {
+  // pooledCapitalAccountMetrics' IRR flows; `today` only flags staleness
+  const flows: PmeCashFlow[] = [];
+  for (const input of inputsInIndexCurrency) flows.push(...accountCashFlows(input));
+  return publicMarketEquivalent(flows, levelOn);
+}
+
+/**
+ * The account with every amount converted at its own date's rate
+ * (`convert`, e.g. into EUR for the PME against an EUR index): each flow
+ * and valuation at its date, the cost basis at the first valuation's (the
+ * date it stands in for a call on). The commitment is left out (no date).
+ * Null when any amount has no rate.
+ */
+export function capitalAccountAtDatedRates(
+  input: CapitalAccountInput,
+  convert: (amount: number, date: string) => number | null,
+): CapitalAccountInput | null {
+  const valuations: ManualValuation[] = [];
+  for (const v of input.valuations) {
+    const value = convert(v.value, v.date);
+    if (value === null) return null;
+    valuations.push({ date: v.date, value });
+  }
+  const flows: CapitalAccountFlow[] = [];
+  for (const f of input.flows) {
+    const amount = convert(f.amount, f.date);
+    if (amount === null) return null;
+    flows.push({ ...f, amount });
+  }
+  let costBasis: number | null = null;
+  if (input.costBasis != null) {
+    const first = [...input.valuations].sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+    costBasis = first ? convert(input.costBasis, first.date) : null;
+    if (first && costBasis === null) return null;
+  }
+  return { valuations, flows, commitment: null, costBasis };
 }

@@ -503,6 +503,8 @@ export const updateSettings = mutation({
     defaultCurrency: v.optional(v.string()),
     language: v.optional(languageValidator),
     theme: v.optional(themeValidator),
+    // The performance benchmark (ENG-379), "none" for no overlay
+    benchmark: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -514,6 +516,7 @@ export const updateSettings = mutation({
         defaultCurrency: args.defaultCurrency,
         language: args.language,
         theme: args.theme,
+        benchmark: args.benchmark,
       });
     if (args.birthDate !== undefined) {
       patch.birthDate = args.birthDate.trim()
